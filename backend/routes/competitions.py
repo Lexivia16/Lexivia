@@ -58,12 +58,20 @@ from models import (
     CompetitionJoinRequest,
     CompetitionPrompt,
     CompetitionDataset,
+    CompetitionTask,
+    Sample,
     Submission,
     DataSample,
 )
 from schemas import CompetitionCreateIn, CompetitionActionOut
 from services.task_registry import registry_payload
-from services.structure_service import validate_or_400, sync_structure, load_structure
+from services.structure_service import (
+    validate_or_400, sync_structure, load_structure, task_types_by_competition,
+)
+from services.rules_service import active_tracks, license_of, rules_to_accept
+from services.eligibility_service import (
+    check_individual, check_team, describe_rules, read_rules,
+)
 from .utils import get_db, get_current_user, get_icon_for_task
 
 router = APIRouter(tags=["competitions"])
@@ -174,11 +182,17 @@ def compute_competition_status(competition: Competition):
     return "OPEN"
 
 
-def task_category(competition: Competition):
-    return (competition.task_type or "GENERAL").upper()
+def task_category(competition: Competition, task_types: list | None = None):
+    """
+    Kept for older clients. A competition no longer has ONE type: it has
+    CompetitionTask[]; use `task_types` (the distinct generic task types).
+    """
+    if task_types:
+        return task_types[0] if len(task_types) == 1 else "MULTI_TASK"
+    return "GENERAL"
 
 
-def competition_display_dict(competition: Competition) -> dict:
+def competition_display_dict(competition: Competition, task_types: list | None = None) -> dict:
     real_status = compute_competition_status(competition)
 
     if real_status == "UPCOMING":
@@ -208,7 +222,8 @@ def competition_display_dict(competition: Competition) -> dict:
 
     base.update(
         {
-            "category": task_category(competition),
+            "task_types": list(task_types or []),
+            "category": task_category(competition, task_types),
             "status": real_status,
             "stat1_label": "REWARD",
             "stat1_value": f"${competition.prize_pool:,}" if competition.prize_pool is not None else "TBD",
@@ -230,6 +245,12 @@ def competition_display_dict(competition: Competition) -> dict:
 
 def delete_competition_related_rows(db: Session, competition_id: str):
     # Generic structure, children first (annotations/sample_assets -> samples/tasks/components)
+    db.execute(text("DELETE FROM notifications WHERE competition_id = :cid"), {"cid": competition_id})
+    db.execute(text("DELETE FROM competition_join_requests WHERE competition_id = :cid"), {"cid": competition_id})
+    db.execute(text("DELETE FROM experiment_runs WHERE competition_id = :cid"), {"cid": competition_id})
+    db.execute(text("DELETE FROM experiment_workspaces WHERE competition_id = :cid"), {"cid": competition_id})
+    db.execute(text("DELETE FROM submissions WHERE competition_id = :cid"), {"cid": competition_id})
+    db.execute(text("DELETE FROM data_samples WHERE competition_id = :cid"), {"cid": competition_id})
     db.execute(text("DELETE FROM sample_assignments WHERE competition_id = :cid"), {"cid": competition_id})
     db.execute(text("DELETE FROM annotations WHERE sample_id IN (SELECT id FROM samples WHERE competition_id = :cid)"), {"cid": competition_id})
     db.execute(text("DELETE FROM sample_assets WHERE sample_id IN (SELECT id FROM samples WHERE competition_id = :cid)"), {"cid": competition_id})
@@ -259,6 +280,26 @@ def _derive_collection_inputs(clean_assets: list[dict]) -> list[dict]:
             "max_length": c.get("max_duration_seconds") if audio else c.get("max_words"),
         })
     return inputs
+
+
+def validate_team_requirements(data: CompetitionCreateIn, task_config: dict):
+    """task_config.team_requirements.skill_members = {skill: N | "all"} — how many team
+    members must have each required skill. Must refer to a required skill and be satisfiable."""
+    rules = ((task_config or {}).get("team_requirements") or {}).get("skill_members") or {}
+    if not isinstance(rules, dict):
+        raise HTTPException(status_code=400, detail="Invalid team skill requirements")
+    for skill, members in rules.items():
+        if skill not in (data.required_skills or []):
+            raise HTTPException(status_code=400, detail=f"Team skill rule for '{skill}', which is not a required skill")
+        if members == "all":
+            continue
+        if isinstance(members, bool) or not isinstance(members, int) or members < 1:
+            raise HTTPException(status_code=400, detail=f"Members needing '{skill}' must be 1 or more, or all members")
+        if data.max_members and members > data.max_members:
+            raise HTTPException(
+                status_code=400,
+                detail=f"{members} members must have '{skill}', but teams can have at most {data.max_members}",
+            )
 
 
 def validate_competition_payload(data: CompetitionCreateIn):
@@ -323,6 +364,7 @@ def validate_competition_payload(data: CompetitionCreateIn):
     )
 
     task_config = getattr(data, "task_config", None) or {}
+    validate_team_requirements(data, task_config)
     if getattr(data, "data_collection_enabled", False):
         task_config.setdefault("data_collection", {})["inputs"] = _derive_collection_inputs(clean_assets)
         data.task_config = task_config
@@ -437,7 +479,9 @@ def _clean_list_values(cfg: dict) -> dict:
     cleaned = {}
     for k, v in cfg.items():
         if isinstance(v, list):
-            cleaned[k] = [item for item in v if isinstance(item, str) and item.strip()]
+            # Only blank strings are noise. Lists of objects (tracks, phases) must survive —
+            # filtering to strings here used to empty them on every save.
+            cleaned[k] = [item for item in v if not (isinstance(item, str) and not item.strip())]
         else:
             cleaned[k] = v
     return cleaned
@@ -539,19 +583,39 @@ def _persist_structure(db: Session, competition: Competition, data: CompetitionC
     competition.dataset_config = json.dumps(cfg)
 
 
-def apply_competition_filters(query, db, search, category, tab, current_user):
+def parse_task_type_filter(task_type: str | None, category: str | None = None) -> list[str]:
+    """`task_type` is a comma-separated list of generic task types ("CLASSIFICATION,SPAN_ANNOTATION");
+    `category` is the old parameter name, still accepted. "ALL TASKS"/empty = no filter."""
+    raw = task_type or category or ""
+    out = []
+    for part in raw.split(","):
+        part = part.strip().upper().replace(" ", "_")
+        if part and part != "ALL_TASKS":
+            out.append(part)
+    return out
+
+
+def apply_competition_filters(query, db, search, task_types, tab, current_user):
+    """
+    task_types: generic task types; a competition matches when ANY of its tasks has
+    one of them — even if it also contains other kinds of task.
+    """
     if search:
         term = f"%{search}%"
+        typed = f"%{search.strip().upper().replace(' ', '_')}%"
+        with_matching_task = db.query(CompetitionTask.competition_id).filter(CompetitionTask.type.ilike(typed))
         query = query.filter(
             or_(
                 Competition.title.ilike(term),
                 Competition.description.ilike(term),
-                Competition.task_type.ilike(term),
+                Competition.id.in_(with_matching_task),
             )
         )
 
-    if category and category.upper() != "ALL TASKS":
-        query = query.filter(Competition.task_type.ilike(category))
+    if task_types:
+        # Any competition that has at least one task of a selected type, whatever other tasks it has.
+        with_task = db.query(CompetitionTask.competition_id).filter(CompetitionTask.type.in_(task_types))
+        query = query.filter(Competition.id.in_(with_task))
 
     if tab == "participating":
         ids = db.query(CompetitionParticipant.competition_id).filter(
@@ -717,7 +781,84 @@ def _raise_if_team_members_already_joined(
     )
 
 
-def _do_join_competition(db: Session, competition: Competition, user_id: str, team_id=None, track_id=None):
+# ─────────────────────────────────────────────────────────────────────────────
+# Eligibility — rules live in services/eligibility_service.py (pure); this is the DB side.
+# The same checks drive the join dialog (/join-options) and are enforced by /join,
+# /join-team and join-request approval, so what the dialog offers is what is accepted.
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _rules_for(competition: Competition):
+    task_config = competition_display_dict(competition).get("task_config") or {}
+    return read_rules(competition, task_config), task_config
+
+
+def _capacity_reason(db: Session, competition: Competition, rules: dict) -> str | None:
+    """Each team, and each individual, takes one of the competition's `max_teams` places."""
+    if not rules["max_teams"]:
+        return None
+    taken = db.execute(
+        text("SELECT COUNT(DISTINCT COALESCE(team_id, user_id)) FROM competition_participants "
+             "WHERE competition_id = :cid"),
+        {"cid": competition.id},
+    ).scalar() or 0
+    if taken >= rules["max_teams"]:
+        return f"This competition is full ({rules['max_teams']} places)."
+    return None
+
+
+def _team_member_info(db: Session, member_rows) -> list[dict]:
+    from models import UserProfile
+
+    ids = [str(m.user_id) for m in member_rows]
+    names = {p.user_id: p.full_name for p in db.query(UserProfile).filter(UserProfile.user_id.in_(ids))}
+    return [{
+        "user_id": str(m.user_id),
+        "name": names.get(str(m.user_id)) or str(m.user_id),
+        "role": m.role,
+        "skills": _get_user_skills(db, m.user_id),
+    } for m in member_rows]
+
+
+def _blockers(fn, *args) -> list[str]:
+    """Run a helper that raises HTTPException, and return its message as a reason instead."""
+    try:
+        fn(*args)
+        return []
+    except HTTPException as exc:
+        return [str(exc.detail)]
+
+
+def _team_reasons(db: Session, competition: Competition, rules: dict, team_id: str, member_rows) -> list[str]:
+    reasons = check_team(rules, _team_member_info(db, member_rows))
+    reasons += _blockers(_raise_if_team_has_organizer, db, competition.id, member_rows)
+    reasons += _blockers(_raise_if_team_members_already_joined, db, competition.id, team_id, member_rows)
+    cap = _capacity_reason(db, competition, rules)
+    if cap:
+        reasons.append(cap)
+    return reasons
+
+
+def _require_track_and_rules(competition: Competition, body: dict):
+    """
+    Joining requires (1) choosing a track when the competition has tracks and (2) agreeing to all
+    the rules. Enforced here on the server, not only in the dialog.
+    Returns (track_id | None, rules_accepted_at).
+    """
+    d = competition_display_dict(competition)
+    task_config = d.get("task_config") or {}
+    track_id = str(body.get("track_id") or "").strip() or None
+    if track_id and not task_config.get("tracks_enabled"):
+        raise HTTPException(status_code=400, detail="This competition does not use tracks")
+    if active_tracks(task_config) and not track_id:
+        raise HTTPException(status_code=400, detail="Select a track to join this competition.")
+    _validate_track_selection(task_config, track_id)
+    if body.get("accept_rules") is not True:
+        raise HTTPException(status_code=400, detail="You must agree to the competition rules to join.")
+    return track_id, datetime.utcnow().isoformat()
+
+
+def _do_join_competition(db: Session, competition: Competition, user_id: str, team_id=None, track_id=None,
+                         rules_accepted_at=None):
     participant = CompetitionParticipant(
         competition_id=competition.id,
         user_id=user_id,
@@ -727,9 +868,12 @@ def _do_join_competition(db: Session, competition: Competition, user_id: str, te
     )
     db.add(participant)
 
-    if track_id:
+    if track_id or rules_accepted_at:
         db.flush()
+    if track_id:
         _set_participant_track_id(db, participant.id, track_id)
+    if rules_accepted_at:
+        _set_participant_rules_accepted(db, participant.id, rules_accepted_at)
 
     return participant
 
@@ -748,22 +892,29 @@ def _do_join_competition(db: Session, competition: Competition, user_id: str, te
 # additive and never breaks a plain join.
 # ─────────────────────────────────────────────────────────────────────────────
 
-_track_column_cache = {"exists": None}
+_column_cache: dict = {}
+_track_column_cache = _column_cache   # kept for older tests/imports
+
+
+def _participants_have_column(db: Session, column: str) -> bool:
+    """These columns arrive by migration; check once per process and no-op if it hasn't run yet,
+    so recording a track / acceptance never breaks a plain join."""
+    key = f"competition_participants.{column}"
+    if _column_cache.get(key) is None:
+        try:
+            row = db.execute(
+                text("SELECT column_name FROM information_schema.columns "
+                     "WHERE table_name = 'competition_participants' AND column_name = :c"),
+                {"c": column},
+            ).first()
+            _column_cache[key] = row is not None
+        except Exception:
+            _column_cache[key] = False
+    return _column_cache[key]
 
 
 def _participants_have_track_column(db: Session) -> bool:
-    if _track_column_cache["exists"] is None:
-        try:
-            row = db.execute(
-                text(
-                    "SELECT column_name FROM information_schema.columns "
-                    "WHERE table_name = 'competition_participants' AND column_name = 'track_id'"
-                )
-            ).first()
-            _track_column_cache["exists"] = row is not None
-        except Exception:
-            _track_column_cache["exists"] = False
-    return _track_column_cache["exists"]
+    return _participants_have_column(db, "track_id")
 
 
 def _set_participant_track_id(db: Session, participant_id, track_id):
@@ -772,6 +923,15 @@ def _set_participant_track_id(db: Session, participant_id, track_id):
     db.execute(
         text("UPDATE competition_participants SET track_id = :tid WHERE id = :pid"),
         {"tid": str(track_id), "pid": participant_id},
+    )
+
+
+def _set_participant_rules_accepted(db: Session, participant_id, accepted_at: str):
+    if not _participants_have_column(db, "rules_accepted_at"):
+        return
+    db.execute(
+        text("UPDATE competition_participants SET rules_accepted_at = :t WHERE id = :pid"),
+        {"t": accepted_at, "pid": participant_id},
     )
 
 
@@ -865,14 +1025,16 @@ def get_competition_schema(current_user=Depends(get_current_user)):
 @router.get("/competitions/count")
 def get_competitions_count(
     search: str | None = None,
-    category: str | None = None,
+    task_type: str | None = None,
+    category: str | None = None,     # deprecated alias of task_type
     status: str | None = None,
     tab: str = "all",
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
     query = db.query(Competition)
-    query = apply_competition_filters(query, db, search, category, tab, current_user)
+    query = apply_competition_filters(
+        query, db, search, parse_task_type_filter(task_type, category), tab, current_user)
     if tab != "organizing":
         query = query.filter(Competition.is_draft == False)
 
@@ -963,7 +1125,8 @@ def get_competitions(
     limit: int = 20,
     offset: int = 0,
     search: str | None = None,
-    category: str | None = None,
+    task_type: str | None = None,
+    category: str | None = None,     # deprecated alias of task_type
     status: str | None = None,
     tab: str = "all",
     sort: str = "newest",
@@ -971,7 +1134,8 @@ def get_competitions(
     current_user=Depends(get_current_user),
 ):
     query = db.query(Competition)
-    query = apply_competition_filters(query, db, search, category, tab, current_user)
+    query = apply_competition_filters(
+        query, db, search, parse_task_type_filter(task_type, category), tab, current_user)
     # Drafts should only ever be visible to their own organizer, and only in
     # the "My Organizing" view — apply_competition_filters() has already
     # scoped "organizing" down to competitions this user actually organizes.
@@ -1017,9 +1181,11 @@ def get_competitions(
         .all()
     }
 
+    types_by_comp = task_types_by_competition(db, comp_ids)
+
     result = []
     for comp in competitions:
-        d = competition_display_dict(comp)
+        d = competition_display_dict(comp, types_by_comp.get(comp.id))
 
         if comp.id in organized_ids:
             d["user_role"] = "organizer"
@@ -1051,6 +1217,95 @@ def is_joined_competition(
 # Join
 # ─────────────────────────────────────────────────────────────────────────────
 
+@router.get("/competitions/{competition_id}/join-options")
+def join_options(
+    competition_id: str,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    """
+    Everything the join dialog needs, computed from the organizer's rules:
+      - whether this user can join individually, and if not why
+      - the teams this user LEADS (only a leader can join for a team), each marked
+        eligible or not with the reasons — the dialog offers only eligible ones
+      - how joining works (instant, or organizer approval) and the tracks to choose from
+    """
+    from models_teams import Team, TeamMember
+
+    competition = (db.query(Competition)
+                   .filter(Competition.id == competition_id, Competition.is_draft == False).first())  # noqa: E712
+    if not competition:
+        raise HTTPException(status_code=404, detail="Competition not found")
+
+    uid = str(current_user.id)
+    rules, task_config = _rules_for(competition)
+    status = compute_competition_status(competition)
+    role = get_user_role(db, competition_id, uid)
+    pending = (db.query(CompetitionJoinRequest)
+               .filter(CompetitionJoinRequest.competition_id == competition_id,
+                       CompetitionJoinRequest.status == "pending",
+                       CompetitionJoinRequest.user_id == uid).first() is not None)
+
+    blocked = None
+    if status != "OPEN":
+        blocked = f"This competition is {status.lower()} and cannot be joined."
+    elif role == "organizer":
+        blocked = "Organizers cannot join their own competition."
+    elif role == "participant":
+        blocked = "You have already joined this competition."
+    elif pending:
+        blocked = "You already have a pending join request."
+
+    capacity = _capacity_reason(db, competition, rules)
+    individual_reasons = check_individual(rules, _get_user_skills(db, uid)) + ([capacity] if capacity else [])
+
+    teams, not_leader = [], 0
+    for tm in db.query(TeamMember).filter(TeamMember.user_id == uid).all():
+        if tm.role != "leader":
+            not_leader += 1
+            continue
+        team = db.query(Team).filter(Team.id == tm.team_id).first()
+        rows = db.query(TeamMember).filter(TeamMember.team_id == tm.team_id).all()
+        if not team or not rows:
+            continue
+        reasons = _team_reasons(db, competition, rules, str(team.id), rows)
+        if (db.query(CompetitionJoinRequest)
+                .filter(CompetitionJoinRequest.competition_id == competition_id,
+                        CompetitionJoinRequest.team_id == str(team.id),
+                        CompetitionJoinRequest.status == "pending").first()):
+            reasons.append("This team already has a pending join request.")
+        teams.append({
+            "id": team.id, "name": team.name, "member_count": len(rows),
+            "eligible": not reasons, "reasons": reasons,
+            "members": [{"name": m["name"], "role": m["role"], "skills": m["skills"]}
+                        for m in _team_member_info(db, rows)],
+        })
+
+    tracks = [{"id": t.get("id"), "name": t.get("name"), "description": t.get("description")}
+              for t in active_tracks(task_config)]
+
+    return {
+        "can_join": blocked is None,
+        "blocked_reason": blocked,
+        "join_method": rules["join_method"],
+        "rules": describe_rules(rules),
+        "individual": {
+            "available": rules["allows_individual"],
+            "eligible": not individual_reasons,
+            "reasons": individual_reasons,
+        },
+        "team": {
+            "available": rules["allows_team"],
+            "teams": teams,
+            "eligible_count": sum(1 for t in teams if t["eligible"]),
+            "not_leader_count": not_leader,
+        },
+        "tracks": tracks,
+        "track_required": bool(tracks),
+        "rules_to_accept": rules_to_accept(competition, task_config),
+    }
+
+
 @router.post("/competitions/{competition_id}/join")
 def join_competition(
     competition_id: str,
@@ -1072,11 +1327,13 @@ def join_competition(
     if real_status != "OPEN":
         raise HTTPException(status_code=400, detail=f"Competition is {real_status.lower()} and cannot be joined")
     
-    if competition.min_members and competition.min_members > 1:
-        raise HTTPException(
-            status_code=400,
-            detail="This competition requires a team. Please join with a team instead of joining solo.",
-        )
+    rules, _ = _rules_for(competition)
+    reasons = check_individual(rules, _get_user_skills(db, current_user.id))
+    cap = _capacity_reason(db, competition, rules)
+    if cap:
+        reasons.append(cap)
+    if reasons:
+        raise HTTPException(status_code=400, detail=" ".join(reasons))
 
     current_role = get_user_role(db, competition_id, current_user.id)
     if current_role == "organizer":
@@ -1096,22 +1353,7 @@ def join_competition(
     if existing_req:
         raise HTTPException(status_code=400, detail="You already have a pending join request for this competition")
 
-    required_skills = _parse_skills(competition.required_skills)
-    if required_skills:
-        user_skills = _get_user_skills(db, current_user.id)
-        missing = set(required_skills) - set(user_skills)
-        if missing:
-            raise HTTPException(
-                status_code=400,
-                detail=f"You are missing required skill(s): {', '.join(sorted(missing))}",
-            )
-
-    track_id = str(body.get("track_id") or "").strip() or None
-    if track_id:
-        d = competition_display_dict(competition)
-        if not d.get("tracks_enabled"):
-            raise HTTPException(status_code=400, detail="This competition does not use tracks")
-        _validate_track_selection(d.get("task_config"), track_id)
+    track_id, rules_accepted_at = _require_track_and_rules(competition, body)
 
     join_method = competition.join_method or "auto"
 
@@ -1123,6 +1365,8 @@ def join_competition(
             competition_id=competition_id,
             user_id=str(current_user.id),
             team_id=None,
+            track_id=track_id,
+            rules_accepted_at=rules_accepted_at,
             message=message,
             status="pending",
             created_at=now,
@@ -1155,7 +1399,9 @@ def join_competition(
         db.commit()
         return {"message": "Join request submitted. Waiting for organizer approval.", "status": "pending"}
 
-    _do_join_competition(db, competition, str(current_user.id), team_id=None, track_id=track_id)
+    _do_join_competition(
+        db, competition, str(current_user.id), team_id=None, track_id=track_id, rules_accepted_at=rules_accepted_at
+    )
     db.commit()
     return {"message": "Joined competition successfully", "status": "joined"}
 
@@ -1267,61 +1513,15 @@ def join_competition_as_team(
     if not member_rows:
         raise HTTPException(status_code=400, detail="Team has no members")
 
-    # IMPORTANT FIX:
-    # Do this BEFORE inserting into competition_participants.
-    _raise_if_team_has_organizer(db, competition_id, member_rows)
-    _raise_if_team_members_already_joined(db, competition_id, team_id, member_rows)
+    # All checks run BEFORE anything is inserted into competition_participants:
+    # team size, required skills (per the organizer's rules), organizers in the team,
+    # members who already joined, and the competition's capacity.
+    rules, _ = _rules_for(competition)
+    reasons = _team_reasons(db, competition, rules, team_id, member_rows)
+    if reasons:
+        raise HTTPException(status_code=400, detail=" ".join(reasons))
 
-    team_size = len(member_rows)
-
-    min_m = competition.min_members
-    max_m = competition.max_members
-
-    if min_m and team_size < min_m:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Team has {team_size} member(s) but the competition requires at least {min_m}",
-        )
-
-    if max_m and team_size > max_m:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Team has {team_size} member(s) but the competition allows at most {max_m}",
-        )
-
-    required_skills = _parse_skills(competition.required_skills)
-
-    if required_skills:
-        member_user_ids = [str(m.user_id) for m in member_rows]
-
-        profiles = (
-            db.query(UserProfile)
-            .filter(UserProfile.user_id.in_(member_user_ids))
-            .all()
-        )
-
-        team_skills = set()
-
-        for p in profiles:
-            team_skills.update(_get_user_skills(db, p.user_id))
-
-        missing = set(required_skills) - team_skills
-
-        if missing:
-            raise HTTPException(
-                status_code=400,
-                detail=(
-                    f"Team is missing required skill(s): {', '.join(sorted(missing))}. "
-                    "Distribute them across members or recruit someone with those skills."
-                ),
-            )
-
-    track_id = str(body.get("track_id") or "").strip() or None
-    if track_id:
-        d = competition_display_dict(competition)
-        if not d.get("tracks_enabled"):
-            raise HTTPException(status_code=400, detail="This competition does not use tracks")
-        _validate_track_selection(d.get("task_config"), track_id)
+    track_id, rules_accepted_at = _require_track_and_rules(competition, body)
 
     join_method = competition.join_method or "auto"
     message = (body.get("message") or "").strip() or None
@@ -1333,6 +1533,8 @@ def join_competition_as_team(
             competition_id=competition_id,
             user_id=str(current_user.id),
             team_id=team_id,
+            track_id=track_id,
+            rules_accepted_at=rules_accepted_at,
             message=message,
             status="pending",
             created_at=now,
@@ -1377,6 +1579,7 @@ def join_competition_as_team(
             str(m.user_id),
             team_id=team_id,
             track_id=track_id,
+            rules_accepted_at=rules_accepted_at,
         )
 
     db.commit()
@@ -1416,12 +1619,19 @@ def list_join_requests(
         .all()
     )
 
+    rules, task_config = _rules_for(competition)
+    track_names = {str(t.get("id")): t.get("name") for t in (task_config.get("tracks") or [])}
+
     result = []
 
     for req in requests:
         profile = db.query(UserProfile).filter(UserProfile.user_id == req.user_id).first()
 
         team_info = None
+        reasons: list[str] = []
+
+        if not req.team_id:
+            reasons = check_individual(rules, _get_user_skills(db, req.user_id))
 
         if req.team_id:
             team = db.query(Team).filter(Team.id == int(req.team_id)).first()
@@ -1440,6 +1650,10 @@ def list_join_requests(
                     "skills": _get_user_skills(db, m.user_id),
                 })
 
+            reasons = check_team(rules, [
+                {"user_id": m["user_id"], "name": m["username"], "skills": m["skills"]} for m in team_members
+            ]) + _blockers(_raise_if_team_has_organizer, db, competition_id, members)
+
             team_info = {
                 "id": req.team_id,
                 "name": team.name if team else f"Team #{req.team_id}",
@@ -1456,6 +1670,11 @@ def list_join_requests(
             "skills": _get_user_skills(db, req.user_id),
             "team_id": req.team_id,
             "team": team_info,
+            "track_id": req.track_id,
+            "track_name": track_names.get(str(req.track_id)) if req.track_id else None,
+            "rules_accepted": bool(req.rules_accepted_at),
+            "meets_requirements": not reasons,
+            "requirement_issues": reasons,
             "message": req.message,
             "status": req.status,
             "created_at": req.created_at,
@@ -1511,10 +1730,12 @@ def approve_join_request(
         if not member_rows:
             raise HTTPException(status_code=400, detail="Team has no members")
 
-        # IMPORTANT FIX:
-        # Prevent DB trigger crash before commit.
-        _raise_if_team_has_organizer(db, competition_id, member_rows)
-        _raise_if_team_members_already_joined(db, competition_id, req.team_id, member_rows)
+        # Teams change between request and approval, so re-check against the rules now
+        # (this also prevents the DB trigger crash on organizers / duplicate members).
+        rules, _ = _rules_for(competition)
+        reasons = _team_reasons(db, competition, rules, str(req.team_id), member_rows)
+        if reasons:
+            raise HTTPException(status_code=400, detail="Cannot approve: " + " ".join(reasons))
 
         for m in member_rows:
             _do_join_competition(
@@ -1522,6 +1743,8 @@ def approve_join_request(
                 competition,
                 str(m.user_id),
                 team_id=req.team_id,
+                track_id=req.track_id,
+                rules_accepted_at=req.rules_accepted_at,
             )
     else:
         current_role = get_user_role(db, competition_id, req.user_id)
@@ -1538,11 +1761,21 @@ def approve_join_request(
                 detail="User has already joined this competition",
             )
 
+        rules, _ = _rules_for(competition)
+        reasons = check_individual(rules, _get_user_skills(db, req.user_id))
+        cap = _capacity_reason(db, competition, rules)
+        if cap:
+            reasons.append(cap)
+        if reasons:
+            raise HTTPException(status_code=400, detail="Cannot approve: " + " ".join(reasons))
+
         _do_join_competition(
             db,
             competition,
             req.user_id,
             team_id=None,
+            track_id=req.track_id,
+            rules_accepted_at=req.rules_accepted_at,
         )
 
     req.status = "approved"
@@ -1628,6 +1861,7 @@ def list_joined_teams(
             "user_id": p.user_id,
             "username": profile.full_name if profile else p.user_id,
             "email": profile.email if profile else None,
+            "skills": _get_user_skills(db, p.user_id),
         }
         track_id = track_by_participant_id.get(p.id)
         track_name = track_name_by_id.get(str(track_id)) if track_id else None
@@ -1658,6 +1892,8 @@ def list_joined_teams(
             })
 
     teams = list(teams_by_key.values()) + solo_entries
+    for t in teams:
+        t["size"] = len(t["members"])
 
     return {
         "competition_id": competition_id,
@@ -1861,9 +2097,8 @@ def get_competition_monitoring(
 
     if data_collection_enabled:
         samples_count = (
-            db.query(DataSample)
-            .filter(DataSample.competition_id == competition_id)
-            .count()
+            db.query(Sample).filter(Sample.competition_id == competition_id).count()
+            + db.query(DataSample).filter(DataSample.competition_id == competition_id).count()
         )
         data_collection_status = (
             f"{samples_count} sample{'s' if samples_count != 1 else ''} collected"
@@ -1908,6 +2143,7 @@ def get_competition_monitoring(
         "datasets_count": datasets_count,
         "data_collection_enabled": data_collection_enabled,
         "samples_count": samples_count,
+        "tasks_count": db.query(CompetitionTask).filter(CompetitionTask.competition_id == competition_id).count(),
         "data_collection_status": data_collection_status,
         "submissions_count": submissions_count,
         "best_score": best_score,
@@ -1939,9 +2175,18 @@ def get_competition_details(
     if competition.is_draft and role != "organizer":
         raise HTTPException(status_code=404, detail="Competition not found")
 
-    d = competition_display_dict(competition)
+    d = competition_display_dict(
+        competition,
+        task_types_by_competition(db, [competition_id])[competition_id],
+    )
     d["user_role"] = role
     d["is_organizer"] = role == "organizer"
+    d["my_track_id"] = None
+    if role == "participant" and _participants_have_track_column(db):
+        d["my_track_id"] = db.execute(
+            text("SELECT track_id FROM competition_participants WHERE competition_id = :c AND user_id = :u LIMIT 1"),
+            {"c": competition_id, "u": str(current_user.id)},
+        ).scalar()
     d["is_participant"] = role == "participant"
     d["datasets_count"] = db.query(CompetitionDataset).filter(CompetitionDataset.competition_id == competition_id).count()
 

@@ -256,6 +256,9 @@ const initialForm = {
     maxMembers: "",
     mergeDeadline: "",
     requiredSkills: [],
+    // How many TEAM members must have each required skill: { [skill]: number | "all" }.
+    // A skill with no entry means "at least one member".
+    teamSkillMembers: {},
     maxSubmissionsPerDay: "",
     allowExternalData: true,
     allowPretrainedModels: true,
@@ -376,6 +379,7 @@ function mapCompetitionToForm(c) {
         maxMembers: c.max_members ?? "",
         mergeDeadline: c.merge_deadline || "",
         requiredSkills: safeArrayJson(c.required_skills),
+        teamSkillMembers: taskConfig.team_requirements?.skill_members || {},
         maxSubmissionsPerDay: c.max_submissions_per_day ?? "",
         allowExternalData: c.allow_external_data ?? true,
         allowPretrainedModels: c.allow_pretrained_models ?? true,
@@ -849,6 +853,9 @@ function CreateCompetition({ editMode = false }) {
                 requiredSkills: exists
                     ? prev.requiredSkills.filter((item) => item !== skill)
                     : [...prev.requiredSkills, skill],
+                teamSkillMembers: exists
+                    ? Object.fromEntries(Object.entries(prev.teamSkillMembers).filter(([k]) => k !== skill))
+                    : prev.teamSkillMembers,
             };
         });
     };
@@ -984,6 +991,12 @@ function CreateCompetition({ editMode = false }) {
                 nextErrors.minMembers = "Minimum members must be greater than 0.";
             if (form.maxMembers !== "" && Number(form.maxMembers) <= 0)
                 nextErrors.maxMembers = "Maximum members must be greater than 0.";
+            if (form.maxMembers !== "")
+                form.requiredSkills.forEach((skill) => {
+                    const rule = form.teamSkillMembers[skill];
+                    if (rule !== "all" && Number(rule) > Number(form.maxMembers))
+                        nextErrors.teamSkillMembers = `"${skill}" is required on ${rule} members, but teams have at most ${form.maxMembers}.`;
+                });
             if (form.minMembers !== "" && form.maxMembers !== "" && Number(form.minMembers) > Number(form.maxMembers))
                 nextErrors.maxMembers = "Max members must be greater than min members.";
             if (form.maxSubmissionsPerDay !== "" && Number(form.maxSubmissionsPerDay) <= 0)
@@ -1015,6 +1028,14 @@ function CreateCompetition({ editMode = false }) {
         const taskConfig = {};
         const promptLines = listFromValue(form.prompts);
         if (promptLines.length) taskConfig.prompts = promptLines;
+
+        // Team eligibility: how many members must hold each required skill (only non-default rules are stored).
+        const skillMembers = {};
+        form.requiredSkills.forEach((skill) => {
+            const rule = form.teamSkillMembers[skill];
+            if (rule === "all" || (Number(rule) > 1)) skillMembers[skill] = rule === "all" ? "all" : Number(rule);
+        });
+        if (Object.keys(skillMembers).length) taskConfig.team_requirements = { skill_members: skillMembers };
 
         // Each capability rides as its own flat key inside task_config (which
         // is stored as the competition's dataset_config JSON) — independent of
@@ -2207,6 +2228,40 @@ function CreateCompetition({ editMode = false }) {
                                 {skill} ×
                             </button>
                         ))}
+                    </div>
+                )}
+
+                {form.requiredSkills.length > 0 && (
+                    <div style={{ marginTop: 14 }}>
+                        <label>Who in a team needs each skill?</label>
+                        <small>
+                            Individuals joining solo need every required skill. For teams, choose how many members
+                            must have each one — at least one, several, or everyone.
+                        </small>
+                        {form.requiredSkills.map((skill) => {
+                            const cap = Math.max(Number(form.maxMembers) || 0, 5);
+                            return (
+                                <div key={skill} style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 8 }}>
+                                    <span style={{ minWidth: 140, fontWeight: 600 }}>{skill}</span>
+                                    <select
+                                        value={form.teamSkillMembers[skill] ?? 1}
+                                        onChange={(e) =>
+                                            updateField("teamSkillMembers", {
+                                                ...form.teamSkillMembers,
+                                                [skill]: e.target.value === "all" ? "all" : Number(e.target.value),
+                                            })
+                                        }
+                                    >
+                                        <option value={1}>At least 1 member</option>
+                                        {Array.from({ length: cap - 1 }, (_, i) => i + 2).map((n) => (
+                                            <option key={n} value={n}>At least {n} members</option>
+                                        ))}
+                                        <option value="all">Every member</option>
+                                    </select>
+                                </div>
+                            );
+                        })}
+                        <ErrorMessage name="teamSkillMembers" />
                     </div>
                 )}
             </div>

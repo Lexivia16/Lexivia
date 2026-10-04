@@ -370,7 +370,7 @@ def dataset_samples(
     competition_id: str,
     page: int = Query(1, ge=1),
     page_size: int = Query(10, ge=1, le=50),
-    annotated: str = Query("all", regex="^(all|yes|no)$"),
+    annotated: str = Query("all", pattern="^(all|yes|no)$"),
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
@@ -402,7 +402,7 @@ def dataset_samples(
 @router.get("/datasets/hub/{competition_id}/export")
 def export_dataset(
     competition_id: str,
-    format: str = Query("jsonl", regex="^(jsonl|csv)$"),
+    format: str = Query("jsonl", pattern="^(jsonl|csv)$"),
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):

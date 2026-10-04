@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import "../styles/CompetitionDetails.css";
 import Topbar from "../components/Topbar";
 import Sidebar from "../components/Sidebar";
+import JoinCompetitionModal from "../components/JoinCompetitionModal";
 
 const API = "http://127.0.0.1:8000";
 
@@ -52,18 +53,14 @@ function CompetitionDetails() {
 
     const [competition, setCompetition] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [joining, setJoining] = useState(false);
     const [activeTab, setActiveTab] = useState("overview");
 
     const [monitoring, setMonitoring] = useState(null);
     const [isJoined, setIsJoined] = useState(false);
+    const [showJoin, setShowJoin] = useState(false);
+    const [joinRules, setJoinRules] = useState(null);
     const [hasPendingRequest, setHasPendingRequest] = useState(false);
 
-    const [showTeamModal, setShowTeamModal] = useState(false);
-    const [myTeams, setMyTeams] = useState([]);
-    const [selectedTeamId, setSelectedTeamId] = useState("");
-    const [joinMessage, setJoinMessage] = useState("");
-    const [teamsLoading, setTeamsLoading] = useState(false);
 
     const [datasets, setDatasets] = useState([]);
     const [datasetsLoading, setDatasetsLoading] = useState(false);
@@ -71,8 +68,6 @@ function CompetitionDetails() {
     const [leaderboard, setLeaderboard] = useState([]);
     const [leaderboardLoading, setLeaderboardLoading] = useState(false);
 
-    const [joinedTeams, setJoinedTeams] = useState(null);
-    const [joinedTeamsLoading, setJoinedTeamsLoading] = useState(false);
 
     const [tracks, setTracks] = useState([]);
     const [tracksLoading, setTracksLoading] = useState(false);
@@ -222,27 +217,14 @@ function CompetitionDetails() {
             .finally(() => setLeaderboardLoading(false));
     }, [competitionId]);
 
+    // The organizer's team-eligibility rules (size, skills, places) for the Teams tab.
     useEffect(() => {
-        const token = getToken();
-
-        if (!token || monitoring?.is_organizer !== true) return;
-
-        setJoinedTeamsLoading(true);
-
-        fetch(`${API}/competitions/${competitionId}/teams`, {
-            headers: { Authorization: `Bearer ${token}` },
-        })
-            .then((res) => {
-                if (!res.ok) throw new Error("Could not load joined teams");
-                return res.json();
-            })
-            .then((data) => setJoinedTeams(data))
-            .catch((err) => {
-                console.error("Joined teams fetch error:", err);
-                setJoinedTeams(null);
-            })
-            .finally(() => setJoinedTeamsLoading(false));
-    }, [competitionId, monitoring?.is_organizer]);
+        if (activeTab !== "teams" || joinRules) return;
+        fetch(`${API}/competitions/${competitionId}/join-options`, { headers: authHeader() })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((d) => d && setJoinRules(d.rules))
+            .catch(() => {});
+    }, [activeTab, competitionId, joinRules]);
 
     useEffect(() => {
         const token = getToken();
@@ -276,146 +258,17 @@ function CompetitionDetails() {
         return safeJson(competition?.required_skills, []);
     }, [competition]);
 
-    const loadMyTeams = async () => {
-        setTeamsLoading(true);
-
-        try {
-            const token = getToken();
-
-            const res = await fetch(`${API}/teams?tab=mine&limit=50`, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
-
-            const data = await res.json();
-
-            setMyTeams(data.teams ?? []);
-        } catch (e) {
-            console.error(e);
-            setMyTeams([]);
-        } finally {
-            setTeamsLoading(false);
-        }
-    };
-
-    const openJoinModal = () => {
-        setShowTeamModal(true);
-        loadMyTeams();
-    };
-
-    const joinSolo = async () => {
-        if (competition?.status !== "OPEN") {
-            alert("This competition is not open for joining.");
+    // One join flow: the dialog lets the user join individually or as a team (eligible teams only),
+    // choose a track when the competition has tracks, and agree to the rules.
+    const handleJoined = (result) => {
+        setShowJoin(false);
+        if (result?.status === "pending") {
+            setHasPendingRequest(true);
             return;
         }
-
-        if (Number(competition?.min_members || 0) > 1) {
-            alert("This competition requires a team. Please use Join with Team.");
-            return;
-        }
-
-        try {
-            setJoining(true);
-
-            const token = getToken();
-
-            const res = await fetch(`${API}/competitions/${competitionId}/join`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({
-                    message: joinMessage,
-                }),
-            });
-
-            const data = await res.json();
-
-            if (!res.ok) {
-                alert(data.detail || "Could not join competition");
-                return;
-            }
-
-            if (data.status === "pending") {
-                setHasPendingRequest(true);
-                alert("Your request has been submitted and is awaiting organizer approval.");
-            } else {
-                setIsJoined(true);
-                navigate(`/competitions/${competitionId}/data-collection`);
-            }
-        } catch (error) {
-            console.error(error);
-            alert("Backend error while joining competition");
-        } finally {
-            setJoining(false);
-        }
+        setIsJoined(true);
+        navigate(`/competitions/${competitionId}/data-collection`);
     };
-
-    const joinAsTeam = async () => {
-        if (competition?.status !== "OPEN") {
-            alert("This competition is not open for joining.");
-            return;
-        }
-
-        if (!selectedTeamId) {
-            alert("Please select a team.");
-            return;
-        }
-
-        try {
-            setJoining(true);
-
-            const token = getToken();
-
-            const res = await fetch(`${API}/competitions/${competitionId}/join-team`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({
-                    team_id: selectedTeamId,
-                    message: joinMessage,
-                }),
-            });
-
-            const text = await res.text();
-
-            let data = {};
-
-            try {
-                data = text ? JSON.parse(text) : {};
-            } catch {
-                data = { detail: text };
-            }
-
-            if (!res.ok) {
-                alert(data.detail || "Could not submit team join request");
-                return;
-            }
-
-            setShowTeamModal(false);
-            setSelectedTeamId("");
-            setJoinMessage("");
-
-            if (data.status === "pending") {
-                setHasPendingRequest(true);
-                alert("Team join request submitted and is awaiting organizer approval.");
-            } else {
-                setIsJoined(true);
-                navigate(`/competitions/${competitionId}/data-collection`);
-            }
-        } catch (error) {
-            console.error(error);
-            alert(error.message || "Backend error while joining competition");
-        } finally {
-            setJoining(false);
-        }
-    };
-
-    const joinCompetition = joinSolo;
 
     if (loading) return <div className="details-loading">Loading competition...</div>;
     if (!competition) return null;
@@ -439,11 +292,6 @@ function CompetitionDetails() {
         isJoined ||
         monitoring?.user_role === "participant" ||
         competition.user_role === "participant";
-
-    const minMembers = Number(competition.min_members || 0);
-    const maxMembers = Number(competition.max_members || 0);
-    const requiresTeam = minMembers > 1;
-    const supportsTeam = requiresTeam || maxMembers > 1;
 
     const topLeaderboardEntry = leaderboard?.[0];
 
@@ -473,7 +321,7 @@ function CompetitionDetails() {
                         <div>
                             <div className="details-meta">
                                 <span className="requirement-badge">
-                                    {isOpen ? "HIGH PRECISION REQUIRED" : normalizedStatus}
+                                    {normalizedStatus}
                                 </span>
 
                                 <span>Competition ID: {competition.id}</span>
@@ -484,6 +332,12 @@ function CompetitionDetails() {
                             <div className="details-dates">
                                 <span>▣ Started {competition.start_date || "Not set"}</span>
                                 <span>▣ Ends {competition.end_date || "Not set"}</span>
+                                {competition.my_track_id && (
+                                    <span>
+                                        ▣ Your track:{" "}
+                                        {(tracks.find((t) => String(t.id) === String(competition.my_track_id)) || {}).name || competition.my_track_id}
+                                    </span>
+                                )}
                             </div>
                         </div>
 
@@ -547,44 +401,9 @@ function CompetitionDetails() {
                                     Competition {normalizedStatus}
                                 </button>
                             ) : (
-                                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                                    {supportsTeam && (
-                                        <button
-                                            type="button"
-                                            className="join-btn"
-                                            onClick={openJoinModal}
-                                            disabled={joining}
-                                        >
-                                            {joining ? "Submitting…" : "Join with Team →"}
-                                        </button>
-                                    )}
-
-                                    {!requiresTeam && (
-                                        <button
-                                            type="button"
-                                            className="join-btn"
-                                            style={
-                                                supportsTeam
-                                                    ? {
-                                                        background: "#6b7280",
-                                                        fontSize: 13,
-                                                        padding: "10px 18px",
-                                                    }
-                                                    : undefined
-                                            }
-                                            onClick={joinCompetition}
-                                            disabled={joining}
-                                        >
-                                            {joining
-                                                ? "Joining…"
-                                                : competition.join_method === "manual"
-                                                    ? "Request to Join →"
-                                                    : supportsTeam
-                                                        ? "Join Solo"
-                                                        : "Join Competition →"}
-                                        </button>
-                                    )}
-                                </div>
+                                <button type="button" className="join-btn" onClick={() => setShowJoin(true)}>
+                                    {competition.join_method === "manual" ? "Request to Join →" : "Join Competition →"}
+                                </button>
                             )}
                         </div>
                     </section>
@@ -627,10 +446,10 @@ function CompetitionDetails() {
 
                         {monitoring && monitoring.is_organizer === true && (
                             <button
-                                className={activeTab === "monitoring" ? "active" : ""}
-                                onClick={() => setActiveTab("monitoring")}
+                                type="button"
+                                onClick={() => navigate(`/competitions/${competitionId}/organizer`)}
                             >
-                                Monitoring
+                                Manage competition →
                             </button>
                         )}
                     </nav>
@@ -678,11 +497,44 @@ function CompetitionDetails() {
                                             <strong>{complexityText(competition.complexity_level)}</strong>
 
                                             <p>
-                                                Task type: {competition.task_type || competition.category}.{" "}
                                                 {requiredSkills.length > 0
                                                     ? `Required skills: ${requiredSkills.join(", ")}.`
                                                     : "No required skills specified."}
                                             </p>
+                                        </div>
+
+                                        <div className="info-box" style={{ gridColumn: "1 / -1" }}>
+                                            <h3>SAMPLE &amp; TASKS</h3>
+
+                                            {(competition.assets || []).length === 0 && (competition.tasks || []).length === 0 ? (
+                                                <p>The organizer hasn't defined the sample structure yet.</p>
+                                            ) : (
+                                                <>
+                                                    <strong>A sample contains</strong>
+                                                    <div className="chip-row">
+                                                        {(competition.assets || []).map((a) => (
+                                                            <span key={a.key} className="chip">{a.name} · {a.type}</span>
+                                                        ))}
+                                                    </div>
+
+                                                    <strong style={{ marginTop: 14 }}>Tasks</strong>
+                                                    <ul className="task-list">
+                                                        {(competition.tasks || []).map((t) => {
+                                                            const target =
+                                                                t.target?.type === "SAMPLE" ? "the whole sample"
+                                                                : t.target?.type === "TASK_OUTPUT"
+                                                                    ? `the output of “${(competition.tasks.find((x) => x.key === t.target.ref) || {}).name || t.target.ref}”`
+                                                                    : (competition.assets.find((a) => a.key === t.target?.ref) || {}).name || "an asset";
+                                                            return (
+                                                                <li key={t.key}>
+                                                                    <b>{t.name}</b>
+                                                                    <span>{String(t.type).replace(/_/g, " ").toLowerCase()} · applies to {target}</span>
+                                                                </li>
+                                                            );
+                                                        })}
+                                                    </ul>
+                                                </>
+                                            )}
                                         </div>
                                     </div>
                                 </section>
@@ -975,337 +827,47 @@ function CompetitionDetails() {
                     {activeTab === "teams" && (
                         <section className="overview-card">
                             <h2>▣ Teams</h2>
-                            <p className="overview-text">
-                                Maximum teams: {competition.max_teams || "Unlimited"}
-                            </p>
-                            <p className="overview-text">
-                                Current teams: {monitoring?.teams_count ?? 0}
-                            </p>
-                            <p className="overview-text">
-                                Participants joined: {monitoring?.participants_count ?? 0}
-                            </p>
+                            <p className="overview-text">Places: {competition.max_teams || "Unlimited"}</p>
+                            <p className="overview-text">Teams and participants so far: {monitoring?.teams_count ?? 0} / {monitoring?.participants_count ?? 0}</p>
 
-                            {monitoring?.is_organizer === true && (
-                                <div className="info-box" style={{ marginTop: "20px" }}>
-                                    <h3>JOINED TEAMS</h3>
-
-                                    {joinedTeamsLoading && <p>Loading joined teams…</p>}
-
-                                    {!joinedTeamsLoading && joinedTeams && joinedTeams.teams.length === 0 && (
-                                        <p>No teams or participants have joined yet.</p>
-                                    )}
-
-                                    {!joinedTeamsLoading && joinedTeams && joinedTeams.teams.length > 0 && (
-                                        <table className="details-table">
-                                            <thead>
-                                                <tr>
-                                                    <th>Team</th>
-                                                    <th>Members</th>
-                                                    {competition.tracks_enabled && <th>Track</th>}
-                                                    <th>Joined</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {joinedTeams.teams.map((t, idx) => (
-                                                    <tr key={t.team_id || `solo-${idx}`}>
-                                                        <td>{t.team_name || "(solo participant)"}</td>
-                                                        <td>
-                                                            {t.members
-                                                                .map((m) => m.username || m.user_id)
-                                                                .join(", ")}
-                                                        </td>
-                                                        {competition.tracks_enabled && (
-                                                            <td>{t.track_name || "Unassigned"}</td>
-                                                        )}
-                                                        <td>{t.joined_at ? t.joined_at.slice(0, 10) : "—"}</td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    )}
-                                </div>
-                            )}
-                        </section>
-                    )}
-
-                    {activeTab === "monitoring" && monitoring && monitoring.is_organizer === true && (
-                        <section className="monitoring-card">
-                            <h2>▣ Organizer Monitoring</h2>
-                            <p>Track participation, data collection, and model performance.</p>
-
-                            <div className="monitoring-grid">
-                                <div className="monitoring-box">
-                                    <span>PARTICIPATION</span>
-                                    <strong>{monitoring?.participants_count ?? 0}</strong>
-                                    <p>Participants joined</p>
-                                </div>
-
-                                <div className="monitoring-box">
-                                    <span>TEAMS</span>
-                                    <strong>{monitoring?.teams_count ?? 0}</strong>
-                                    <p>Max teams: {monitoring?.max_teams || "Unlimited"}</p>
-                                </div>
-
-                                <div className="monitoring-box">
-                                    <span>DATA COLLECTION</span>
-                                    <strong>{monitoring?.datasets_count ?? 0}</strong>
-                                    <p>{monitoring?.data_collection_status || "Pending"}</p>
-                                </div>
-
-                                <div className="monitoring-box">
-                                    <span>MODEL PERFORMANCE</span>
-                                    <strong>{monitoring?.best_score || "Pending"}</strong>
-                                    <p>{monitoring?.primary_metric || "Metric not selected"}</p>
-                                </div>
-
-                                <div className="monitoring-box">
-                                    <span>SUBMISSIONS</span>
-                                    <strong>{monitoring?.submissions_count ?? 0}</strong>
-                                    <p>{monitoring?.leaderboard_status || "Waiting"}</p>
-                                </div>
+                            <div className="info-box" style={{ marginTop: 20 }}>
+                                <h3>WHO CAN JOIN</h3>
+                                {!joinRules ? (
+                                    <p>Loading requirements…</p>
+                                ) : (
+                                    <ul className="task-list">
+                                        <li>
+                                            <b>Participation</b>
+                                            <span>
+                                                {joinRules.requires_team
+                                                    ? `Teams only — ${joinRules.team_size}`
+                                                    : joinRules.allows_team
+                                                        ? `Individuals, or teams${joinRules.team_size ? ` of ${joinRules.team_size.replace("exactly ", "")}` : ""}`
+                                                        : "Individuals only"}
+                                            </span>
+                                        </li>
+                                        {joinRules.skills.map((r) => (
+                                            <li key={r.skill}><b>{r.skill}</b><span>{r.text}</span></li>
+                                        ))}
+                                        <li>
+                                            <b>Joining</b>
+                                            <span>{joinRules.join_method === "manual" ? "Reviewed by the organizer" : "Automatic when requirements are met"}</span>
+                                        </li>
+                                    </ul>
+                                )}
                             </div>
                         </section>
                     )}
                 </main>
             </div>
 
-            {showTeamModal && (
-                <div
-                    style={{
-                        position: "fixed",
-                        inset: 0,
-                        background: "rgba(0,0,0,0.45)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        zIndex: 1000,
-                    }}
-                >
-                    <div
-                        style={{
-                            background: "#fff",
-                            borderRadius: 16,
-                            padding: "32px 28px",
-                            width: "100%",
-                            maxWidth: 480,
-                            boxShadow: "0 20px 60px rgba(0,0,0,0.18)",
-                        }}
-                    >
-                        <h2
-                            style={{
-                                margin: "0 0 6px",
-                                fontSize: 20,
-                                fontWeight: 700,
-                                color: "#1a1c20",
-                            }}
-                        >
-                            Join as a Team
-                        </h2>
-
-                        <p
-                            style={{
-                                margin: "0 0 20px",
-                                color: "#6b7280",
-                                fontSize: 13,
-                            }}
-                        >
-                            Only team leaders can submit on behalf of their team.
-                            {competition.min_members &&
-                                ` Required team size: ${competition.min_members}${competition.max_members &&
-                                    competition.max_members !== competition.min_members
-                                    ? `–${competition.max_members}`
-                                    : ""
-                                } members.`}
-                        </p>
-
-                        {teamsLoading ? (
-                            <p style={{ color: "#aaa", fontSize: 13 }}>Loading your teams…</p>
-                        ) : myTeams.length === 0 ? (
-                            <div
-                                style={{
-                                    padding: "16px",
-                                    background: "#f9fafb",
-                                    borderRadius: 8,
-                                    color: "#6b7280",
-                                    fontSize: 13,
-                                }}
-                            >
-                                You are not a member of any team yet.{" "}
-                                <button
-                                    type="button"
-                                    onClick={() => navigate("/teams")}
-                                    style={{
-                                        color: "#2d5cf6",
-                                        background: "none",
-                                        border: "none",
-                                        cursor: "pointer",
-                                        fontWeight: 600,
-                                        padding: 0,
-                                    }}
-                                >
-                                    Create or join a team →
-                                </button>
-                            </div>
-                        ) : (
-                            <div
-                                style={{
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    gap: 10,
-                                    maxHeight: 220,
-                                    overflowY: "auto",
-                                    marginBottom: 16,
-                                }}
-                            >
-                                {myTeams.map((team) => (
-                                    <label
-                                        key={team.id}
-                                        style={{
-                                            display: "flex",
-                                            alignItems: "center",
-                                            gap: 12,
-                                            padding: "12px 14px",
-                                            borderRadius: 10,
-                                            cursor: team.current_user_role === "leader" ? "pointer" : "not-allowed",
-                                            border: `2px solid ${selectedTeamId === String(team.id) ? "#2d5cf6" : "#e5e7eb"}`,
-                                            background: selectedTeamId === String(team.id) ? "#f0f4ff" : "#fafafa",
-                                            opacity: team.current_user_role === "leader" ? 1 : 0.65,
-                                            transition: "all 0.15s",
-                                        }}
-                                    >
-                                        <input
-                                            type="radio"
-                                            name="team"
-                                            value={String(team.id)}
-                                            checked={selectedTeamId === String(team.id)}
-                                            disabled={team.current_user_role !== "leader"}
-                                            onChange={() => setSelectedTeamId(String(team.id))}
-                                            style={{ accentColor: "#2d5cf6" }}
-                                        />
-
-                                        <div>
-                                            <div
-                                                style={{
-                                                    fontWeight: 600,
-                                                    fontSize: 14,
-                                                    color: "#1a1c20",
-                                                }}
-                                            >
-                                                {team.name}
-                                            </div>
-
-                                            <div
-                                                style={{
-                                                    fontSize: 12,
-                                                    color: "#9ca3af",
-                                                }}
-                                            >
-                                                {team.member_count} member{team.member_count !== 1 ? "s" : ""}
-                                            </div>
-                                        </div>
-
-                                        {team.current_user_role !== "leader" && (
-                                            <span
-                                                style={{
-                                                    marginLeft: "auto",
-                                                    fontSize: 10,
-                                                    color: "#f59e0b",
-                                                    fontWeight: 700,
-                                                }}
-                                            >
-                                                NOT LEADER
-                                            </span>
-                                        )}
-                                    </label>
-                                ))}
-                            </div>
-                        )}
-
-                        {competition.join_method === "manual" && (
-                            <div style={{ marginBottom: 16 }}>
-                                <label
-                                    style={{
-                                        display: "block",
-                                        fontSize: 13,
-                                        fontWeight: 600,
-                                        marginBottom: 6,
-                                        color: "#374151",
-                                    }}
-                                >
-                                    Message to organizer optional
-                                </label>
-
-                                <textarea
-                                    rows={3}
-                                    placeholder="Tell the organizer why your team should be accepted…"
-                                    value={joinMessage}
-                                    onChange={(e) => setJoinMessage(e.target.value)}
-                                    style={{
-                                        width: "100%",
-                                        boxSizing: "border-box",
-                                        padding: "10px 12px",
-                                        border: "1px solid #d1d5db",
-                                        borderRadius: 8,
-                                        fontSize: 13,
-                                        fontFamily: "inherit",
-                                        resize: "vertical",
-                                    }}
-                                />
-                            </div>
-                        )}
-
-                        <div
-                            style={{
-                                display: "flex",
-                                gap: 10,
-                                justifyContent: "flex-end",
-                                marginTop: 8,
-                            }}
-                        >
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setShowTeamModal(false);
-                                    setSelectedTeamId("");
-                                    setJoinMessage("");
-                                }}
-                                style={{
-                                    padding: "10px 20px",
-                                    borderRadius: 9,
-                                    border: "1.5px solid #d1d5db",
-                                    background: "#fff",
-                                    fontWeight: 600,
-                                    fontSize: 13,
-                                    cursor: "pointer",
-                                }}
-                            >
-                                Cancel
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={joinAsTeam}
-                                disabled={joining || !selectedTeamId}
-                                style={{
-                                    padding: "10px 24px",
-                                    borderRadius: 9,
-                                    border: "none",
-                                    background: joining || !selectedTeamId ? "#93c5fd" : "#2d5cf6",
-                                    color: "#fff",
-                                    fontWeight: 700,
-                                    fontSize: 13,
-                                    cursor: joining || !selectedTeamId ? "not-allowed" : "pointer",
-                                }}
-                            >
-                                {joining
-                                    ? "Submitting…"
-                                    : competition.join_method === "manual"
-                                        ? "Request to Join"
-                                        : "Join Competition"}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+            {showJoin && (
+                <JoinCompetitionModal
+                    competitionId={competitionId}
+                    competitionTitle={competition.title}
+                    onClose={() => setShowJoin(false)}
+                    onJoined={handleJoined}
+                />
             )}
         </div>
     );

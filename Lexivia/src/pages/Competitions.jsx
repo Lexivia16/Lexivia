@@ -7,47 +7,23 @@ import {
   BarChart3,
   FileText,
   Languages,
-  Headphones,
   Tags,
-  Image,
-  Database,
   MessageSquare,
   Trophy,
   Mic,
-  Volume2,
-  Smile,
+  Pencil,
 } from "lucide-react";
 
 const PAGE_SIZE = 10;
 
-// Task filter options — value must match what's stored in competitions.task_type
-const TASK_FILTER_OPTIONS = [
-  { value: "ALL TASKS", label: "ALL TASKS" },
-  { value: "TEXT_CLASSIFICATION", label: "TEXT CLASSIFICATION" },
-  { value: "NER", label: "NER" },
-  { value: "SENTIMENT_ANALYSIS", label: "SENTIMENT ANALYSIS" },
-  { value: "TRANSLATION", label: "TRANSLATION" },
-  { value: "QUESTION_ANSWERING", label: "QUESTION ANSWERING" },
-  { value: "SUMMARIZATION", label: "SUMMARIZATION" },
-  { value: "AUDIO_SYNTHESIS", label: "AUDIO SYNTHESIS" },
-  { value: "AUDIO_TRANSCRIPTION", label: "AUDIO TRANSCRIPTION" },
-  { value: "SPEECH_EMOTION", label: "SPEECH EMOTION" },
-  { value: "AUDIO_EVENT_DETECTION", label: "AUDIO EVENT DETECTION" },
-];
+const ALL_TASKS = "ALL TASKS";
+const TASK_FILTER_KEY = "competitions_taskType";
 
-// Human-readable label for the category chip shown on cards
-const TASK_DISPLAY_LABELS = {
-  TEXT_CLASSIFICATION: "Text Classification",
-  NER: "Named Entity Recognition",
-  SENTIMENT_ANALYSIS: "Sentiment Analysis",
-  TRANSLATION: "Translation",
-  QUESTION_ANSWERING: "Question Answering",
-  SUMMARIZATION: "Summarization",
-  AUDIO_SYNTHESIS: "Audio Synthesis",
-  AUDIO_TRANSCRIPTION: "Audio Transcription",
-  SPEECH_EMOTION: "Speech Emotion",
-  AUDIO_EVENT_DETECTION: "Audio Event Detection",
-};
+// Fallback label if the registry hasn't loaded: "SPAN_ANNOTATION" -> "Span annotation".
+function prettyTaskType(type) {
+  const t = String(type || "").replace(/_/g, " ").toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
 
 function normalizeTaskIconKey(type) {
   return String(type || "GENERAL")
@@ -56,36 +32,28 @@ function normalizeTaskIconKey(type) {
     .replace(/[\s-]+/g, "_");
 }
 
+// Icons/tones for the system's generic task types (services/task_registry.py).
 const TASK_ICONS = {
-  TEXT_CLASSIFICATION: Tags,
-  NER: Tags,
-  SENTIMENT_ANALYSIS: BarChart3,
+  TRANSCRIPTION: Mic,
+  CLASSIFICATION: Tags,
+  SPAN_ANNOTATION: BarChart3,
   TRANSLATION: Languages,
-  QUESTION_ANSWERING: MessageSquare,
   SUMMARIZATION: FileText,
-  AUDIO_SYNTHESIS: Volume2,
-  AUDIO_TRANSCRIPTION: Mic,
-  SPEECH_EMOTION: Smile,
-  AUDIO_EVENT_DETECTION: Headphones,
-  IMAGE_CLASSIFICATION: Image,
-  DATASET: Database,
+  QUESTION_ANSWERING: MessageSquare,
+  FREE_TEXT: Pencil,
   GENERAL: Trophy,
 };
 
 function taskTone(type) {
   const key = normalizeTaskIconKey(type);
   const tones = {
-    TEXT_CLASSIFICATION: { bg: "#eef3ff", color: "#3b5bdb" },
-    NER: { bg: "#fff0f6", color: "#c2255c" },
-    SENTIMENT_ANALYSIS: { bg: "#fff9db", color: "#e67700" },
+    TRANSCRIPTION: { bg: "#fce4ec", color: "#ad1457" },
+    CLASSIFICATION: { bg: "#eef3ff", color: "#3b5bdb" },
+    SPAN_ANNOTATION: { bg: "#fff0f6", color: "#c2255c" },
     TRANSLATION: { bg: "#e6fcf5", color: "#0ca678" },
-    QUESTION_ANSWERING: { bg: "#f3f0ff", color: "#7048e8" },
     SUMMARIZATION: { bg: "#e8f5e9", color: "#2e7d32" },
-    AUDIO_SYNTHESIS: { bg: "#e3f2fd", color: "#1565c0" },
-    AUDIO_TRANSCRIPTION: { bg: "#fce4ec", color: "#ad1457" },
-    SPEECH_EMOTION: { bg: "#fff3e0", color: "#e65100" },
-    AUDIO_EVENT_DETECTION: { bg: "#f1f8e9", color: "#33691e" },
-    IMAGE_CLASSIFICATION: { bg: "#eef2ff", color: "#4f46e5" },
+    QUESTION_ANSWERING: { bg: "#f3f0ff", color: "#7048e8" },
+    FREE_TEXT: { bg: "#fff9db", color: "#e67700" },
   };
   return tones[key] || { bg: "#f1f3f5", color: "#495057" };
 }
@@ -102,6 +70,29 @@ function CompetitionTaskIcon({ type }) {
     >
       <Icon size={18} strokeWidth={2.35} />
     </span>
+  );
+}
+
+// A competition can contain several tasks: show up to three icons and the first
+// two task names, with "+N" for the rest (the full list is in the tooltip).
+function CompetitionTasks({ types, labelOf }) {
+  const list = Array.isArray(types) ? types : [];
+  const shown = list.slice(0, 3);
+  const names = list.map(labelOf);
+  const text =
+    list.length === 0
+      ? "General"
+      : names.slice(0, 2).join(" · ") + (list.length > 2 ? ` +${list.length - 2}` : "");
+
+  return (
+    <div className="competition-category-wrap" title={names.join(", ")}>
+      <span className="competition-task-icon-stack">
+        {(shown.length ? shown : ["GENERAL"]).map((t) => (
+          <CompetitionTaskIcon key={t} type={t} />
+        ))}
+      </span>
+      <span className="competition-category">{text}</span>
+    </div>
   );
 }
 
@@ -231,8 +222,14 @@ function Competitions() {
   const [search, setSearch] = useState(urlSearch);
   const [searchInput, setSearchInput] = useState(urlSearch);
 
-  const [category, setCategory] = useState(
-    localStorage.getItem("competitions_category") || "ALL TASKS"
+  // Filter by the generic task types defined in the system (any competition that
+  // contains a task of that type matches, whatever else it contains).
+  const [taskType, setTaskType] = useState(localStorage.getItem(TASK_FILTER_KEY) || ALL_TASKS);
+  const [taskTypeOptions, setTaskTypeOptions] = useState([]);
+  // A saved filter may no longer exist (older versions stored different values), so wait for the
+  // registry to validate it before the first request instead of flashing an empty list.
+  const [filtersReady, setFiltersReady] = useState(
+    (localStorage.getItem(TASK_FILTER_KEY) || ALL_TASKS) === ALL_TASKS
   );
 
   const [tab, setTab] = useState("all");
@@ -259,6 +256,27 @@ function Competitions() {
     window.scrollTo(0, 0);
   }, []);
 
+  // The filter options are the task types the system supports (not a hardcoded list).
+  useEffect(() => {
+    if (!token) return;
+    fetch("http://127.0.0.1:8000/competition-schema", { headers: authHeaders })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((schema) => {
+        if (!schema) return;
+        const options = (schema.task_types || []).map((t) => ({ value: t.value, label: t.label }));
+        setTaskTypeOptions(options);
+        // a value saved by an older version (e.g. TEXT_CLASSIFICATION) no longer exists
+        setTaskType((cur) => (cur === ALL_TASKS || options.some((o) => o.value === cur) ? cur : ALL_TASKS));
+      })
+      .catch(() => setTaskTypeOptions([]))
+      .finally(() => setFiltersReady(true));
+  }, [token, authHeaders]);
+
+  const labelOfTaskType = useMemo(() => {
+    const byValue = Object.fromEntries(taskTypeOptions.map((o) => [o.value, o.label]));
+    return (t) => byValue[t] || prettyTaskType(t);
+  }, [taskTypeOptions]);
+
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const q = params.get("search") || "";
@@ -270,7 +288,7 @@ function Competitions() {
 
   useEffect(() => {
     if (location.state?.refreshAll) {
-      setCategory("ALL TASKS");
+      setTaskType(ALL_TASKS);
       setTab("all");
       setSearch("");
       setSearchInput("");
@@ -278,7 +296,7 @@ function Competitions() {
       setOffset(0);
       setSortOrder("newest");
 
-      localStorage.setItem("competitions_category", "ALL TASKS");
+      localStorage.setItem(TASK_FILTER_KEY, ALL_TASKS);
       localStorage.setItem("competitions_sortOrder", "newest");
       localStorage.setItem("competitions_viewMode", "grid");
 
@@ -308,7 +326,7 @@ function Competitions() {
   }, [searchInput, navigate]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || !filtersReady) return;
 
     const controller = new AbortController();
 
@@ -321,10 +339,9 @@ function Competitions() {
 
     if (search) params.append("search", search);
 
-    // Pass the raw task_type value, e.g. "TEXT_CLASSIFICATION".
-    // Backend matches it directly.
-    if (category !== "ALL TASKS") {
-      params.append("category", category);
+    // Matches competitions that contain a task of this type.
+    if (taskType !== ALL_TASKS) {
+      params.append("task_type", taskType);
     }
 
     setLoading(true);
@@ -377,10 +394,10 @@ function Competitions() {
       });
 
     return () => controller.abort();
-  }, [token, authHeaders, search, category, tab, offset, sortOrder, navigate]);
+  }, [token, authHeaders, search, taskType, tab, offset, sortOrder, navigate, filtersReady]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || !filtersReady) return;
 
     const controller = new AbortController();
 
@@ -389,7 +406,7 @@ function Competitions() {
     });
 
     if (search) params.append("search", search);
-    if (category !== "ALL TASKS") params.append("category", category);
+    if (taskType !== ALL_TASKS) params.append("task_type", taskType);
 
     fetch(`http://127.0.0.1:8000/competitions/count?${params.toString()}`, {
       headers: authHeaders,
@@ -410,12 +427,12 @@ function Competitions() {
       });
 
     return () => controller.abort();
-  }, [token, authHeaders, search, category, tab]);
+  }, [token, authHeaders, search, taskType, tab, filtersReady]);
 
-  const handleCategoryChange = (val) => {
+  const handleTaskTypeChange = (val) => {
     setOffset(0);
-    setCategory(val);
-    localStorage.setItem("competitions_category", val);
+    setTaskType(val);
+    localStorage.setItem(TASK_FILTER_KEY, val);
   };
 
   const handleSortChange = (value) => {
@@ -453,7 +470,7 @@ function Competitions() {
       <div className="competitions-main">
         <Topbar
           title="Active Competitions"
-          subtitle="Push the boundaries of Natural Language Processing. Deploy your models, compete for global rankings, and optimize precision metrics across diverse data domains."
+          subtitle="Collect, annotate and model data across languages and modalities. Join a competition, build with your team, and climb the leaderboard."
           showBrowseButton={false}
         />
 
@@ -495,14 +512,14 @@ function Competitions() {
             <div className="task-filters">
               <span className="filter-title">FILTER BY TASK</span>
 
-              {TASK_FILTER_OPTIONS.map((opt) => (
+              {[{ value: ALL_TASKS, label: ALL_TASKS }, ...taskTypeOptions].map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
-                  className={category === opt.value ? "active" : ""}
-                  onClick={() => handleCategoryChange(opt.value)}
+                  className={taskType === opt.value ? "active" : ""}
+                  onClick={() => handleTaskTypeChange(opt.value)}
                 >
-                  {opt.label}
+                  {opt.label.toUpperCase()}
                 </button>
               ))}
             </div>
@@ -551,20 +568,13 @@ function Competitions() {
                 competitions.map((item) => {
                   const action = getCardAction(item, navigate);
 
-                  // Use human-readable label from the map, fall back to raw task_type.
-                  const categoryLabel =
-                    TASK_DISPLAY_LABELS[item.category] || item.category || "General";
-
                   return (
                     <div
                       key={item.id}
                       className={item.muted ? "competition-card muted" : "competition-card"}
                     >
                       <div className="competition-top">
-                        <div className="competition-category-wrap">
-                          <CompetitionTaskIcon type={item.category} />
-                          <span className="competition-category">{categoryLabel}</span>
-                        </div>
+                        <CompetitionTasks types={item.task_types} labelOf={labelOfTaskType} />
 
                         <div className="competition-chip-row">
                           <RoleChip role={item.user_role} />

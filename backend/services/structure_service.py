@@ -13,6 +13,7 @@ data, nor change its type.
 import uuid
 
 from fastapi import HTTPException
+
 from sqlalchemy.orm import Session
 
 from models import (
@@ -124,3 +125,17 @@ def load_structure(db: Session, competition_id: str) -> dict:
                                   "depends_on": t.depends_on or [], "instructions": t.instructions,
                                   "position": t.position}) for t in tasks],
     }
+
+
+def task_types_by_competition(db: Session, competition_ids: list[str]) -> dict[str, list[str]]:
+    """{competition_id: [distinct task types, in task order]} — every id gets an entry, even if empty."""
+    out: dict[str, list[str]] = {cid: [] for cid in competition_ids}
+    if not competition_ids:
+        return out
+    rows = (db.query(CompetitionTask.competition_id, CompetitionTask.type)
+            .filter(CompetitionTask.competition_id.in_(competition_ids))
+            .order_by(CompetitionTask.position).all())
+    for cid, typ in rows:
+        if typ not in out[cid]:
+            out[cid].append(typ)
+    return out

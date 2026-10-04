@@ -13,15 +13,17 @@ import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from sqlalchemy import func
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from models import (
-    Competition, CompetitionPrompt, DataComponent, DataSample, Sample, SampleAsset, UserProfile,
+    Competition, CompetitionOrganizer, CompetitionPrompt, DataComponent, DataSample, Sample, SampleAsset,
+    UserProfile,
 )
 from schemas import DataSampleIn
 from supabase_client import supabase
 from services.validation_service import validate_sample
+from services.rules_service import license_of
 from services.sample_service import (
     MAX_ASSET_BYTES, MIME_BY_EXT, check_assets, file_ext, wav_duration,
 )
@@ -312,7 +314,25 @@ def team_stats(competition_id: str, db: Session = Depends(get_db)):
 # Creating a sample collects assets only — there is no annotation in this flow.
 # ─────────────────────────────────────────────────────────────────────────────
 
-_META_KEYS = ("track_id", "source_url", "license_version", "prompt_id")
+# The contributor's track and accepted license version are NOT taken from the request: they were
+# chosen/accepted when joining and are read from their participation record below.
+_META_KEYS = ("source_url", "prompt_id")
+
+
+def _participation(db: Session, competition_id: str, user_id: str):
+    """The contributor's participant row (track, rules acceptance), or None if they never joined.
+    Tolerates databases where the optional columns haven't been migrated yet."""
+    for cols in ("track_id, rules_accepted_at", "track_id", "id"):
+        try:
+            row = db.execute(
+                text(f"SELECT {cols} FROM competition_participants "
+                     "WHERE competition_id = :c AND user_id = :u LIMIT 1"),
+                {"c": competition_id, "u": user_id},
+            ).mappings().first()
+            return dict(row) if row else None
+        except Exception:
+            db.rollback()
+    return None
 
 
 def _json_field(form, name: str) -> dict:
@@ -347,6 +367,14 @@ async def create_sample(
         raise HTTPException(status_code=404, detail="Competition not found")
     if comp.is_draft:
         raise HTTPException(status_code=400, detail="This competition is not open for submissions yet")
+
+    uid = str(current_user.id)
+    joined = _participation(db, competition_id, uid)
+    is_organizer = db.query(CompetitionOrganizer.id).filter(
+        CompetitionOrganizer.competition_id == competition_id, CompetitionOrganizer.user_id == uid
+    ).first() is not None
+    if not joined and not is_organizer:
+        raise HTTPException(status_code=403, detail="Join this competition to contribute samples")
 
     components = (
         db.query(DataComponent)
@@ -418,6 +446,16 @@ async def create_sample(
                 ))
 
         meta = {k: str(meta_in[k])[:500] for k in _META_KEYS if meta_in.get(k)}
+        if joined and joined.get("track_id"):
+            meta["track_id"] = str(joined["track_id"])
+        try:
+            cfg = json.loads(comp.dataset_config or "{}")
+        except (TypeError, ValueError):
+            cfg = {}
+        lic = license_of(cfg)
+        if lic and joined and joined.get("rules_accepted_at"):
+            meta["license_version"] = lic.get("version") or "accepted"
+            meta["license_accepted_at"] = joined["rules_accepted_at"]
         db.add(Sample(
             id=sample_id, competition_id=competition_id, contributor_id=str(current_user.id),
             status="pending", meta_data=meta, submitted_at=datetime.utcnow().isoformat(),
