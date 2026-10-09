@@ -56,6 +56,20 @@ const NAV_ITEMS = [
     ),
   },
   {
+    key: "team-dataset",
+    label: "Dataset",
+    path: "team-dataset",
+    icon: (
+      <CIcon>
+        <rect x="3" y="3" width="7" height="7" rx="1" />
+        <rect x="14" y="3" width="7" height="7" rx="1" />
+        <rect x="3" y="14" width="7" height="7" rx="1" />
+        <path d="M14 17.5h7" />
+        <path d="M17.5 14v7" />
+      </CIcon>
+    ),
+  },
+  {
     key: "dataset-hub",
     label: "Validation",
     path: "dataset-hub",

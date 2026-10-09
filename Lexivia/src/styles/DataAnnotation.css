@@ -4,15 +4,6 @@
 .da-muted { color: #6f778c; font-size: 12px; margin: 0; }
 .da-section { margin: 22px 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #6f778c; }
 
-/* statistics */
-.da-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 18px; }
-.da-stat { background: #fff; border: 1px solid #e8edf8; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
-.da-stat-num { font-size: 22px; font-weight: 800; color: #1b2340; }
-.da-stat-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: #6f778c; text-transform: uppercase; }
-.da-stat-ok .da-stat-num { color: #15803d; }
-.da-stat-warn .da-stat-num { color: #b45309; }
-.da-stat-bad .da-stat-num { color: #b91c1c; }
-
 /* sample status pill */
 .da-status { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #f3f4f6; color: #4b5563; }
 .da-status-PARTIAL { background: #fef3c7; color: #92400e; }
@@ -58,5 +49,3 @@
 /* side panel */
 .da-mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 12px; font-size: 12px; color: #6f778c; }
 .da-mini-grid b { color: #1b2340; margin-left: 4px; }
-.da-annotator { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid #f0f2f9; }
-.da-annotator-sub { display: block; font-size: 11px; color: #6f778c; }

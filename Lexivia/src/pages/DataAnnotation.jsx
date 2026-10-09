@@ -15,6 +15,9 @@
  *
  * Each annotator's answers are stored separately by the server; this page can never
  * create or change the original sample data.
+ *
+ * Team-wide statistics (sample statuses, conflicts, who annotated what) are NOT shown
+ * here — they live on the Team Dataset page. Only the annotator's own progress remains.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -324,28 +327,6 @@ function TaskCard({ task, assets, tasks, values, error, onChange }) {
 // Statistics
 // ─────────────────────────────────────────────────────────────────────────────
 
-function StatsBar({ totals }) {
-  const items = [
-    ["Total samples", totals.total],
-    ["Completed", totals.completed, "ok"],
-    ["Partial", totals.partial, "warn"],
-    ["Not started", totals.not_started],
-    ["Conflicts", totals.conflicts, "bad"],
-    ["To resolve", totals.conflicts_to_resolve, "bad"],
-    ["Resolved", totals.resolved_conflicts, "ok"],
-  ];
-  return (
-    <div className="da-stats">
-      {items.map(([label, n, tone]) => (
-        <div key={label} className={`da-stat ${tone ? `da-stat-${tone}` : ""}`}>
-          <span className="da-stat-num">{(n ?? 0).toLocaleString()}</span>
-          <span className="da-stat-lbl">{label}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function SidePanel({ stats }) {
   const me = stats?.me;
   const total = stats?.totals?.total || 0;
@@ -367,26 +348,6 @@ function SidePanel({ stats }) {
             <span>Conflicts resolved <b>{me.conflicts_resolved}</b></span>
             <span>Left for you <b>{me.remaining_for_me}</b></span>
           </div>
-        </div>
-      )}
-
-      {(stats?.annotators || []).length > 0 && (
-        <div className="dc-panel-card">
-          <p className="dc-panel-section-title">ANNOTATORS</p>
-          {stats.annotators.map((a) => (
-            <div key={a.id} className="da-annotator">
-              <div className="dc-avatar">{a.initials}</div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <span className="dc-member-name">{a.name}</span>
-                <span className="da-annotator-sub">
-                  {a.annotated} annotated · {a.completed} completed · {a.partial} partial
-                </span>
-                <span className="da-annotator-sub">
-                  conflicts: {a.conflicts_handled} handled · {a.conflicts_resolved} resolved
-                </span>
-              </div>
-            </div>
-          ))}
         </div>
       )}
     </div>
@@ -583,13 +544,11 @@ export default function DataAnnotation() {
               </p>
             </div>
             <div className="dc-header-right">
-              <button className="dc-dataset-hub-btn" onClick={() => navigate(`/competitions/${competitionId}/dataset-hub`)}>
-                Dataset Hub
+              <button className="dc-dataset-hub-btn" onClick={() => navigate(`/competitions/${competitionId}/team-dataset`)}>
+                Team Dataset
               </button>
             </div>
           </div>
-
-          {stats?.configured && <StatsBar totals={stats.totals} />}
 
           <div className="dc-content">
             <div className="dc-left">{renderMain()}</div>

@@ -38,7 +38,7 @@ import CompetitionTopbar from "./components/CompetitionTopbar";
 
 import DatasetHubGlobal from "./pages/DatasetHubglobal";
 import DatasetDetails from "./pages/DatasetDetails";
-
+import DatasetOverview from "./pages/DatasetOverview";
 
 
 import "./index.css";
@@ -203,6 +203,11 @@ function App() {
           <Route
             path="/competitions/:id/data-annotation"
             element={<DataAnnotation />}
+          />
+
+          <Route
+            path="/competitions/:competitionId/team-dataset"
+            element={<DatasetOverview />}
           />
 
           <Route
