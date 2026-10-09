@@ -19,7 +19,6 @@ class CompetitionOut(BaseModel):
     description: str
 
     is_draft: bool | None = False
-    task_type: str | None = None
     start_date: str | None = None
     end_date: str | None = None
     prize_pool: int | None = None
@@ -75,8 +74,6 @@ class TaskIn(BaseModel):
 
 class CompetitionCreateIn(BaseModel):
     competition_name: str
-    # Legacy only. Competitions are no longer typed; defined by assets + tasks.
-    task_type: Optional[str] = None
     description: str
     assets: List[AssetIn] = []
     tasks: List[TaskIn] = []

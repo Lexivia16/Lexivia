@@ -21,7 +21,6 @@ class Competition(Base):
     description = Column(String, nullable=False)
 
     is_draft = Column(Boolean, default=False)
-    task_type = Column(String, nullable=True)
     start_date = Column(String, nullable=True)
     end_date = Column(String, nullable=True)
     prize_pool = Column(Integer, nullable=True)
@@ -55,8 +54,7 @@ class Competition(Base):
         cascade="all, delete-orphan",
     )
 
-    # Structure of a sample + what is done on it. Competition.task_type is
-    # legacy: new competitions leave it NULL (there are no competition types).
+    # Structure of a sample + what is done on it.
     data_components = relationship(
         "DataComponent", cascade="all, delete-orphan",
         order_by="DataComponent.position", foreign_keys="DataComponent.competition_id",
@@ -139,7 +137,6 @@ class DataSample(Base):
     score_breakdown = Column(JSON, default=list)
     approval_count = Column(Integer, default=0)
     approvals_json = Column(JSON, default=list)
-    task_type = Column(String, nullable=True)
 
     annotation = Column(JSON, nullable=True)
 

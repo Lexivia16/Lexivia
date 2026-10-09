@@ -517,3 +517,8 @@ def sample_stats(
 from .annotation import router as _annotation_router  # noqa: E402
 
 router.include_router(_annotation_router)
+
+# Team dataset overview (routes/dataset_overview.py), mounted the same way.
+from .dataset_overview import router as _dataset_overview_router  # noqa: E402
+
+router.include_router(_dataset_overview_router)
