@@ -505,7 +505,6 @@ def build_competition_record(data: CompetitionCreateIn, is_draft: bool) -> Compe
         title=data.competition_name,
         description=data.description,
         is_draft=is_draft,
-        task_type=None,
         start_date=data.start_date,
         end_date=data.end_date,
         prize_pool=data.prize_pool,
