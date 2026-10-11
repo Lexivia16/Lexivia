@@ -4,6 +4,7 @@ import Sidebar from "../components/Sidebar";
 import "../styles/CreateCompetition.css";
 import DatasetSection from "./DatasetSection";
 import { supabase } from "../config/supabase";
+import { notify, formatApiError } from "../components/Notify";
 
 /** Always returns a fresh, valid access token from Supabase session */
 async function getFreshToken() {
@@ -55,6 +56,27 @@ const SOURCE_TYPE_OPTIONS = [
     { value: "existing_dataset", label: "Existing dataset the team adapts" },
 ];
 
+// Largest "annotators per instance" accepted (keep in sync with MAX_ANNOTATORS_PER_INSTANCE in routes/competitions.py).
+const MAX_ANNOTATORS = 25;
+
+// Which kind of task answer each metric can score; used to warn when no task produces that kind of answer.
+const METRIC_ANSWER_SHAPES = {
+    "Accuracy": ["labels", "spans"],
+    "F1 Score": ["labels", "spans"],
+    "BLEU": ["text", "qa"],
+    "ROUGE-L": ["text", "qa"],
+    "WER": ["text", "qa"],
+    "Exact Match": ["labels", "spans", "text", "qa"],
+};
+const SHAPE_NAMES = { labels: "label", spans: "span", text: "free-text", qa: "question/answer" };
+
+// 1 → 1st, 2 → 2nd, 3 → 3rd, 11 → 11th, 21 → 21st …
+function ordinal(n) {
+    const v = n % 100;
+    if (v >= 11 && v <= 13) return `${n}th`;
+    return `${n}${({ 1: "st", 2: "nd", 3: "rd" })[n % 10] || "th"}`;
+}
+
 const primaryMetrics = [
     "Accuracy",
     "F1 Score",
@@ -64,22 +86,25 @@ const primaryMetrics = [
     "Exact Match",
 ];
 
+// Generic on purpose: a competition has no fixed task type any more (its assets + tasks
+// define it), so the levels describe difficulty, not one specific kind of task.
+// Only the index is stored, so existing competitions keep their level.
 const complexityLevels = [
     {
-        title: "Level 1: Basic Text Classification",
-        description: "Simple categorization tasks",
+        title: "Level 1: Beginner",
+        description: "One well-defined task on a single asset; standard baselines work out of the box",
     },
     {
-        title: "Level 2: Intermediate NER",
-        description: "Named entity recognition with moderate complexity",
+        title: "Level 2: Intermediate",
+        description: "A few tasks or assets, or labelling decisions that need some judgement",
     },
     {
-        title: "Level 3: Advanced Semantic Mapping",
-        description: "Requires transformer architecture with attention mechanisms",
+        title: "Level 3: Advanced",
+        description: "Several chained tasks or modalities; needs custom modelling work",
     },
     {
-        title: "Level 4: Expert Multi-Task Learning",
-        description: "Complex multi-objective optimization",
+        title: "Level 4: Expert",
+        description: "Complex multi-task / multi-modal pipeline with open research questions",
     },
 ];
 
@@ -470,6 +495,10 @@ function CreateCompetition({ editMode = false }) {
     );
     const [savingDraft, setSavingDraft] = useState(false);
     const [draftError, setDraftError] = useState(null);
+    const [draftAttempt, setDraftAttempt] = useState(0);
+    // Source prompts live in their own table; in edit mode they are fetched into the textarea.
+    // Until that has happened an empty box must NOT be sent (it would wipe the stored prompts).
+    const [promptsLoaded, setPromptsLoaded] = useState(!isEditMode);
 
     const wizardSteps = getSteps(form);
 
@@ -490,7 +519,7 @@ function CreateCompetition({ editMode = false }) {
 
         // The list view's payload has no assets/tasks — fetch the full record then.
         if (competitionFromState && Array.isArray(competitionFromState.assets)) {
-            setForm(mapCompetitionToForm(competitionFromState));
+            setForm((prev) => ({ ...mapCompetitionToForm(competitionFromState), prompts: prev.prompts }));
             setLoadingEditData(false);
             return;
         }
@@ -515,10 +544,10 @@ function CreateCompetition({ editMode = false }) {
                     throw new Error(data.detail || "Could not load competition");
                 }
 
-                setForm(mapCompetitionToForm(data));
+                setForm((prev) => ({ ...mapCompetitionToForm(data), prompts: prev.prompts }));
             } catch (error) {
                 console.error(error);
-                alert(error.message);
+                notify.error("Could not load the competition", error.message);
                 navigate("/competitions");
             } finally {
                 setLoadingEditData(false);
@@ -527,6 +556,29 @@ function CreateCompetition({ editMode = false }) {
 
         loadCompetitionForEdit();
     }, [isEditMode, location.state, competitionId, navigate]);
+
+    // Edit mode: bring the stored source prompts back into the textarea.
+    useEffect(() => {
+        if (!isEditMode || !competitionId) return;
+        let cancelled = false;
+        (async () => {
+            try {
+                const token = await getFreshToken();
+                if (!token) return;
+                const res = await fetch(`http://127.0.0.1:8000/competitions/${competitionId}/prompts`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (!res.ok) return;
+                const list = await res.json();
+                if (cancelled) return;
+                setForm((prev) => ({ ...prev, prompts: prev.prompts || list.map((x) => x.content).join("\n") }));
+                setPromptsLoaded(true);
+            } catch (e) {
+                console.error("Could not load source prompts", e);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [isEditMode, competitionId]);
 
     // Auto-save draft when reaching the Datasets step (its index shifts depending
     // on which capability steps are currently present).
@@ -552,7 +604,7 @@ function CreateCompetition({ editMode = false }) {
                     body: JSON.stringify(buildPayload()),
                 });
                 const data = await r.json();
-                if (!r.ok) throw new Error(data.detail || `HTTP ${r.status}`);
+                if (!r.ok) throw new Error(formatApiError(data, `HTTP ${r.status}`));
                 const id = data.id || data.competition_id;
                 if (id) {
                     setSavedCompetitionId(id);
@@ -569,7 +621,7 @@ function CreateCompetition({ editMode = false }) {
         }
 
         saveDraftAuto();
-    }, [currentStep]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [currentStep, draftAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const clearFieldError = (field) => {
         setErrors((prev) => {
@@ -804,7 +856,7 @@ function CreateCompetition({ editMode = false }) {
     const addTrack = () => {
         setForm((prev) => ({
             ...prev,
-            tracks: [...prev.tracks, { id: Date.now(), name: "", minTeams: 5 }],
+            tracks: [...prev.tracks, { id: Date.now(), name: "", minTeams: 5, description: "" }],
         }));
     };
 
@@ -943,19 +995,31 @@ function CreateCompetition({ editMode = false }) {
             const dc = form.dataCollection;
             if (!Array.isArray(dc.allowedSourceTypes) || !dc.allowedSourceTypes.length)
                 nextErrors.allowedSourceTypes = "Select at least one allowed data source.";
-            if (!dc.annotatorsPerInstance || Number(dc.annotatorsPerInstance) < 1)
-                nextErrors.annotatorsPerInstance = "At least one annotator per instance is required.";
+            const annotators = Number(dc.annotatorsPerInstance);
+            if (!Number.isInteger(annotators) || annotators < 1)
+                nextErrors.annotatorsPerInstance = "Enter a whole number, at least 1.";
+            else if (annotators > MAX_ANNOTATORS)
+                nextErrors.annotatorsPerInstance = `At most ${MAX_ANNOTATORS} annotators per instance.`;
         }
 
         if (key === "tracks") {
             if (!form.tracks.length)
                 nextErrors.tracks = "Add at least one track, or turn off Tracks in Basic Info.";
+            const seenTracks = new Set();
             form.tracks.forEach((t) => {
-                if (!t.name.trim())
-                    nextErrors[`trackName-${t.id}`] = "Track name is required.";
+                const name = t.name.trim();
+                if (!name) nextErrors[`trackName-${t.id}`] = "Track name is required.";
+                else if (seenTracks.has(name.toLowerCase()))
+                    nextErrors[`trackName-${t.id}`] = `Another track is already called "${name}".`;
+                seenTracks.add(name.toLowerCase());
                 if (!t.minTeams || Number(t.minTeams) < 1)
                     nextErrors[`trackMin-${t.id}`] = "Minimum teams must be at least 1.";
             });
+            // every team belongs to exactly one track, so the minimums must fit inside the team cap
+            const teamCap = Number(form.maxTeams);
+            const teamsNeeded = form.tracks.reduce((sum, t) => sum + (Number(t.minTeams) || 0), 0);
+            if (teamCap > 0 && teamsNeeded > teamCap && !nextErrors.tracks)
+                nextErrors.tracks = `The tracks need at least ${teamsNeeded} teams in total, but the competition is limited to ${teamCap} teams (Rules step).`;
         }
 
         if (key === "phases") {
@@ -967,6 +1031,13 @@ function CreateCompetition({ editMode = false }) {
                 if (!p.durationDays || Number(p.durationDays) <= 0)
                     nextErrors[`phaseDuration-${p.id}`] = "Duration must be greater than 0 days.";
             });
+            // the phases have to fit inside the start/end window the rest of the platform uses
+            if (form.startDate && form.endDate && !nextErrors.phases) {
+                const phaseDays = form.phases.reduce((s, ph) => s + (Number(ph.durationDays) || 0), 0);
+                const windowDays = Math.round((new Date(form.endDate) - new Date(form.startDate)) / 86400000) + 1;
+                if (phaseDays > windowDays)
+                    nextErrors.phases = `The phases add up to ${phaseDays} days, but the competition only runs ${windowDays} days (${form.startDate} → ${form.endDate}). Shorten the phases or move the end date.`;
+            }
         }
 
         if (key === "license") {
@@ -979,6 +1050,8 @@ function CreateCompetition({ editMode = false }) {
         if (key === "evaluation") {
             if (!form.primaryMetric)
                 nextErrors.primaryMetric = "Primary metric is required.";
+            if (form.secondaryMetric && form.secondaryMetric === form.primaryMetric)
+                nextErrors.secondaryMetric = "The tie-breaker must be a different metric from the primary one.";
             if (form.participantSourcedData && form.evaluationMode === "data_quality_plus_model") {
                 const total = Number(form.dataQualityWeight) + Number(form.modelWeight);
                 if (total !== 100)
@@ -999,14 +1072,18 @@ function CreateCompetition({ editMode = false }) {
                 nextErrors.minMembers = "Minimum members must be greater than 0.";
             if (form.maxMembers !== "" && Number(form.maxMembers) <= 0)
                 nextErrors.maxMembers = "Maximum members must be greater than 0.";
-            if (form.maxMembers !== "")
-                form.requiredSkills.forEach((skill) => {
-                    const rule = form.teamSkillMembers[skill];
-                    if (rule !== "all" && Number(rule) > Number(form.maxMembers))
-                        nextErrors.teamSkillMembers = `"${skill}" is required on ${rule} members, but teams have at most ${form.maxMembers}.`;
-                });
+            if (form.maxMembers !== "") {
+                const tooMany = form.requiredSkills
+                    .filter((skill) => {
+                        const rule = form.teamSkillMembers[skill];
+                        return rule !== "all" && Number(rule) > Number(form.maxMembers);
+                    })
+                    .map((skill) => `"${skill}" is required on ${form.teamSkillMembers[skill]} members`);
+                if (tooMany.length)
+                    nextErrors.teamSkillMembers = `${tooMany.join("; ")}, but teams have at most ${form.maxMembers}.`;
+            }
             if (form.minMembers !== "" && form.maxMembers !== "" && Number(form.minMembers) > Number(form.maxMembers))
-                nextErrors.maxMembers = "Max members must be greater than min members.";
+                nextErrors.maxMembers = "Max members cannot be less than min members.";
             if (form.maxSubmissionsPerDay !== "" && Number(form.maxSubmissionsPerDay) <= 0)
                 nextErrors.maxSubmissionsPerDay = "Max submissions per day must be greater than 0.";
             if (form.mergeDeadline && form.startDate && new Date(form.mergeDeadline) < new Date(form.startDate))
@@ -1035,7 +1112,9 @@ function CreateCompetition({ editMode = false }) {
     const buildPayload = () => {
         const taskConfig = {};
         const promptLines = listFromValue(form.prompts);
-        if (promptLines.length) taskConfig.prompts = promptLines;
+        // In edit mode an empty list is sent too (so clearing the box really removes the prompts),
+        // but only after the stored prompts were loaded - otherwise a failed load would wipe them.
+        if (promptLines.length || (isEditMode && promptsLoaded)) taskConfig.prompts = promptLines;
 
         // Team eligibility: how many members must hold each required skill (only non-default rules are stored).
         const skillMembers = {};
@@ -1052,6 +1131,11 @@ function CreateCompetition({ editMode = false }) {
             taskConfig.tracks_enabled = true;
             taskConfig.tracks = form.tracks.map((t) => ({
                 id: t.id, name: t.name.trim(), minTeams: Number(t.minTeams) || 1,
+                description: (t.description || "").trim(),
+                // keep the outcome of "finalize tracks" when the competition is re-saved,
+                // otherwise a dropped track would silently come back
+                ...(t.active !== undefined ? { active: t.active } : {}),
+                ...(t.team_count !== undefined ? { team_count: t.team_count } : {}),
             }));
         }
 
@@ -1067,10 +1151,12 @@ function CreateCompetition({ editMode = false }) {
         }
 
         if (form.participantSourcedData) {
+            const hasExternalSource = (form.dataCollection.allowedSourceTypes || []).some((s) => s !== "self_recorded");
             taskConfig.data_collection_enabled = true;
             taskConfig.data_collection = {
                 allowed_source_types: form.dataCollection.allowedSourceTypes,
-                require_public_source_provenance: !!form.dataCollection.requireProvenance,
+                // a source link only makes sense when some data does not come from the contributor
+                require_public_source_provenance: !!form.dataCollection.requireProvenance && hasExternalSource,
                 annotators_per_instance: Number(form.dataCollection.annotatorsPerInstance) || 1,
                 adjudication_enabled: !!form.dataCollection.adjudicationEnabled,
             };
@@ -1081,13 +1167,17 @@ function CreateCompetition({ editMode = false }) {
         }
 
         // Evaluation scoring mode always rides along; "standard" is a no-op.
+        // Combined scoring only exists with Data Collection; a leftover choice from before the
+        // organizer switched Data Collection off must not be saved.
+        const evalMode = form.participantSourcedData ? form.evaluationMode : "standard";
+        const combined = evalMode === "data_quality_plus_model";
         taskConfig.evaluation_scoring = {
-            mode: form.evaluationMode,
-            data_quality_weight: form.evaluationMode === "data_quality_plus_model" ? Number(form.dataQualityWeight) : null,
-            model_weight: form.evaluationMode === "data_quality_plus_model" ? Number(form.modelWeight) : null,
-            per_team_baseline_enabled: form.evaluationMode === "data_quality_plus_model" ? !!form.perTeamBaselineEnabled : false,
-            public_test_fraction: form.evaluationMode === "data_quality_plus_model" ? Number(form.publicTestFraction) : null,
-            winners_per_track: form.evaluationMode === "data_quality_plus_model" ? Number(form.winnersPerTrack) : null,
+            mode: evalMode,
+            data_quality_weight: combined ? Number(form.dataQualityWeight) : null,
+            model_weight: combined ? Number(form.modelWeight) : null,
+            per_team_baseline_enabled: combined ? !!form.perTeamBaselineEnabled : false,
+            public_test_fraction: combined ? Number(form.publicTestFraction) : null,
+            winners_per_track: combined ? Number(form.winnersPerTrack) : null,
         };
 
         return {
@@ -1152,7 +1242,7 @@ function CreateCompetition({ editMode = false }) {
         try {
             setSubmitting(true);
             const token = await getFreshToken();
-            if (!token) { alert("You must login first."); navigate("/login"); return; }
+            if (!token) { notify.error("Please sign in first", "Your session has expired."); navigate("/login"); return; }
 
             const res = await fetch("http://127.0.0.1:8000/competitions/draft", {
                 method: "POST",
@@ -1161,15 +1251,15 @@ function CreateCompetition({ editMode = false }) {
             });
 
             const data = await res.json();
-            if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || data, null, 2));
+            if (!res.ok) throw new Error(formatApiError(data, `Request failed (HTTP ${res.status})`));
 
             const id = data.id || data.competition_id;
             if (id) setSavedCompetitionId(id);
 
-            alert("Draft saved successfully");
+            notify.success("Draft saved", "Your progress has been saved as a draft.");
         } catch (error) {
             console.error(error);
-            alert(error.message);
+            notify.error("Could not save the competition", error.message);
         } finally {
             setSubmitting(false);
         }
@@ -1186,7 +1276,7 @@ function CreateCompetition({ editMode = false }) {
         try {
             setSubmitting(true);
             const token = await getFreshToken();
-            if (!token) { alert("You must login first."); navigate("/login"); return; }
+            if (!token) { notify.error("Please sign in first", "Your session has expired."); navigate("/login"); return; }
 
             const url = isEditMode
                 ? `http://127.0.0.1:8000/competitions/${competitionId}/update`
@@ -1203,9 +1293,9 @@ function CreateCompetition({ editMode = false }) {
             });
 
             const data = await res.json();
-            if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || data, null, 2));
+            if (!res.ok) throw new Error(formatApiError(data, `Request failed (HTTP ${res.status})`));
 
-            alert(isEditMode ? "Competition updated successfully" : "Competition created successfully");
+            notify.success(isEditMode ? "Competition updated" : "Competition created", form.competitionName.trim());
 
             if (isEditMode) {
                 navigate(`/competitions/${competitionId}/organizer`, { state: { refreshed: true } });
@@ -1214,7 +1304,7 @@ function CreateCompetition({ editMode = false }) {
             }
         } catch (error) {
             console.error(error);
-            alert(error.message);
+            notify.error("Could not save the competition", error.message);
         } finally {
             setSubmitting(false);
         }
@@ -1336,8 +1426,9 @@ function CreateCompetition({ editMode = false }) {
                 <div>
                     <strong>Phases</strong>
                     <p>
-                        Replace the single start/end date with an ordered, named timeline
-                        (e.g. Data Collection → Training → Leaderboard).
+                        Split the competition window into ordered, named stages
+                        (e.g. Data Collection → Training → Leaderboard). Their total length must fit
+                        between the start and end dates, and they replace the validation / freeze cutoffs.
                     </p>
                 </div>
                 <label className="switch">
@@ -1694,6 +1785,19 @@ function CreateCompetition({ editMode = false }) {
     // data instead of using an organizer-provided dataset.
     const renderDataCollection = () => {
         const dc = form.dataCollection;
+        const R = Number(dc.annotatorsPerInstance);
+        const validR = Number.isInteger(R) && R >= 1;
+        const canTie = validR && R >= 2;
+        const hasExternalSource = (dc.allowedSourceTypes || []).some((s) => s !== "self_recorded");
+        const hasAgreementTasks = form.tasks.some((t) => ["labels", "spans"].includes(taskSpec(t.type)?.answer));
+
+        let adjudicationText;
+        if (!validR) adjudicationText = "Set the number of annotators first.";
+        else if (!canTie) adjudicationText = "Needs at least 2 annotators per instance - a single annotator can't disagree with anyone.";
+        else if (dc.adjudicationEnabled)
+            adjudicationText = `If the first ${R} annotators end in an exact tie, one extra annotator (the ${ordinal(R + 1)}) is added to break it. If it is still tied, another is added.`;
+        else
+            adjudicationText = `Off: when the ${R} annotators end in an exact tie, the sample stays flagged as a conflict and is never marked complete.`;
 
         return (
             <div className="create-card">
@@ -1725,12 +1829,17 @@ function CreateCompetition({ editMode = false }) {
                 <div className="toggle-row">
                     <div>
                         <strong>Require Public Source Provenance</strong>
-                        <p>Contributors must record a source link/timestamp for anything not self-recorded, so origin can be verified or removed on request.</p>
+                        <p>
+                            {hasExternalSource
+                                ? "Contributors must record a source link/timestamp for anything not self-recorded, so origin can be verified or removed on request."
+                                : "Not applicable: every allowed source is recorded / written by the participant, so there is no outside source to link."}
+                        </p>
                     </div>
                     <label className="switch">
                         <input
                             type="checkbox"
-                            checked={!!dc.requireProvenance}
+                            checked={!!dc.requireProvenance && hasExternalSource}
+                            disabled={!hasExternalSource}
                             onChange={(e) => updateDataCollection("requireProvenance", e.target.checked)}
                         />
                         <span className="slider"></span>
@@ -1744,30 +1853,37 @@ function CreateCompetition({ editMode = false }) {
                             <label>Annotators per Instance <span className="required-star">*</span></label>
                             <input
                                 className={errors.annotatorsPerInstance ? "input-error" : ""}
-                                type="number" min="1" max="5"
-                                value={dc.annotatorsPerInstance ?? 2}
-                                onChange={(e) => updateDataCollection("annotatorsPerInstance", parseInt(e.target.value, 10) || 1)}
+                                type="number" min="1" max={MAX_ANNOTATORS} step="1"
+                                value={dc.annotatorsPerInstance ?? ""}
+                                onChange={(e) => {
+                                    updateDataCollection("annotatorsPerInstance", e.target.value);
+                                    clearFieldError("annotatorsPerInstance");
+                                }}
                             />
-                            <small>Members of the same team who must independently label each instance.</small>
+                            <small>Different annotators who must independently label each instance (1–{MAX_ANNOTATORS}).</small>
                             <ErrorMessage name="annotatorsPerInstance" />
                         </div>
-                        <div className="create-section" style={{ justifyContent: "center" }}>
-                            <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
+                        <div className="create-section" style={{ justifyContent: "center", opacity: canTie ? 1 : 0.6 }}>
+                            <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: canTie ? "pointer" : "not-allowed" }}>
                                 <span className="switch">
                                     <input
                                         type="checkbox"
                                         checked={!!dc.adjudicationEnabled}
+                                        disabled={!canTie}
                                         onChange={(e) => updateDataCollection("adjudicationEnabled", e.target.checked)}
                                     />
                                     <span className="slider" />
                                 </span>
                                 <div>
                                     <strong>Adjudication on Disagreement</strong>
-                                    <p style={{ margin: 0, fontSize: 12, color: "#6b7280" }}>
-                                        A third same-team annotator resolves label disagreements.
-                                    </p>
+                                    <p style={{ margin: 0, fontSize: 12, color: "#6b7280" }}>{adjudicationText}</p>
                                 </div>
                             </label>
+                            {canTie && !hasAgreementTasks && (
+                                <small style={{ marginTop: 6 }}>
+                                    None of your tasks use labels or spans, so answers are only collected - there is nothing to tie on.
+                                </small>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -1783,8 +1899,9 @@ function CreateCompetition({ editMode = false }) {
                     <h3 className="create-card-title">Tracks</h3>
                     <p className="create-card-subtitle">
                         Split teams into fair comparison groups (region, language, category...).
-                        A track that doesn't reach its minimum team count by the registration
-                        deadline should be dropped from the competition rather than merged.
+                        A track that doesn't reach its minimum team count when you finalize the
+                        tracks (Organizer Dashboard, once registration closes) is dropped from the
+                        competition rather than merged. Each team belongs to exactly one track.
                     </p>
                 </div>
                 <button type="button" className="soft-action-btn" onClick={addTrack}>
@@ -1826,6 +1943,15 @@ function CreateCompetition({ editMode = false }) {
                             <ErrorMessage name={`trackMin-${track.id}`} />
                         </div>
                     </div>
+                    <div className="create-section">
+                        <label>Description</label>
+                        <textarea
+                            rows={2}
+                            placeholder="Shown to participants when they choose a track (e.g. which region or dialect it covers)"
+                            value={track.description || ""}
+                            onChange={(e) => updateTrack(track.id, "description", e.target.value)}
+                        />
+                    </div>
                     <button type="button" className="remove-btn" onClick={() => removeTrack(track.id)}>
                         Remove Track
                     </button>
@@ -1852,6 +1978,18 @@ function CreateCompetition({ editMode = false }) {
             </div>
 
             <ErrorMessage name="phases" />
+
+            {(() => {
+                const total = form.phases.reduce((s, ph) => s + (Number(ph.durationDays) || 0), 0);
+                if (!form.startDate || !form.endDate)
+                    return <p className="create-card-subtitle">Phases total {total} days. Set the start and end dates in Basic Info to check them against the competition window.</p>;
+                const windowDays = Math.round((new Date(form.endDate) - new Date(form.startDate)) / 86400000) + 1;
+                return (
+                    <p className="create-card-subtitle" style={total > windowDays ? { color: "#c0392b", fontWeight: 600 } : undefined}>
+                        Phases total {total} of {windowDays} days in the competition window.
+                    </p>
+                );
+            })()}
 
             {form.phases.map((phase, idx) => (
                 <div key={phase.id} className="inner-panel">
@@ -1945,6 +2083,15 @@ function CreateCompetition({ editMode = false }) {
         </div>
     );
 
+    // Non-blocking hint: a metric that none of the tasks can produce an answer for.
+    const metricWarning = (metric) => {
+        const wanted = METRIC_ANSWER_SHAPES[metric];
+        if (!wanted || !form.tasks.length) return null;
+        const have = new Set(form.tasks.map((t) => taskSpec(t.type)?.answer).filter(Boolean));
+        if (wanted.some((s) => have.has(s))) return null;
+        return `${metric} scores ${wanted.map((s) => SHAPE_NAMES[s]).join(" / ")} answers, but none of your tasks produce those.`;
+    };
+
     const renderEvaluation = () => (
         <div className="create-card">
             <h3 className="create-card-title">Evaluation Metrics</h3>
@@ -1966,6 +2113,7 @@ function CreateCompetition({ editMode = false }) {
                 </select>
                 <small>Main metric used for leaderboard ranking.</small>
                 <ErrorMessage name="primaryMetric" />
+                {metricWarning(form.primaryMetric) && <span className="field-warning">{metricWarning(form.primaryMetric)}</span>}
             </div>
 
             <div className="create-section">
@@ -1980,6 +2128,8 @@ function CreateCompetition({ editMode = false }) {
                     ))}
                 </select>
                 <small>Optional tie-breaker metric.</small>
+                <ErrorMessage name="secondaryMetric" />
+                {metricWarning(form.secondaryMetric) && <span className="field-warning">{metricWarning(form.secondaryMetric)}</span>}
             </div>
 
             <div className="metric-preview">
@@ -2028,7 +2178,7 @@ function CreateCompetition({ editMode = false }) {
                                         type="number" min="0" max="100"
                                         value={form.dataQualityWeight}
                                         onChange={(e) => {
-                                            const v = parseInt(e.target.value, 10) || 0;
+                                            const v = Math.min(100, Math.max(0, parseInt(e.target.value, 10) || 0));
                                             updateField("dataQualityWeight", v);
                                             updateField("modelWeight", 100 - v);
                                         }}
@@ -2040,7 +2190,7 @@ function CreateCompetition({ editMode = false }) {
                                         type="number" min="0" max="100"
                                         value={form.modelWeight}
                                         onChange={(e) => {
-                                            const v = parseInt(e.target.value, 10) || 0;
+                                            const v = Math.min(100, Math.max(0, parseInt(e.target.value, 10) || 0));
                                             updateField("modelWeight", v);
                                             updateField("dataQualityWeight", 100 - v);
                                         }}
@@ -2247,7 +2397,11 @@ function CreateCompetition({ editMode = false }) {
                             must have each one — at least one, several, or everyone.
                         </small>
                         {form.requiredSkills.map((skill) => {
-                            const cap = Math.max(Number(form.maxMembers) || 0, 5);
+                            // never offer "at least N members" for more members than a team can have
+                            const cap = Math.max(
+                                Number(form.maxMembers) > 0 ? Number(form.maxMembers) : 10,
+                                Number(form.teamSkillMembers[skill]) || 0
+                            );
                             return (
                                 <div key={skill} style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 8 }}>
                                     <span style={{ minWidth: 140, fontWeight: 600 }}>{skill}</span>
@@ -2301,6 +2455,14 @@ function CreateCompetition({ editMode = false }) {
                         <span className="slider"></span>
                     </label>
                 </div>
+
+                {form.participantSourcedData && !form.allowExternalData
+                    && (form.dataCollection.allowedSourceTypes || []).some((s) => s !== "self_recorded") && (
+                    <p className="field-warning">
+                        External data is switched off, yet Data Collection lets contributors use public platforms or
+                        existing datasets. Participants will see both rules - make sure that is what you intend.
+                    </p>
+                )}
 
                 <div className="toggle-row">
                     <div>
@@ -2430,6 +2592,7 @@ function CreateCompetition({ editMode = false }) {
                         onClick={() => {
                             setDraftError(null);
                             setSavedCompetitionId(null);
+                            setDraftAttempt((n) => n + 1);   // the auto-save effect depends on this
                         }}
                     >
                         Retry
@@ -2508,7 +2671,10 @@ function CreateCompetition({ editMode = false }) {
                                     className={currentStep === index ? "wizard-tab active" : "wizard-tab"}
                                     onClick={() => {
                                         if (index <= currentStep) { setCurrentStep(index); return; }
-                                        if (validateStep(currentStep)) setCurrentStep(index);
+                                        for (let s = currentStep; s < index; s++) {
+                                            if (!validateStep(s)) { setCurrentStep(s); return; }
+                                        }
+                                        setCurrentStep(index);
                                     }}
                                 >
                                     {step.label}

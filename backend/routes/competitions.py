@@ -52,6 +52,8 @@ from .datasets import DATASET_UPLOAD_CONFIG
 
 router = APIRouter(tags=["competitions"])
 
+MAX_ANNOTATORS_PER_INSTANCE = 25   # keep in sync with MAX_ANNOTATORS in CreateCompetition.jsx
+
 def parse_date(value):
     if not value:
         return None
@@ -133,7 +135,8 @@ def competition_display_dict(competition: Competition, task_types: list | None =
             "task_config": task_config,
             "tracks_enabled": bool(task_config.get("tracks_enabled")),
             "phases_enabled": bool(task_config.get("phases_enabled")),
-            "data_collection_enabled": bool(task_config.get("data_collection")) and "data_collection" in task_config,
+            # the wizard stores the flag explicitly; fall back to the block for older records
+            "data_collection_enabled": bool(task_config.get("data_collection_enabled", bool(task_config.get("data_collection")))),
         }
     )
 
@@ -218,6 +221,8 @@ def validate_competition_payload(data: CompetitionCreateIn):
 
     if not data.primary_metric:
         raise HTTPException(status_code=400, detail="Primary metric is required")
+    if data.secondary_metric and data.secondary_metric == data.primary_metric:
+        raise HTTPException(status_code=400, detail="The secondary metric must differ from the primary metric")
 
     if data.prize_pool is not None and data.prize_pool < 0:
         raise HTTPException(status_code=400, detail="Prize pool cannot be negative")
@@ -267,10 +272,10 @@ def validate_competition_payload(data: CompetitionCreateIn):
         data.task_config = task_config
 
     if getattr(data, "tracks_enabled", False):
-        validate_tracks_config(task_config.get("tracks") or [])
+        validate_tracks_config(task_config.get("tracks") or [], data.max_teams)
 
     if getattr(data, "phases_enabled", False):
-        validate_phases_config(task_config.get("phases") or [])
+        validate_phases_config(task_config.get("phases") or [], start, end)
 
     if getattr(data, "data_collection_enabled", False):
         validate_data_collection_config(
@@ -281,11 +286,14 @@ def validate_competition_payload(data: CompetitionCreateIn):
     # Independent of the flags above: whenever combined evaluation scoring is
     # selected, its weights must be valid, whether or not tracks are enabled.
     validate_evaluation_scoring(task_config.get("evaluation_scoring") or {})
+    if (task_config.get("evaluation_scoring") or {}).get("mode") == "data_quality_plus_model" \
+            and not getattr(data, "data_collection_enabled", False):
+        raise HTTPException(status_code=400, detail="Combined data-quality + model scoring needs Data Collection to be enabled")
 
     return clean_assets, clean_tasks
 
 
-def validate_tracks_config(tracks: list):
+def validate_tracks_config(tracks: list, max_teams=None):
     """
     Split participants into fair comparison groups, each viable only once it
     reaches its own minimum team count. Runs whenever tracks_enabled=True so a
@@ -298,9 +306,19 @@ def validate_tracks_config(tracks: list):
             raise HTTPException(status_code=400, detail="Every track needs a name")
         if not t.get("minTeams") or int(t["minTeams"]) < 1:
             raise HTTPException(status_code=400, detail=f"Track '{t.get('name')}' needs a minimum team count of at least 1")
+    names = [(t.get("name") or "").strip().lower() for t in tracks]
+    if len(set(names)) != len(names):
+        raise HTTPException(status_code=400, detail="Track names must be unique")
+    # every team belongs to exactly one track, so the minimums have to fit inside the team cap
+    needed = sum(int(t["minTeams"]) for t in tracks)
+    if max_teams and needed > max_teams:
+        raise HTTPException(
+            status_code=400,
+            detail=f"The tracks need at least {needed} teams in total, but the competition is limited to {max_teams} teams",
+        )
 
 
-def validate_phases_config(phases: list):
+def validate_phases_config(phases: list, start=None, end=None):
     """
     An ordered, named timeline replacing the flat start/end date pair.
     Runs whenever phases_enabled=True.
@@ -312,6 +330,14 @@ def validate_phases_config(phases: list):
             raise HTTPException(status_code=400, detail="Every phase needs a name")
         if not p.get("durationDays") or int(p["durationDays"]) <= 0:
             raise HTTPException(status_code=400, detail=f"Phase '{p.get('name')}' needs a duration greater than 0 days")
+    if start and end:
+        total = sum(int(p["durationDays"]) for p in phases)
+        window = (end - start).days + 1
+        if total > window:
+            raise HTTPException(
+                status_code=400,
+                detail=f"The phases add up to {total} days, but the competition only runs {window} days",
+            )
 
 
 def validate_data_collection_config(data_collection: dict, license_cfg: dict):
@@ -337,8 +363,14 @@ def validate_data_collection_config(data_collection: dict, license_cfg: dict):
 
     if not data_collection.get("allowed_source_types"):
         raise HTTPException(status_code=400, detail="Select at least one allowed data source")
-    if not data_collection.get("annotators_per_instance") or int(data_collection["annotators_per_instance"]) < 1:
+    try:
+        annotators = int(data_collection.get("annotators_per_instance"))
+    except (TypeError, ValueError):
+        annotators = 0
+    if annotators < 1:
         raise HTTPException(status_code=400, detail="At least one annotator per instance is required")
+    if annotators > MAX_ANNOTATORS_PER_INSTANCE:
+        raise HTTPException(status_code=400, detail=f"At most {MAX_ANNOTATORS_PER_INSTANCE} annotators per instance")
 
     if not (license_cfg.get("version") or "").strip():
         raise HTTPException(status_code=400, detail="A license version is required before contributors can accept it")
@@ -420,27 +452,38 @@ def build_competition_record(data: CompetitionCreateIn, is_draft: bool) -> Compe
 
 def _seed_prompts(db: Session, competition_id: str, task_config: dict):
     """
-    If the organizer supplied source prompts (sentences to read aloud, texts to
-    annotate...), wipe existing prompts and re-seed from the config. Applies to
-    any competition: prompts are no longer tied to a task type.
+    Source prompts (sentences to read aloud, texts to annotate...).
+
+    * No "prompts" key in the request  -> leave the stored prompts alone.
+    * An empty list                    -> remove them all.
+    * Unchanged list                   -> do nothing, so prompt ids and used_count survive
+                                          (samples reference prompt ids in their metadata).
+    * Otherwise                        -> replace them.
     """
-    raw_prompts = task_config.get("prompts") or []
-    if not raw_prompts:
+    if "prompts" not in task_config:
+        return
+
+    wanted = [c.strip() for c in (task_config.get("prompts") or []) if isinstance(c, str) and c.strip()]
+    existing = [
+        row[0] for row in db.query(CompetitionPrompt.content)
+        .filter(CompetitionPrompt.competition_id == competition_id)
+        .order_by(CompetitionPrompt.created_at.asc(), CompetitionPrompt.id.asc())
+        .all()
+    ]
+    if existing == wanted:
         return
 
     db.execute(
         text("DELETE FROM competition_prompts WHERE competition_id = :cid"),
         {"cid": competition_id},
     )
-    for content in raw_prompts:
-        content = content.strip()
-        if content:
-            db.add(CompetitionPrompt(
-                competition_id=competition_id,
-                content=content,
-                used_count=0,
-                created_at=datetime.utcnow().isoformat(),
-            ))
+    for content in wanted:
+        db.add(CompetitionPrompt(
+            competition_id=competition_id,
+            content=content,
+            used_count=0,
+            created_at=datetime.utcnow().isoformat(),
+        ))
 
 
 def _persist_structure(db: Session, competition: Competition, data: CompetitionCreateIn,

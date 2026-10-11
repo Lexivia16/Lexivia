@@ -56,9 +56,12 @@ def rules_to_accept(competition, task_config: Optional[dict]) -> list[dict]:
         dc = cfg.get("data_collection") or {}
         sources = dc.get("allowed_source_types") or []
         if sources:
+            # a source link is asked for when the organizer turned provenance on AND some allowed
+            # source is not self-recorded (same rule as the contribution form)
+            needs_link = bool(dc.get("require_public_source_provenance")) and any(s != "self_recorded" for s in sources)
             rules.append({"key": "sources", "title": "Data you contribute",
                           "text": "Allowed sources: " + ", ".join(str(s).replace("_", " ") for s in sources) + "."
-                                  + (" Content taken from public sources needs a source link." if "public_video" in sources else "")})
+                                  + (" Anything you did not record or write yourself needs a source link." if needs_link else "")})
         lic = license_of(cfg)
         if lic:
             ver = f" (version {lic['version']})" if lic.get("version") else ""

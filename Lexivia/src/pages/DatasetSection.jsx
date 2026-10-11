@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import "../Styles/DatasetSection.css";
 import { supabase } from "../config/supabase"; // adjust path if needed
+import { notify, formatApiError } from "../components/Notify";
 
 /** Always returns a fresh, valid access token from Supabase session */
 async function getFreshToken() {
@@ -43,7 +44,13 @@ function UploadedFileRow({ file, onDelete, token, competitionId }) {
   const [deleting, setDeleting] = useState(false);
 
   const handleDelete = async () => {
-    if (!window.confirm(`Delete "${file.original_filename}"?`)) return;
+    const ok = await notify.confirm({
+      title: "Delete this file?",
+      message: `"${file.original_filename}" will be permanently removed from the competition.`,
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
     setDeleting(true);
     try {
       await axios.delete(
@@ -52,7 +59,7 @@ function UploadedFileRow({ file, onDelete, token, competitionId }) {
       );
       onDelete(file.id);
     } catch (e) {
-      alert("Delete failed: " + (e.response?.data?.detail || e.message));
+      notify.error("Delete failed", formatApiError(e.response?.data, e.message));
     } finally {
       setDeleting(false);
     }
