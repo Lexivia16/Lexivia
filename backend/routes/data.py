@@ -61,13 +61,10 @@ async def create_text_sample(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    comp = db.query(Competition).filter(Competition.id == body.competition_id).first()
-    task_type = (comp.task_type if comp else None) or "TEXT_PROCESSING"
-
     result = await validate_sample(
         text_content=body.text_content,
         annotation=body.annotation,
-        task_type=task_type,
+        task_type="TEXT_PROCESSING",
         run_ai=True,
     )
 
@@ -93,7 +90,6 @@ async def create_text_sample(
         # (json.dumps()-ing it here double-encodes it; validation.py's _parse_json_list()
         # was only added to paper over that. Fix it at the source instead.)
         score_breakdown=result.score_breakdown or [],
-        task_type=task_type,
         submitted_at=datetime.utcnow().isoformat(),
     )
     db.add(sample)
@@ -166,7 +162,6 @@ async def create_audio_sample(
         quality_score=float(result.quality_score) if result.quality_score is not None else None,
         flags=derived_reasons,                   # jsonb — store as list
         score_breakdown=result.score_breakdown or [],
-        task_type="AUDIO_SYNTHESIS",
         submitted_at=datetime.utcnow().isoformat(),
     )
     db.add(sample)
@@ -187,9 +182,6 @@ async def bulk_import(
 ):
     inserted = 0
     rejected = 0
-
-    comp = db.query(Competition).filter(Competition.id == competition_id).first()
-    task_type = (comp.task_type if comp else None) or "TEXT_CLASSIFICATION"
 
     for f in files:
         content = (await f.read()).decode("utf-8")
@@ -235,7 +227,6 @@ async def bulk_import(
                 quality_score=float(result.quality_score) if result.quality_score is not None else None,
                 flags=result.reasons,                    # jsonb — store as list
                 score_breakdown=result.score_breakdown or [],
-                task_type=task_type,
                 submitted_at=datetime.utcnow().isoformat(),
             ))
 

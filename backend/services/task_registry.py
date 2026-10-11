@@ -26,6 +26,11 @@ Target model
     SAMPLE       -> whole sample (ref = None)
     TASK_OUTPUT  -> ref = key of another task (implicit dependency)
 
+Every task type may declare `suggestions`: starting values for its config
+({field key: value}). The wizard pre-fills them when a task is added or its type
+is changed; the organizer can edit everything. They are NOT applied server-side,
+so a blank field is still reported as an error rather than silently filled.
+
 Every task type also declares the `answer` shape an annotator gives
 ("labels" | "spans" | "text" | "qa"), which drives the annotation form, value
 validation and how agreement between annotators is measured.
@@ -118,6 +123,7 @@ TASK_TYPES: dict[str, dict] = {
         "description": "Write down what is said in an audio clip.",
         "answer": "text",
         "accepts": ["audio"], "produces": "text",
+        "suggestions": {"speakers": 1, "with_timestamps": False},
         "fields": [
             _f("max_words", "Maximum words", "integer", min=1),
             _f("language", "Language / locale", "string", placeholder="e.g. ar-DZ"),
@@ -130,6 +136,11 @@ TASK_TYPES: dict[str, dict] = {
         "description": "Pick one label, or several, for the target.",
         "answer": "labels",
         "accepts": ["text", "audio", "sample"], "produces": "label",
+        "suggestions": {
+            "labels": ["Finance", "Technology", "Healthcare", "Politics",
+                       "Sports", "Entertainment", "Science", "Other"],
+            "multi_label": False,
+        },
         "fields": [
             _labels_field(),
             _f("multi_label", "Allow multiple labels", "boolean", default=False),
@@ -146,6 +157,10 @@ TASK_TYPES: dict[str, dict] = {
                        "or time ranges in audio (e.g. speakers, events).",
         "answer": "spans",
         "accepts": ["text", "audio"], "produces": "spans",
+        "suggestions": {
+            "span_labels": ["PER", "ORG", "LOC", "MISC", "DATE", "MONEY", "PRODUCT"],
+            "allow_overlap": False,
+        },
         "fields": [
             _f("span_labels", "Span labels", "string_list", required=True, min_items=1,
                help="One per line, e.g. PER, ORG, LOC for text or speaker, music, noise for audio."),
@@ -157,6 +172,7 @@ TASK_TYPES: dict[str, dict] = {
         "description": "Translate text into another language.",
         "answer": "text",
         "accepts": ["text"], "produces": "text",
+        "suggestions": {"source_language": "en", "target_language": "ar"},
         "fields": [
             _f("source_language", "Source language", "string", required=True, placeholder="e.g. en"),
             _f("target_language", "Target language", "string", required=True, placeholder="e.g. ar-DZ"),
@@ -168,6 +184,7 @@ TASK_TYPES: dict[str, dict] = {
         "description": "Write a short summary of the target.",
         "answer": "text",
         "accepts": ["text", "sample"], "produces": "text",
+        "suggestions": {"min_words": 20, "max_words": 100},
         "fields": [
             _f("min_words", "Minimum words", "integer", min=0),
             _f("max_words", "Maximum words", "integer", min=1),
@@ -179,6 +196,7 @@ TASK_TYPES: dict[str, dict] = {
         "description": "Answer a question about the target.",
         "answer": "qa",
         "accepts": ["text", "sample"], "produces": "text",
+        "suggestions": {"qa_type": "extractive"},
         "fields": [
             _f("qa_type", "Answer type", "select", required=True, default="extractive",
                options=["extractive", "abstractive"]),
@@ -230,7 +248,8 @@ def registry_payload() -> dict:
         "task_types": [
             {"value": k, "label": v["label"], "description": v["description"],
              "accepts": v["accepts"], "produces": v["produces"],
-             "answer": v["answer"], "fields": v["fields"]}
+             "answer": v["answer"], "fields": v["fields"],
+             "suggestions": v.get("suggestions", {})}
             for k, v in TASK_TYPES.items()
         ],
         "target_types": list(TARGET_TYPES),

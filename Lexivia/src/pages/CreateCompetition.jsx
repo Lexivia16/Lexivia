@@ -126,6 +126,16 @@ function defaultsFromFields(fields = []) {
     return out;
 }
 
+// Starting config for a task of this type: the field defaults, then the registry's
+// suggestions (e.g. typical labels / entity types) on top. Everything stays editable.
+function initialTaskConfig(spec) {
+    const out = defaultsFromFields(spec?.fields);
+    Object.entries(spec?.suggestions || {}).forEach(([k, v]) => {
+        out[k] = Array.isArray(v) ? [...v] : v;
+    });
+    return out;
+}
+
 function nextKey(prefix, existing) {
     let n = 1;
     while (existing.includes(`${prefix}_${n}`)) n += 1;
@@ -364,8 +374,6 @@ function mapCompetitionToForm(c) {
 
     return {
         competitionName: c.title || "",
-        // Only set for competitions created before assets + tasks existed.
-        legacyTaskType: c.task_type || "",
         description: c.description || "",
         startDate: c.start_date || "",
         endDate: c.end_date || "",
@@ -708,7 +716,7 @@ function CreateCompetition({ editMode = false }) {
             return { ...prev, tasks: [...prev.tasks, {
                 id: key, key, name: uniqueName(spec.label, prev.tasks.map((t) => t.name)),
                 type, targetType, targetRef, dependsOn: [],
-                config: defaultsFromFields(spec.fields), instructions: "",
+                config: initialTaskConfig(spec), instructions: "",
             }] };
         });
         clearFieldError("tasks");
@@ -729,7 +737,7 @@ function CreateCompetition({ editMode = false }) {
                 const stillValid = targetOptionsFor(t, type, prev.tasks, prev.assets)
                     .some((o) => o.value === `${t.targetType}:${t.targetRef || ""}`);
                 return {
-                    ...t, type, config: defaultsFromFields(spec?.fields),
+                    ...t, type, config: initialTaskConfig(spec),
                     ...(stillValid ? {} : { targetType: "", targetRef: "" }),
                 };
             }),

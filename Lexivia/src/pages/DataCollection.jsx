@@ -567,7 +567,7 @@ export default function DataCollection() {
 
   return (
     <div className="dc-shell">
-      <CompetitionSidebar competitionId={competitionId} competitionTitle={competition?.title} taskType={competition?.task_type || ""} />
+      <CompetitionSidebar competitionId={competitionId} competitionTitle={competition?.title} />
 
       <div className="dc-main">
         <CompetitionTopbar competitionId={competitionId} competitionTitle={competition?.title || "Competition"} status="LAB ACTIVE" showDatasetHub={false} />

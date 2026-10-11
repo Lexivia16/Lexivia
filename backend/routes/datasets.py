@@ -1,15 +1,10 @@
 """
 routes/datasets.py
 
-Changes in this version:
-  - Added GET /competitions/{id}/prompts/next  — returns the least-used prompt
-    for *any* task type, used by DataCollection to rotate organizer-supplied
-    source texts / utterance prompts across all widgets.
-  - Removed the AUDIO_SYNTHESIS / SPEECH_EMOTION restriction from
-    POST /competitions/{id}/prompts/batch so organizers can seed source texts
-    for NER, Translation, Summarization, QA, Sentiment, and Text Classification
-    competitions as well.
-  - All other behaviour is unchanged.
+Organizer-supplied source prompts, and the hidden / reference dataset upload.
+A competition has no task type any more, so upload rules are the same for every
+competition (DATASET_UPLOAD_CONFIG below). They are served to the frontend by
+GET /competitions/{id}/dataset-config in routes/competitions.py.
 """
 import json
 import uuid
@@ -25,320 +20,28 @@ import csv
 import io
 
 from models import Competition, DataSample, UserProfile, CompetitionParticipant, CompetitionDataset, CompetitionPrompt, CompetitionOrganizer
-from .utils import get_db, get_current_user, get_icon_for_task
+from .utils import get_db, get_current_user
 
 router = APIRouter(tags=["datasets"])
 STORAGE_BUCKET = "competition-datasets"
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Base dataset configs — only task types that have a matching widget
+# Upload rules for the hidden / reference dataset (same for every competition)
 # ─────────────────────────────────────────────────────────────────────────────
 
-DATASET_CONFIGS: dict[str, dict] = {
-
-    # ── Text annotation tasks ──────────────────────────────────────────────
-
-    "TEXT_CLASSIFICATION": {
-        "task_type": "TEXT_CLASSIFICATION",
-        "label": "Text Classification",
-        "icon": "▤",
-        "description": "Participants label raw text samples with one or more categories from the competition's taxonomy.",
-        "participant_instructions": "Write or paste a text sample, then assign the appropriate label(s) from the chip selector. Multi-label assignments are supported.",
-        "labels": ["Finance", "Technology", "Healthcare", "Politics", "Sports", "Entertainment", "Science", "Other"],
-        "allow_multilabel": True,
-        "formats": [
-            {"name": "JSONL (preferred)", "extension": ".jsonl",
-             "example": '{"text_content": "Fed raises rates by 50bp", "annotation": {"labels": ["Finance"]}}',
-             "notes": "labels must be a JSON array."},
-            {"name": "CSV", "extension": ".csv", "columns": ["text_content", "label"],
-             "notes": "Use the primary label in the 'label' column."},
-        ],
-        "hidden_dataset_instructions": "Upload JSONL or CSV with ground-truth labels. Required: text_content, label.",
-        "allowed_extensions": [".jsonl", ".csv", ".txt"],
-        "max_file_size_mb": 500,
-    },
-
-    "NER": {
-        "task_type": "NER",
-        "label": "Named Entity Recognition",
-        "icon": "▦",
-        "description": "Participants identify and tag named entities (persons, organisations, locations, etc.) within text passages.",
-        "participant_instructions": "Paste text into the editor, select entity spans with your mouse, and assign the entity type. Multiple non-overlapping spans per document are supported.",
-        "entity_types": ["PER", "ORG", "LOC", "MISC", "DATE", "MONEY", "PRODUCT"],
-        "formats": [
-            {"name": "CoNLL-2003 style JSONL", "extension": ".jsonl",
-             "example": '{"text_content": "Apple is based in Cupertino.", "annotation": {"entities": [{"start": 0, "end": 5, "text": "Apple", "label": "ORG"}]}}',
-             "notes": "entities is an array of {start, end, text, label} objects."},
-        ],
-        "hidden_dataset_instructions": "Upload JSONL with ground-truth entity spans. Required: text_content, entities array.",
-        "allowed_extensions": [".jsonl", ".csv", ".txt"],
-        "max_file_size_mb": 500,
-    },
-
-    "SENTIMENT_ANALYSIS": {
-        "task_type": "SENTIMENT_ANALYSIS",
-        "label": "Sentiment Analysis",
-        "icon": "◕",
-        "description": "Participants annotate text with overall sentiment polarity and optional aspect-level sentiments.",
-        "participant_instructions": "Enter the text, select the overall sentiment, set your confidence level, and optionally tag individual aspect sentiments.",
-        "sentiment_labels": ["positive", "negative", "neutral", "mixed"],
-        "aspect_categories": ["product", "service", "price", "delivery", "support", "quality", "design"],
-        "formats": [
-            {"name": "JSONL (preferred)", "extension": ".jsonl",
-             "example": '{"text_content": "Great battery life but poor camera.", "annotation": {"sentiment": "mixed", "confidence": 0.9}}'},
-            {"name": "CSV", "extension": ".csv", "columns": ["text_content", "sentiment", "confidence"]},
-        ],
-        "hidden_dataset_instructions": "Upload JSONL with ground-truth sentiment labels. Required: text_content, sentiment.",
-        "allowed_extensions": [".jsonl", ".csv", ".txt"],
-        "max_file_size_mb": 500,
-    },
-
-    "TRANSLATION": {
-        "task_type": "TRANSLATION",
-        "label": "Translation",
-        "icon": "⇄",
-        "description": "Participants provide human translations of source sentences into target languages.",
-        "participant_instructions": "Enter the source text on the left and your translation on the right. Language pair is fixed by the competition.",
-        "source_lang": "EN",
-        "target_lang": "FR",
-        "glossary": [],
-        "formats": [
-            {"name": "JSONL (preferred)", "extension": ".jsonl",
-             "example": '{"source": "Hello world", "target": "Bonjour le monde", "source_lang": "en", "target_lang": "fr"}'},
-            {"name": "TMX", "extension": ".tmx", "notes": "Translation Memory eXchange format."},
-            {"name": "CSV", "extension": ".csv", "columns": ["source", "target", "source_lang", "target_lang"]},
-        ],
-        "hidden_dataset_instructions": "Upload JSONL/CSV with reference translations. Required: source, reference_translation, source_lang, target_lang.",
-        "allowed_extensions": [".jsonl", ".csv", ".tmx", ".txt"],
-        "max_file_size_mb": 500,
-    },
-
-    "QUESTION_ANSWERING": {
-        "task_type": "QUESTION_ANSWERING",
-        "label": "Question Answering",
-        "icon": "◈",
-        "description": "Participants answer questions grounded in a provided context passage.",
-        "participant_instructions": "Paste the context, write the question, then provide the answer. For extractive QA, copy the exact span from the context.",
-        "qa_type": "extractive",
-        "formats": [
-            {"name": "SQuAD-style JSONL", "extension": ".jsonl",
-             "example": '{"context": "Paris is the capital of France.", "question": "What is the capital of France?", "answer": "Paris", "start_index": 0}'},
-            {"name": "CSV", "extension": ".csv", "columns": ["context", "question", "answer"]},
-        ],
-        "hidden_dataset_instructions": "Upload SQuAD-style JSONL. Required: context, question, answer.",
-        "allowed_extensions": [".jsonl", ".csv", ".txt"],
-        "max_file_size_mb": 500,
-    },
-
-    "SUMMARIZATION": {
-        "task_type": "SUMMARIZATION",
-        "label": "Summarization",
-        "icon": "▤",
-        "description": "Participants write concise summaries of provided documents.",
-        "participant_instructions": "Paste the source document, then write a summary in the Summary field. Target ~10% of the source length.",
-        "target_ratio": 0.10,
-        "max_ratio": 0.15,
-        "min_summary_words": 20,
-        "formats": [
-            {"name": "JSONL (preferred)", "extension": ".jsonl",
-             "example": '{"document": "Long article text...", "summary": "Concise summary."}'},
-            {"name": "CSV", "extension": ".csv", "columns": ["document", "summary"]},
-        ],
-        "hidden_dataset_instructions": "Upload JSONL/CSV with reference summaries. Required: document, summary.",
-        "allowed_extensions": [".jsonl", ".csv", ".txt"],
-        "max_file_size_mb": 500,
-    },
-
-    # ── Audio annotation tasks ─────────────────────────────────────────────
-
-    "AUDIO_SYNTHESIS": {
-        "task_type": "AUDIO_SYNTHESIS",
-        "label": "Audio Synthesis",
-        "icon": "◉",
-        "description": "Participants record high-quality speech audio for given prompts, used to train or evaluate TTS / voice-cloning models.",
-        "participant_instructions": "Read the displayed prompt aloud in a quiet environment, then click Commit. Each recording is automatically linked to the shown prompt.",
-        "formats": [
-            {"name": "WAV", "extension": ".wav", "notes": "16-bit PCM, mono or stereo, ≥ 22050 Hz."},
-        ],
-        "hidden_dataset_instructions": "Upload a ZIP archive containing reference audio files. One subfolder per prompt_id.",
-        "allowed_extensions": [".zip", ".wav"],
-        "max_file_size_mb": 2048,
-    },
-
-    "AUDIO_TRANSCRIPTION": {
-        "task_type": "AUDIO_TRANSCRIPTION",
-        "label": "Audio Transcription",
-        "icon": "◉",
-        "description": "Participants transcribe speech audio files verbatim, producing text aligned with the audio.",
-        "participant_instructions": "Record live or upload an audio file, then type the verbatim transcript.",
-        "speakers": 1,
-        "with_timestamps": False,
-        "formats": [
-            {"name": "JSONL (preferred)", "extension": ".jsonl",
-             "example": '{"audio_file": "audio_001.wav", "transcript": "Hello, welcome to the show.", "speaker_count": 1}'},
-            {"name": "CSV", "extension": ".csv", "columns": ["audio_file", "transcript"]},
-        ],
-        "hidden_dataset_instructions": "Upload a ZIP with reference transcripts (one .txt per audio file) or a JSONL manifest.",
-        "allowed_extensions": [".zip", ".wav", ".mp3", ".jsonl", ".csv"],
-        "max_file_size_mb": 2048,
-    },
-
-    "SPEECH_EMOTION": {
-        "task_type": "SPEECH_EMOTION",
-        "label": "Speech Emotion",
-        "icon": "◕",
-        "description": "Participants record utterances with specified emotional expression and annotate the expressed emotion along arousal/valence dimensions.",
-        "participant_instructions": "Read the utterance with the target emotion. After recording, select the emotion you expressed and adjust the intensity, arousal, and valence sliders.",
-        "emotion_labels": ["neutral", "happy", "sad", "angry", "surprised", "fearful", "disgusted", "contempt"],
-        "formats": [
-            {"name": "JSONL (preferred)", "extension": ".jsonl",
-             "example": '{"audio_file": "emo_001.wav", "annotation": {"emotion": "happy", "intensity": 0.8, "arousal": 0.75, "valence": 0.9}}'},
-        ],
-        "hidden_dataset_instructions": "Upload a ZIP with reference WAV files and a JSONL manifest containing ground-truth emotion labels.",
-        "allowed_extensions": [".zip", ".wav", ".mp3", ".jsonl"],
-        "max_file_size_mb": 2048,
-    },
-
-    "AUDIO_EVENT_DETECTION": {
-        "task_type": "AUDIO_EVENT_DETECTION",
-        "label": "Audio Event Detection",
-        "icon": "▣",
-        "description": "Participants annotate temporal boundaries of sound events in audio recordings.",
-        "participant_instructions": "Upload or record audio, play it back, and use Mark Start / Mark End to tag each sound event. Assign the event type from the panel.",
-        "event_types": ["speech", "music", "noise", "silence", "applause", "laughter", "alarm", "animal"],
-        "formats": [
-            {"name": "JAMS / JSONL", "extension": ".jsonl",
-             "example": '{"audio_file": "clip_001.wav", "annotation": {"events": [{"start_time": 0.0, "end_time": 2.5, "label": "speech"}]}}'},
-        ],
-        "hidden_dataset_instructions": "Upload a ZIP with audio files and a JSONL manifest with ground-truth event timelines.",
-        "allowed_extensions": [".zip", ".wav", ".mp3", ".jsonl", ".csv"],
-        "max_file_size_mb": 4096,
-    },
+DATASET_UPLOAD_CONFIG: dict = {
+    "hidden_dataset_instructions": (
+        "Upload your reference data with the expected answer for each task. "
+        "Text: JSONL or CSV, one row per sample. "
+        "Audio: a ZIP with the audio files plus a JSONL manifest."
+    ),
+    "allowed_extensions": [".jsonl", ".csv", ".txt", ".tmx", ".zip", ".wav", ".mp3", ".flac", ".ogg", ".m4a"],
+    "max_file_size_mb": 2048,
 }
 
-# Public list consumed by the frontend task-type selector
-SUPPORTED_TASK_TYPES = list(DATASET_CONFIGS.keys())
-
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Routes
-# ─────────────────────────────────────────────────────────────────────────────
-
-@router.get("/task-types")
-def list_task_types():
-    """Returns all supported task types with their display label and icon."""
-    return [
-        {
-            "value": cfg["task_type"],
-            "label": cfg["label"],
-            "icon": cfg["icon"],
-            "description": cfg["description"],
-        }
-        for cfg in DATASET_CONFIGS.values()
-    ]
-
-
-@router.get("/competitions/{competition_id}/dataset-config")
-def get_dataset_config(competition_id: str, db: Session = Depends(get_db)):
-    """
-    Returns the merged config for the competition's task type.
-    Starts from the static base config, then deep-merges the organizer's
-    custom task_config_json on top — so labels, entity types, prompts, etc.
-    all reflect what the organizer set up, not just defaults.
-    """
-    competition = db.query(Competition).filter(Competition.id == competition_id).first()
-    if not competition:
-        raise HTTPException(status_code=404, detail="Competition not found")
-
-    task_type = (competition.task_type or "").upper().strip()
-    base_config = DATASET_CONFIGS.get(task_type)
-    if not base_config and not task_type:
-        base_config = {}  # untyped competition: config comes from assets + tasks
-    if base_config is None:
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                f"No widget config for task_type='{task_type}'. "
-                f"Supported: {SUPPORTED_TASK_TYPES}"
-            ),
-        )
-
-    # Merge organizer overrides on top of base defaults
-    merged = dict(base_config)
-    if competition.task_config_json:
-        try:
-            organizer_config = json.loads(competition.task_config_json)
-            merged.update({k: v for k, v in organizer_config.items() if v is not None})
-        except (json.JSONDecodeError, TypeError):
-            pass  # fall back to base config
-
-    # Expose how many prompts are available (useful for all task types)
-    prompt_count = (
-        db.query(CompetitionPrompt)
-        .filter(CompetitionPrompt.competition_id == competition_id)
-        .count()
-    )
-    merged["prompt_count"] = prompt_count
-
-    return merged
-
-
-@router.patch("/competitions/{competition_id}/task-config")
-def update_task_config(
-    competition_id: str,
-    body: dict,
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user),
-):
-    """
-    Lets organizers update the task-specific config (labels, entity types,
-    language pair, etc.) for an existing competition.
-
-    Only the organizer may call this. Merges the supplied fields with the
-    existing task_config_json; pass null to reset a field to its default.
-
-    Example body for TEXT_CLASSIFICATION:
-        {"labels": ["Finance", "Sports", "Custom Category"]}
-
-    Example body for TRANSLATION:
-        {"source_lang": "EN", "target_lang": "AR", "glossary": [{"src": "hello", "tgt": "مرحبا"}]}
-    """
-    competition = db.query(Competition).filter(Competition.id == competition_id).first()
-    if not competition:
-        raise HTTPException(status_code=404, detail="Competition not found")
-
-    is_organizer = (
-        db.query(CompetitionOrganizer)
-        .filter(
-            CompetitionOrganizer.competition_id == competition_id,
-            CompetitionOrganizer.user_id == current_user.id,
-        )
-        .first()
-    )
-    if not is_organizer:
-        raise HTTPException(status_code=403, detail="Only the organizer can update task config")
-
-    task_type = (competition.task_type or "").upper().strip()
-    if task_type and task_type not in DATASET_CONFIGS:  # untyped (assets + tasks) competitions are fine
-        raise HTTPException(status_code=400, detail=f"Unsupported task_type: {task_type}")
-
-    # Merge with existing config
-    current = {}
-    if competition.task_config_json:
-        try:
-            current = json.loads(competition.task_config_json)
-        except (json.JSONDecodeError, TypeError):
-            current = {}
-
-    current.update(body)
-    competition.task_config_json = json.dumps(current)
-    db.commit()
-
-    return {"message": "Task config updated", "task_config": current}
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Prompts  (all task types — audio AND text)
+# Prompts  (source texts / utterances for any competition)
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/competitions/{competition_id}/prompts/next")
@@ -397,15 +100,8 @@ def create_prompts_batch(
     current_user=Depends(get_current_user),
 ):
     """
-    Bulk-creates prompts / source texts for any competition task type.
-
-    Audio tasks  (AUDIO_SYNTHESIS, SPEECH_EMOTION):
-        prompts are utterances the contributor reads aloud.
-
-    Text tasks   (TEXT_CLASSIFICATION, NER, SENTIMENT_ANALYSIS, TRANSLATION,
-                  QUESTION_ANSWERING, SUMMARIZATION):
-        prompts are organizer-supplied source texts shown to contributors
-        as a suggested/required starting point for annotation.
+    Bulk-creates prompts / source texts for a competition: utterances to read
+    aloud, or source texts shown to contributors as a starting point.
 
     Body:
         {
@@ -431,10 +127,6 @@ def create_prompts_batch(
     )
     if not is_organizer:
         raise HTTPException(status_code=403, detail="Only the organizer can add prompts")
-
-    task_type = (competition.task_type or "").upper().strip()
-    if task_type and task_type not in DATASET_CONFIGS:  # untyped (assets + tasks) competitions are fine
-        raise HTTPException(status_code=400, detail=f"Unsupported task_type: {task_type}")
 
     prompts_text: list[str] = body.get("prompts", [])
     difficulty: str | None = body.get("difficulty")
@@ -552,12 +244,11 @@ async def upload_hidden_dataset(
 
     file_bytes = await file.read()
     file_size_mb = len(file_bytes) / (1024 * 1024)
-    task_type = (competition.task_type or "").upper().strip()
-    max_mb = DATASET_CONFIGS.get(task_type, {}).get("max_file_size_mb", 500)
+    max_mb = DATASET_UPLOAD_CONFIG["max_file_size_mb"]
     if file_size_mb > max_mb:
         raise HTTPException(
             status_code=413,
-            detail=f"File is {file_size_mb:.1f} MB. Limit for {task_type} is {max_mb} MB.",
+            detail=f"File is {file_size_mb:.1f} MB. The limit is {max_mb} MB.",
         )
 
     dataset_id = str(uuid.uuid4())
