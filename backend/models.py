@@ -94,6 +94,8 @@ class CompetitionJoinRequest(Base):
     competition_id = Column(String, nullable=False, index=True)
     user_id = Column(String, nullable=False, index=True)
     team_id = Column(String, nullable=True)
+    track_id = Column(String, nullable=True)             # track chosen when requesting to join
+    rules_accepted_at = Column(String, nullable=True)    # when the rules/license were accepted
     message = Column(Text, nullable=True)
     status = Column(String, default="pending")
     created_at = Column(String, nullable=True)

@@ -400,7 +400,13 @@ export default function DataCollection() {
     [registry]
   );
 
-  const needsSourceLink = (cfg.data_collection?.allowed_source_types || []).includes("public_video");
+  // The wizard saves allowed_source_types ("public_platform" | "self_recorded" | "existing_dataset") and a
+  // require_public_source_provenance flag. A source link applies when that flag is on and some allowed source
+  // is not self-recorded; it can only be enforced for every sample when self-recorded isn't an allowed source.
+  const dcCfg = cfg.data_collection || {};
+  const sourceTypes = dcCfg.allowed_source_types || [];
+  const needsSourceLink = !!dcCfg.require_public_source_provenance && sourceTypes.some((s) => s !== "self_recorded");
+  const sourceLinkRequired = needsSourceLink && !sourceTypes.includes("self_recorded");
 
   // ── loading ────────────────────────────────────────────────────────────────
   const loadPrompt = useCallback(() => {
@@ -442,7 +448,7 @@ export default function DataCollection() {
       const msg = validateAsset(a, kindOf(a), values[a.key]);
       if (msg) next[a.key] = msg;
     });
-    if (needsSourceLink && !details.sourceUrl.trim()) next._source = "A source link is required.";
+    if (sourceLinkRequired && !details.sourceUrl.trim()) next._source = "A source link is required.";
     if (!assets.some((a) => hasContent(kindOf(a), values[a.key]))) next._form = "Add at least one asset to create a sample.";
     return next;
   };
@@ -545,7 +551,7 @@ export default function DataCollection() {
         {needsSourceLink && (
           <div style={{ marginTop: 8 }}>
             <div className="dc-field">
-              <label className="dc-field-label">SOURCE LINK (required for public-source content)</label>
+              <label className="dc-field-label">SOURCE LINK {sourceLinkRequired ? "(required)" : "(required unless you recorded or wrote this yourself)"}</label>
               <input className="dc-input" type="text" placeholder="https://… (with timestamp if applicable)"
                 value={details.sourceUrl}
                 onChange={(e) => { setDetails((d) => ({ ...d, sourceUrl: e.target.value })); setErrors((x) => ({ ...x, _source: undefined })); }} />
@@ -567,7 +573,7 @@ export default function DataCollection() {
 
   return (
     <div className="dc-shell">
-      <CompetitionSidebar competitionId={competitionId} competitionTitle={competition?.title} taskType={competition?.task_type || ""} />
+      <CompetitionSidebar competitionId={competitionId} competitionTitle={competition?.title} />
 
       <div className="dc-main">
         <CompetitionTopbar competitionId={competitionId} competitionTitle={competition?.title || "Competition"} status="LAB ACTIVE" showDatasetHub={false} />

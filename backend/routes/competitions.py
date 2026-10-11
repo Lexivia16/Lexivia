@@ -1,51 +1,26 @@
 """
 routes/competitions.py
 
-Changes vs previous version:
-  - Competition.dataset_config is now saved from data.task_config on create/update/draft.
-  - New GET /competitions/{id}/dataset-config endpoint merges organizer config with
-    per-task defaults and serves it to DataCollection widgets.
-  - Audio prompt tasks (AUDIO_SYNTHESIS, SPEECH_EMOTION) automatically seed the
-    competition_prompts table from task_config["prompts"] on create/update.
+A competition has no "type". It is defined by:
+  - DataComponent[]    the assets one sample is made of (Text, Audio, ...)
+  - CompetitionTask[]  the tasks done on those assets (task type + target + config)
+Both live in their own tables (see services/structure_service.py) and the list of
+asset/task types, their option forms and their suggested starting values come from
+services/task_registry.py via GET /competition-schema.
 
-schemas.py NOTE: add to CompetitionCreateIn:
-    task_config: Optional[dict] = None
-    tracks_enabled: Optional[bool] = False
-    phases_enabled: Optional[bool] = False
-    data_collection_enabled: Optional[bool] = False
-
-Independent platform capabilities, so any competition (whatever its task type)
-can turn on exactly what it needs, without a fixed competition "template":
-  - Tracks: split participants into fair comparison groups, each with a
-    minimum team count. Config: task_config["tracks"], validated by
-    validate_tracks_config() when tracks_enabled=True.
-  - Phases: an ordered, named timeline replacing the flat start/end date pair.
-    Config: task_config["phases"], validated by validate_phases_config() when
-    phases_enabled=True.
-  - Data Collection: participants source, record, or adapt their own raw data
-    (instead of an organizer-provided dataset), under format limits, allowed
-    sources, an annotation protocol (annotators per instance + adjudication),
-    and a mandatory data usage license. Config: task_config["data_collection"]
-    and task_config["license"], validated by validate_data_collection_config()
-    when data_collection_enabled=True. This is independent of task type: it
-    applies the same way whether the competition annotates one label or many.
-  - Evaluation scoring mode (task_config["evaluation_scoring"]) is always
-    present; "standard" ranks on the primary metric alone, while
-    "data_quality_plus_model" combines a per-team data-quality score with each
-    team's own model score — validated by validate_evaluation_scoring()
-    whenever that mode is selected, independent of the flags above.
-  - MULTI_TASK_ANNOTATION lets an organizer define any number of simultaneous
-    label sets on the same instance (e.g. Sentiment + Sarcasm + Hate Speech),
-    each with its own annotation type (single-label, multi-label, or
-    span/entity tagging) — so the same builder covers classification-style and
-    NER-style annotation.
-  - All of the above rides inside the existing dataset_config JSON column —
-    no schema migration needed.
+Competition.dataset_config (JSON) only carries the independent platform capabilities,
+validated server-side when the matching flag is set:
+  - Tracks          task_config["tracks"]           -> validate_tracks_config()
+  - Phases          task_config["phases"]           -> validate_phases_config()
+  - Data collection task_config["data_collection"]  -> validate_data_collection_config()
+                    + task_config["license"]
+  - Evaluation      task_config["evaluation_scoring"] -> validate_evaluation_scoring()
+  - Team rules      task_config["team_requirements"]  -> validate_team_requirements()
+Source prompts (task_config["prompts"]) are stored in competition_prompts instead.
 """
 
 import json
 from datetime import datetime, date
-from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -68,92 +43,16 @@ from services.task_registry import registry_payload
 from services.structure_service import (
     validate_or_400, sync_structure, load_structure, task_types_by_competition,
 )
-from services.rules_service import active_tracks, license_of, rules_to_accept
+from services.rules_service import active_tracks, rules_to_accept
 from services.eligibility_service import (
     check_individual, check_team, describe_rules, read_rules,
 )
-from .utils import get_db, get_current_user, get_icon_for_task
+from .utils import get_db, get_current_user
+from .datasets import DATASET_UPLOAD_CONFIG
 
 router = APIRouter(tags=["competitions"])
 
-# ── Per-task fallback defaults ─────────────────────────────────────────────────
-# Used when the organizer hasn't configured a field yet, or for older competitions
-# that predate the task-config feature.
-TASK_CONFIG_DEFAULTS: dict[str, dict] = {
-    "TEXT_CLASSIFICATION": {
-        "labels": ["Finance", "Technology", "Healthcare", "Politics",
-                   "Sports", "Entertainment", "Science", "Other"],
-        "description": "",
-    },
-    "NER": {
-        "entity_types": ["PER", "ORG", "LOC", "MISC", "DATE", "MONEY", "PRODUCT"],
-        "description": "",
-    },
-    "SENTIMENT_ANALYSIS": {
-        "sentiment_labels": ["positive", "negative", "neutral", "mixed"],
-        "aspect_categories": ["product", "service", "price", "delivery", "support"],
-        "description": "",
-    },
-    "TRANSLATION": {
-        "source_lang": "EN",
-        "target_lang": "AR",
-        "glossary": [],
-        "description": "",
-    },
-    "QUESTION_ANSWERING": {
-        "qa_type": "extractive",
-        "description": "",
-    },
-    "SUMMARIZATION": {
-        "target_ratio": 0.1,
-        "max_ratio": 0.15,
-        "min_summary_words": 20,
-        "description": "",
-    },
-    "AUDIO_SYNTHESIS": {
-        "description": "",
-    },
-    "AUDIO_TRANSCRIPTION": {
-        "speakers": 1,
-        "with_timestamps": False,
-        "description": "",
-    },
-    "SPEECH_EMOTION": {
-        "emotion_labels": ["neutral", "happy", "sad", "angry",
-                           "surprised", "fearful", "disgusted", "contempt"],
-        "description": "",
-    },
-    "AUDIO_EVENT_DETECTION": {
-        "event_types": ["speech", "music", "noise", "silence",
-                        "applause", "laughter", "alarm", "animal"],
-        "description": "",
-    },
-    "MULTI_TASK_ANNOTATION": {
-        # Several simultaneous label sets on the same instance, each with its
-        # own annotation type: "single_label", "multi_label", or "span" (entity
-        # tagging, e.g. NER). How the underlying data is sourced/annotated is
-        # controlled by the separate, task-independent Data Collection flag,
-        # whose "inputs" list supports more than one named input of the same
-        # or different modality (e.g. Question + Context, both text).
-        "tasks": [
-            {"id": 1, "name": "Sentiment", "type": "single_label", "labels": ["Positive", "Negative", "Neutral"]},
-            {"id": 2, "name": "Sarcasm", "type": "single_label", "labels": ["Yes", "No"]},
-            {"id": 3, "name": "Hate Speech", "type": "single_label", "labels": ["Hateful", "Not Hateful"]},
-        ],
-    },
-    "CUSTOM": {
-        # A blank slate: the organizer defines every input (via Data
-        # Collection) and every annotation task from scratch, plus free-form
-        # notes for anything the structured fields don't cover.
-        "tasks": [],
-        "custom_notes": "",
-    },
-}
-
-# NOTE: TASK_CONFIG_DEFAULTS above is LEGACY — only used for competitions created
-# before the generic assets + tasks model (competition.task_type is set).
-# New competitions have task_type = NULL; see services/task_registry.py.
-
+MAX_ANNOTATORS_PER_INSTANCE = 25   # keep in sync with MAX_ANNOTATORS in CreateCompetition.jsx
 
 def parse_date(value):
     if not value:
@@ -236,7 +135,8 @@ def competition_display_dict(competition: Competition, task_types: list | None =
             "task_config": task_config,
             "tracks_enabled": bool(task_config.get("tracks_enabled")),
             "phases_enabled": bool(task_config.get("phases_enabled")),
-            "data_collection_enabled": bool(task_config.get("data_collection")) and "data_collection" in task_config,
+            # the wizard stores the flag explicitly; fall back to the block for older records
+            "data_collection_enabled": bool(task_config.get("data_collection_enabled", bool(task_config.get("data_collection")))),
         }
     )
 
@@ -321,6 +221,8 @@ def validate_competition_payload(data: CompetitionCreateIn):
 
     if not data.primary_metric:
         raise HTTPException(status_code=400, detail="Primary metric is required")
+    if data.secondary_metric and data.secondary_metric == data.primary_metric:
+        raise HTTPException(status_code=400, detail="The secondary metric must differ from the primary metric")
 
     if data.prize_pool is not None and data.prize_pool < 0:
         raise HTTPException(status_code=400, detail="Prize pool cannot be negative")
@@ -370,10 +272,10 @@ def validate_competition_payload(data: CompetitionCreateIn):
         data.task_config = task_config
 
     if getattr(data, "tracks_enabled", False):
-        validate_tracks_config(task_config.get("tracks") or [])
+        validate_tracks_config(task_config.get("tracks") or [], data.max_teams)
 
     if getattr(data, "phases_enabled", False):
-        validate_phases_config(task_config.get("phases") or [])
+        validate_phases_config(task_config.get("phases") or [], start, end)
 
     if getattr(data, "data_collection_enabled", False):
         validate_data_collection_config(
@@ -384,11 +286,14 @@ def validate_competition_payload(data: CompetitionCreateIn):
     # Independent of the flags above: whenever combined evaluation scoring is
     # selected, its weights must be valid, whether or not tracks are enabled.
     validate_evaluation_scoring(task_config.get("evaluation_scoring") or {})
+    if (task_config.get("evaluation_scoring") or {}).get("mode") == "data_quality_plus_model" \
+            and not getattr(data, "data_collection_enabled", False):
+        raise HTTPException(status_code=400, detail="Combined data-quality + model scoring needs Data Collection to be enabled")
 
     return clean_assets, clean_tasks
 
 
-def validate_tracks_config(tracks: list):
+def validate_tracks_config(tracks: list, max_teams=None):
     """
     Split participants into fair comparison groups, each viable only once it
     reaches its own minimum team count. Runs whenever tracks_enabled=True so a
@@ -401,9 +306,19 @@ def validate_tracks_config(tracks: list):
             raise HTTPException(status_code=400, detail="Every track needs a name")
         if not t.get("minTeams") or int(t["minTeams"]) < 1:
             raise HTTPException(status_code=400, detail=f"Track '{t.get('name')}' needs a minimum team count of at least 1")
+    names = [(t.get("name") or "").strip().lower() for t in tracks]
+    if len(set(names)) != len(names):
+        raise HTTPException(status_code=400, detail="Track names must be unique")
+    # every team belongs to exactly one track, so the minimums have to fit inside the team cap
+    needed = sum(int(t["minTeams"]) for t in tracks)
+    if max_teams and needed > max_teams:
+        raise HTTPException(
+            status_code=400,
+            detail=f"The tracks need at least {needed} teams in total, but the competition is limited to {max_teams} teams",
+        )
 
 
-def validate_phases_config(phases: list):
+def validate_phases_config(phases: list, start=None, end=None):
     """
     An ordered, named timeline replacing the flat start/end date pair.
     Runs whenever phases_enabled=True.
@@ -415,6 +330,14 @@ def validate_phases_config(phases: list):
             raise HTTPException(status_code=400, detail="Every phase needs a name")
         if not p.get("durationDays") or int(p["durationDays"]) <= 0:
             raise HTTPException(status_code=400, detail=f"Phase '{p.get('name')}' needs a duration greater than 0 days")
+    if start and end:
+        total = sum(int(p["durationDays"]) for p in phases)
+        window = (end - start).days + 1
+        if total > window:
+            raise HTTPException(
+                status_code=400,
+                detail=f"The phases add up to {total} days, but the competition only runs {window} days",
+            )
 
 
 def validate_data_collection_config(data_collection: dict, license_cfg: dict):
@@ -440,8 +363,14 @@ def validate_data_collection_config(data_collection: dict, license_cfg: dict):
 
     if not data_collection.get("allowed_source_types"):
         raise HTTPException(status_code=400, detail="Select at least one allowed data source")
-    if not data_collection.get("annotators_per_instance") or int(data_collection["annotators_per_instance"]) < 1:
+    try:
+        annotators = int(data_collection.get("annotators_per_instance"))
+    except (TypeError, ValueError):
+        annotators = 0
+    if annotators < 1:
         raise HTTPException(status_code=400, detail="At least one annotator per instance is required")
+    if annotators > MAX_ANNOTATORS_PER_INSTANCE:
+        raise HTTPException(status_code=400, detail=f"At most {MAX_ANNOTATORS_PER_INSTANCE} annotators per instance")
 
     if not (license_cfg.get("version") or "").strip():
         raise HTTPException(status_code=400, detail="A license version is required before contributors can accept it")
@@ -487,13 +416,6 @@ def _clean_list_values(cfg: dict) -> dict:
     return cleaned
 
 
-def _merge_task_config(task_type: str, organizer_config: dict) -> dict:
-    """Merge organizer overrides on top of per-task defaults."""
-    defaults = dict(TASK_CONFIG_DEFAULTS.get(task_type or "", {}))
-    defaults.update(_clean_list_values(organizer_config or {}))
-    return defaults
-
-
 def build_competition_record(data: CompetitionCreateIn, is_draft: bool) -> Competition:
     task_config = getattr(data, "task_config", None) or {}
     # No competition types: nothing to merge defaults from. Assets/tasks live in
@@ -505,7 +427,6 @@ def build_competition_record(data: CompetitionCreateIn, is_draft: bool) -> Compe
         title=data.competition_name,
         description=data.description,
         is_draft=is_draft,
-        task_type=None,
         start_date=data.start_date,
         end_date=data.end_date,
         prize_pool=data.prize_pool,
@@ -529,29 +450,40 @@ def build_competition_record(data: CompetitionCreateIn, is_draft: bool) -> Compe
     )
 
 
-def _seed_prompts(db: Session, competition_id: str, task_type: str, task_config: dict):
+def _seed_prompts(db: Session, competition_id: str, task_config: dict):
     """
-    If the organizer supplied source prompts (sentences to read aloud, texts to
-    annotate...), wipe existing prompts and re-seed from the config. Applies to
-    any competition: prompts are no longer tied to a task type.
+    Source prompts (sentences to read aloud, texts to annotate...).
+
+    * No "prompts" key in the request  -> leave the stored prompts alone.
+    * An empty list                    -> remove them all.
+    * Unchanged list                   -> do nothing, so prompt ids and used_count survive
+                                          (samples reference prompt ids in their metadata).
+    * Otherwise                        -> replace them.
     """
-    raw_prompts = task_config.get("prompts") or []
-    if not raw_prompts:
+    if "prompts" not in task_config:
+        return
+
+    wanted = [c.strip() for c in (task_config.get("prompts") or []) if isinstance(c, str) and c.strip()]
+    existing = [
+        row[0] for row in db.query(CompetitionPrompt.content)
+        .filter(CompetitionPrompt.competition_id == competition_id)
+        .order_by(CompetitionPrompt.created_at.asc(), CompetitionPrompt.id.asc())
+        .all()
+    ]
+    if existing == wanted:
         return
 
     db.execute(
         text("DELETE FROM competition_prompts WHERE competition_id = :cid"),
         {"cid": competition_id},
     )
-    for content in raw_prompts:
-        content = content.strip()
-        if content:
-            db.add(CompetitionPrompt(
-                competition_id=competition_id,
-                content=content,
-                used_count=0,
-                created_at=datetime.utcnow().isoformat(),
-            ))
+    for content in wanted:
+        db.add(CompetitionPrompt(
+            competition_id=competition_id,
+            content=content,
+            used_count=0,
+            created_at=datetime.utcnow().isoformat(),
+        ))
 
 
 def _persist_structure(db: Session, competition: Competition, data: CompetitionCreateIn,
@@ -979,24 +911,22 @@ def get_dataset_config(
     current_user=Depends(get_current_user),
 ):
     """
-    Returns the merged task configuration for the competition.
-    Organizer-supplied values override per-task defaults.
-    Also injects prompt_count for audio tasks.
+    Returns what the data-collection and dataset-upload widgets need: the hidden-dataset
+    upload rules, the organizer's stored config (tracks, phases, data collection, license,
+    evaluation...), the number of source prompts, and the structure (assets + tasks).
     """
     competition = db.query(Competition).filter(Competition.id == competition_id).first()
     if not competition:
         raise HTTPException(status_code=404, detail="Competition not found")
 
-    task_type = (competition.task_type or "").upper()  # legacy competitions only
-
-    # Load organizer config stored on the competition
     try:
         stored = json.loads(competition.dataset_config or "{}")
     except (json.JSONDecodeError, TypeError):
         stored = {}
 
-    # Merge with defaults (organizer config wins for any key it provides)
-    merged = _merge_task_config(task_type, stored)
+    merged = _clean_list_values(stored if isinstance(stored, dict) else {})
+    # Upload rules for the hidden dataset (same for every competition); stored config wins.
+    merged = {**DATASET_UPLOAD_CONFIG, **merged}
 
     merged.pop("structure_draft", None)
     merged["prompt_count"] = (
@@ -1073,7 +1003,7 @@ def save_competition_draft(
     )
 
     task_config = getattr(data, "task_config", None) or {}
-    _seed_prompts(db, competition.id, "", task_config)
+    _seed_prompts(db, competition.id, task_config)
 
     db.commit()
     db.refresh(competition)
@@ -1108,7 +1038,7 @@ def create_competition(
     )
 
     task_config = getattr(data, "task_config", None) or {}
-    _seed_prompts(db, competition.id, "", task_config)
+    _seed_prompts(db, competition.id, task_config)
 
     db.commit()
     db.refresh(competition)
@@ -2242,7 +2172,6 @@ def update_competition(
         raise HTTPException(status_code=403, detail="Not allowed")
 
     competition.title = data.competition_name
-    competition.task_type = None  # competitions are defined by assets + tasks, not a type
     competition.description = data.description
     competition.start_date = data.start_date
     competition.end_date = data.end_date
@@ -2276,7 +2205,7 @@ def update_competition(
     _persist_structure(db, competition, data, clean, is_draft=False)
 
     # Re-seed prompts if applicable
-    _seed_prompts(db, competition_id, "", task_config)
+    _seed_prompts(db, competition_id, task_config)
 
     db.commit()
 
