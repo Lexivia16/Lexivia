@@ -25,6 +25,18 @@ from .utils import get_db, get_current_user
 router = APIRouter(tags=["datasets"])
 STORAGE_BUCKET = "competition-datasets"
 
+
+def _is_organizer(db: Session, competition_id: str, user_id) -> bool:
+    return db.query(CompetitionOrganizer.id).filter(
+        CompetitionOrganizer.competition_id == competition_id,
+        CompetitionOrganizer.user_id == str(user_id),
+    ).first() is not None
+
+
+def _is_hidden(dataset_type: str | None) -> bool:
+    """hidden_test / hidden_labels: the held-out data submissions are scored against. Organizer eyes only."""
+    return str(dataset_type or "").lower().startswith("hidden")
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Upload rules for the hidden / reference dataset (same for every competition)
 # ─────────────────────────────────────────────────────────────────────────────
@@ -241,6 +253,8 @@ async def upload_hidden_dataset(
     competition = db.query(Competition).filter(Competition.id == competition_id).first()
     if not competition:
         raise HTTPException(status_code=404, detail="Competition not found")
+    if not _is_organizer(db, competition_id, current_user.id):
+        raise HTTPException(status_code=403, detail="Only the organizer can upload datasets")
 
     file_bytes = await file.read()
     file_size_mb = len(file_bytes) / (1024 * 1024)
@@ -300,6 +314,9 @@ def list_datasets(
         .order_by(CompetitionDataset.uploaded_at.desc())
         .all()
     )
+    # Participants see the public files only; hidden test/label sets exist for the organizer alone.
+    if not _is_organizer(db, competition_id, current_user.id):
+        records = [r for r in records if not _is_hidden(r.dataset_type)]
     return [
         {
             "id": r.id,
@@ -321,6 +338,8 @@ def delete_dataset(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    if not _is_organizer(db, competition_id, current_user.id):
+        raise HTTPException(status_code=403, detail="Only the organizer can delete datasets")
     record = db.query(CompetitionDataset).filter(
         CompetitionDataset.id == dataset_id,
         CompetitionDataset.competition_id == competition_id,

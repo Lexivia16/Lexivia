@@ -22,6 +22,9 @@ from sqlalchemy.orm import Session
 from models import DataSample, Competition, CompetitionOrganizer, UserProfile
 from models_versioning import DatasetVersion
 from services.validation_service import REQUIRED_APPROVALS
+from services.participant_scope import (
+    apply_member_scope, contributor_in_scope, resolve_scope,
+)
 from .utils import get_db, get_current_user
 
 router = APIRouter(tags=["validation"])
@@ -98,23 +101,33 @@ def _parse_json_list(value) -> list:
     return []
 
 
-def _require_access(competition_id: str, user_id: str, db: Session) -> bool:
+def _require_access(competition_id: str, user_id: str, db: Session):
     """
-    Returns True if user is an organiser, False if participant.
-    Raises 403 if not a member at all.
+    The caller's scope (their team / solo participant; organizers see everything).
+    Raises 403 if not a member at all. Everything below filters on this scope so a team
+    only ever validates, versions and exports its OWN samples.
     """
-    from models import CompetitionParticipant
-    is_org = db.query(CompetitionOrganizer).filter(
-        CompetitionOrganizer.competition_id == competition_id,
-        CompetitionOrganizer.user_id == user_id,
-    ).first()
-    is_part = db.query(CompetitionParticipant).filter(
-        CompetitionParticipant.competition_id == competition_id,
-        CompetitionParticipant.user_id == user_id,
-    ).first()
-    if not is_org and not is_part:
-        raise HTTPException(status_code=403, detail="Access denied")
-    return bool(is_org)
+    return resolve_scope(db, competition_id, user_id)
+
+
+def _scoped_samples(db: Session, competition_id: str, scope):
+    q = db.query(DataSample).filter(DataSample.competition_id == competition_id)
+    return apply_member_scope(q, DataSample.contributor_id, scope)
+
+
+def _needed_approvals(scope) -> int:
+    """
+    Approvals a sample needs before it can be validated: REQUIRED_APPROVALS, but never more than
+    the scope has members. A solo participant therefore approves their own samples (1 approval).
+    """
+    if scope.is_organizer:
+        return REQUIRED_APPROVALS
+    return max(1, min(REQUIRED_APPROVALS, len(scope.member_ids)))
+
+
+def _sample_or_404(sample, scope):
+    if not contributor_in_scope(scope, sample.contributor_id):
+        raise HTTPException(status_code=404, detail="Sample not found")
 
 
 def _default_reason_for_status(status: str) -> str | None:
@@ -127,7 +140,7 @@ def _default_reason_for_status(status: str) -> str | None:
     }.get(status)
 
 
-def _build_sample_row(s: DataSample, db: Session, task_type: str) -> dict:
+def _build_sample_row(s: DataSample, db: Session, task_type: str, needed: int = REQUIRED_APPROVALS) -> dict:
     profile = db.query(UserProfile).filter(UserProfile.user_id == s.contributor_id).first()
     annotator_name = (profile.full_name if profile else None) or "Unknown"
     initials = "".join(w[0].upper() for w in annotator_name.split()[:2]) or "?"
@@ -156,7 +169,7 @@ def _build_sample_row(s: DataSample, db: Session, task_type: str) -> dict:
         "score_breakdown":  breakdown,
         "approvals":        approvals,
         "approval_count":   approval_count,
-        "approvals_needed": max(0, REQUIRED_APPROVALS - approval_count),
+        "approvals_needed": max(0, needed - approval_count),
         "flags":            flags_list,
         "rejection_reason": flags_list[0] if flags_list else _default_reason_for_status(s.status),
         "version_tag":      s.version_tag,
@@ -264,12 +277,12 @@ def list_samples(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    _require_access(competition_id, str(current_user.id), db)
+    scope = _require_access(competition_id, str(current_user.id), db)
 
     comp = db.query(Competition).filter(Competition.id == competition_id).first()
     task_type = (comp.task_type if comp else None) or "TEXT_CLASSIFICATION"
 
-    q = db.query(DataSample).filter(DataSample.competition_id == competition_id)
+    q = _scoped_samples(db, competition_id, scope)
     if version:
         q = q.filter(DataSample.version_tag == version)
     if status and status.lower() != "all":
@@ -293,7 +306,7 @@ def list_samples(
         "pages":     max(1, (total + page_size - 1) // page_size),
         "task_type": task_type,
         "columns":   column_defs,
-        "items":     [_build_sample_row(s, db, task_type) for s in samples],
+        "items":     [_build_sample_row(s, db, task_type, _needed_approvals(scope)) for s in samples],
     }
 
 
@@ -316,7 +329,8 @@ def approve_sample(
     if not sample:
         raise HTTPException(status_code=404, detail="Sample not found")
 
-    _require_access(sample.competition_id, str(current_user.id), db)
+    scope = _require_access(sample.competition_id, str(current_user.id), db)
+    _sample_or_404(sample, scope)
 
     user_id   = str(current_user.id)
     approvals = _parse_json_list(getattr(sample, "approvals_json", None))
@@ -340,6 +354,7 @@ def approve_sample(
     # Never call json.dumps() on a JSON column; SQLAlchemy serialises it automatically.
     sample.approvals_json = approvals
 
+    needed = _needed_approvals(scope)
     approve_count = len([a for a in approvals if a.get("action") == "approve"])
     sample.approval_count = approve_count
 
@@ -353,7 +368,7 @@ def approve_sample(
         flags = _parse_json_list(sample.flags)
         flags.append(f"Flagged by {approvals[-1]['name']}: {note or 'No reason given'}")
         sample.flags = flags          # Column(JSON) — assign list, not json.dumps(list)
-    elif approve_count >= REQUIRED_APPROVALS:
+    elif approve_count >= needed:
         sample.status = "can_be_validated"
 
     db.commit()
@@ -361,7 +376,7 @@ def approve_sample(
         "id":               sample_id,
         "status":           sample.status,
         "approval_count":   approve_count,
-        "approvals_needed": max(0, REQUIRED_APPROVALS - approve_count),
+        "approvals_needed": max(0, needed - approve_count),
         "approvals":        approvals,
     }
 
@@ -391,7 +406,8 @@ def update_sample_status(
         raise HTTPException(status_code=404, detail="Sample not found")
 
     # Any member can do anything — just check they belong to this competition
-    _require_access(sample.competition_id, str(current_user.id), db)
+    scope = _require_access(sample.competition_id, str(current_user.id), db)
+    _sample_or_404(sample, scope)
 
     # 2-annotator rule: "validated" requires REQUIRED_APPROVALS approvals
     # on THIS specific sample — not a competition-wide contributor count.
@@ -399,13 +415,15 @@ def update_sample_status(
     if new_status == "validated":
         approvals     = _parse_json_list(getattr(sample, "approvals_json", None))
         approve_count = len([a for a in approvals if a.get("action") == "approve"])
-        if approve_count < REQUIRED_APPROVALS and sample.status != "can_be_validated":
+        needed = _needed_approvals(scope)
+        if approve_count < needed and sample.status != "can_be_validated":
             raise HTTPException(
                 status_code=422,
                 detail=(
-                    f"Cannot validate: this sample needs {REQUIRED_APPROVALS} approvals "
+                    f"Cannot validate: this sample needs {needed} approval{'s' if needed != 1 else ''} "
                     f"but only has {approve_count}. "
-                    "Have another team member click ✓ Approve on this sample first."
+                    + ("Have another team member click ✓ Approve on this sample first."
+                       if needed > 1 else "Click ✓ Approve on this sample first.")
                 ),
             )
 
@@ -428,7 +446,7 @@ def update_sample_status(
 @router.get("/competitions/{competition_id}/table-config")
 def table_config(competition_id: str, db: Session = Depends(get_db),
                  current_user=Depends(get_current_user)):
-    _require_access(competition_id, str(current_user.id), db)
+    scope = _require_access(competition_id, str(current_user.id), db)
     comp = db.query(Competition).filter(Competition.id == competition_id).first()
     if not comp:
         raise HTTPException(status_code=404, detail="Competition not found")
@@ -453,25 +471,28 @@ async def revalidate_pending(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    _require_access(competition_id, str(current_user.id), db)
-    pending_count = db.query(DataSample).filter(
-        DataSample.competition_id == competition_id,
+    scope = _require_access(competition_id, str(current_user.id), db)
+    pending_count = _scoped_samples(db, competition_id, scope).filter(
         DataSample.status.in_(["pending", "scored"])).count()
     comp = db.query(Competition).filter(Competition.id == competition_id).first()
     task_type = (comp.task_type if comp else None) or "TEXT_CLASSIFICATION"
-    background_tasks.add_task(_run_revalidation, competition_id, task_type)
+    background_tasks.add_task(_run_revalidation, competition_id, task_type,
+                              None if scope.key is None else list(scope.member_ids))
     return {"message": f"Revalidation started for {pending_count} pending sample(s).",
             "pending": pending_count}
 
 
-async def _run_revalidation(competition_id: str, task_type: str):
+async def _run_revalidation(competition_id: str, task_type: str, member_ids=None):
     from database import SessionLocal
     from services.validation_service import validate_sample as _validate
     db = SessionLocal()
     try:
-        pending = db.query(DataSample).filter(
+        q = db.query(DataSample).filter(
             DataSample.competition_id == competition_id,
-            DataSample.status.in_(["pending", "scored"])).all()
+            DataSample.status.in_(["pending", "scored"]))
+        if member_ids is not None:          # a team revalidates only its own samples
+            q = q.filter(DataSample.contributor_id.in_(member_ids or [""]))
+        pending = q.all()
         for sample in pending:
             ann    = _parse_annotation(sample.annotation)
             result = await _validate(text_content=sample.text_content, annotation=ann,
@@ -502,12 +523,13 @@ def list_versions(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    _require_access(competition_id, str(current_user.id), db)
+    scope = _require_access(competition_id, str(current_user.id), db)
 
     rows = (
         db.query(DatasetVersion)
         .filter(
             DatasetVersion.competition_id == competition_id,
+            DatasetVersion.scope_key == scope.write_key,
             DatasetVersion.deleted == False,  # noqa: E712
         )
         .order_by(DatasetVersion.created_at.desc())
@@ -586,7 +608,7 @@ def create_version(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    _require_access(competition_id, str(current_user.id), db)
+    scope = _require_access(competition_id, str(current_user.id), db)
 
     comp = db.query(Competition).filter(Competition.id == competition_id).first()
     if not comp:
@@ -596,6 +618,7 @@ def create_version(
     existing_tags = [
         v.tag for v in db.query(DatasetVersion)
         .filter(DatasetVersion.competition_id == competition_id,
+                DatasetVersion.scope_key == scope.write_key,
                 DatasetVersion.deleted == False)  # noqa: E712
         .all()
     ]
@@ -616,7 +639,7 @@ def create_version(
         raise HTTPException(status_code=409, detail=f"Version {tag} already exists.")
 
     # Snapshot counts
-    base_q   = db.query(DataSample).filter(DataSample.competition_id == competition_id)
+    base_q   = _scoped_samples(db, competition_id, scope)
     total     = base_q.count()
     validated = base_q.filter(DataSample.status == "validated").count()
     flagged   = base_q.filter(DataSample.status == "flagged").count()
@@ -638,6 +661,7 @@ def create_version(
     prev_version = (
         db.query(DatasetVersion)
         .filter(DatasetVersion.competition_id == competition_id,
+                DatasetVersion.scope_key == scope.write_key,
                 DatasetVersion.deleted == False)  # noqa: E712
         .order_by(DatasetVersion.created_at.desc())
         .first()
@@ -654,8 +678,7 @@ def create_version(
         changelog.append("No changes vs previous version.")
 
     # Stamp validated samples with this version tag (only un-tagged ones)
-    db.query(DataSample).filter(
-        DataSample.competition_id == competition_id,
+    _scoped_samples(db, competition_id, scope).filter(
         DataSample.status == "validated",
         DataSample.version_tag == None,  # noqa: E711
     ).update({"version_tag": tag}, synchronize_session=False)
@@ -664,6 +687,7 @@ def create_version(
     # Insert the version row
     version_row = DatasetVersion(
         competition_id          = competition_id,
+        scope_key               = scope.write_key,
         created_by              = str(current_user.id),
         tag                     = tag,
         label                   = body.get("label", ""),
@@ -722,9 +746,10 @@ def update_version(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    _require_access(competition_id, str(current_user.id), db)
+    scope = _require_access(competition_id, str(current_user.id), db)
     v = db.query(DatasetVersion).filter(
         DatasetVersion.competition_id == competition_id,
+        DatasetVersion.scope_key == scope.write_key,
         DatasetVersion.tag == tag,
         DatasetVersion.deleted == False,  # noqa: E712
     ).first()
@@ -751,11 +776,12 @@ def delete_version(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    _require_access(competition_id, str(current_user.id), db)
+    scope = _require_access(competition_id, str(current_user.id), db)
 
     versions = (
         db.query(DatasetVersion)
         .filter(DatasetVersion.competition_id == competition_id,
+                DatasetVersion.scope_key == scope.write_key,
                 DatasetVersion.deleted == False)  # noqa: E712
         .order_by(DatasetVersion.created_at.desc())
         .all()
@@ -786,15 +812,17 @@ def pin_version(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    _require_access(competition_id, str(current_user.id), db)
+    scope = _require_access(competition_id, str(current_user.id), db)
 
     # Unpin all first
     db.query(DatasetVersion).filter(
         DatasetVersion.competition_id == competition_id,
+        DatasetVersion.scope_key == scope.write_key,
     ).update({"is_pinned": False}, synchronize_session=False)
 
     v = db.query(DatasetVersion).filter(
         DatasetVersion.competition_id == competition_id,
+        DatasetVersion.scope_key == scope.write_key,
         DatasetVersion.tag == tag,
         DatasetVersion.deleted == False,  # noqa: E712
     ).first()
@@ -817,9 +845,10 @@ def unpin_version(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    _require_access(competition_id, str(current_user.id), db)
+    scope = _require_access(competition_id, str(current_user.id), db)
     db.query(DatasetVersion).filter(
         DatasetVersion.competition_id == competition_id,
+        DatasetVersion.scope_key == scope.write_key,
     ).update({"is_pinned": False}, synchronize_session=False)
     db.commit()
     return {"pinned": False}
@@ -835,9 +864,10 @@ def get_pinned_version(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    _require_access(competition_id, str(current_user.id), db)
+    scope = _require_access(competition_id, str(current_user.id), db)
     v = db.query(DatasetVersion).filter(
         DatasetVersion.competition_id == competition_id,
+        DatasetVersion.scope_key == scope.write_key,
         DatasetVersion.is_pinned == True,  # noqa: E712
         DatasetVersion.deleted == False,   # noqa: E712
     ).first()
@@ -856,21 +886,18 @@ def data_health(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    _require_access(competition_id, str(current_user.id), db)
+    scope = _require_access(competition_id, str(current_user.id), db)
 
     def cnt(st):
-        return db.query(DataSample).filter(
-            DataSample.competition_id == competition_id,
-            DataSample.status == st,
-        ).count()
+        return _scoped_samples(db, competition_id, scope).filter(DataSample.status == st).count()
 
-    total     = db.query(DataSample).filter(DataSample.competition_id == competition_id).count()
+    total     = _scoped_samples(db, competition_id, scope).count()
     validated = cnt("validated")
     flagged   = cnt("flagged")
     rejected  = cnt("rejected")
     pending   = cnt("pending") + cnt("scored") + cnt("can_be_validated")
 
-    all_s        = db.query(DataSample).filter(DataSample.competition_id == competition_id).all()
+    all_s        = _scoped_samples(db, competition_id, scope).all()
     text_lengths = [len((s.text_content or "").split()) for s in all_s if s.text_content]
     avg_text_len = round(sum(text_lengths) / len(text_lengths), 1) if text_lengths else 0
 
@@ -929,8 +956,8 @@ def export_dataset(
     import csv as csv_mod, io
     from fastapi.responses import StreamingResponse
 
-    _require_access(competition_id, str(current_user.id), db)
-    q = db.query(DataSample).filter(DataSample.competition_id == competition_id)
+    scope = _require_access(competition_id, str(current_user.id), db)
+    q = _scoped_samples(db, competition_id, scope)
     if version:
         q = q.filter(DataSample.version_tag == version)
     if status_filter and status_filter.lower() != "all":
@@ -946,7 +973,7 @@ def export_dataset(
 
     rows = []
     for s in samples:
-        row_data = _build_sample_row(s, db, task_type)
+        row_data = _build_sample_row(s, db, task_type, _needed_approvals(scope))
         ann      = _parse_annotation(s.annotation)
         rows.append({
             "id":            str(s.id),

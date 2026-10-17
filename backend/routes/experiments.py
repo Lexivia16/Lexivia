@@ -51,6 +51,9 @@ from models import (
     ExperimentRun,
 )
 from .utils import get_db, get_current_user
+from services.participant_scope import (
+    apply_scope, resolve_scope, workspace_owner, workspace_scope_key,
+)
 
 router = APIRouter(tags=["experiments"])
 
@@ -233,16 +236,32 @@ def apply_resource_limits(workspace, tier: str):
 # Workspace DB helpers
 # ─────────────────────────────────────────────────────────────────────────────
 
-def get_or_create_workspace(competition_id: str, user_id: str, competition, db: Session):
+class _Access:
+    """Who is calling and which workspace they work in (a team shares one)."""
+    def __init__(self, competition, scope, user_id):
+        self.competition = competition
+        self.scope = scope
+        self.owner = workspace_owner(scope, user_id)          # folder / container / storage name
+        self.ws_key = workspace_scope_key(scope, user_id)     # scope_key on workspace / run rows
+
+
+def scoped_access(competition_id: str, user_id: str, db: Session) -> _Access:
+    competition = require_competition_access(competition_id, user_id, db)
+    scope = resolve_scope(db, competition_id, str(user_id))
+    return _Access(competition, scope, str(user_id))
+
+
+def get_or_create_workspace(competition_id: str, user_id: str, competition, db: Session, ws_key: str):
     workspace = db.query(ExperimentWorkspace).filter(
         ExperimentWorkspace.competition_id == competition_id,
-        ExperimentWorkspace.user_id == user_id,
+        ExperimentWorkspace.scope_key == ws_key,
     ).first()
 
     if not workspace:
         workspace = ExperimentWorkspace(
             competition_id=competition_id,
             user_id=user_id,
+            scope_key=ws_key,
             name=f"{competition.title} Workspace",
             status="stopped",
             docker_image=DOCKER_IMAGE,
@@ -361,7 +380,7 @@ def _parse_annotation(annotation) -> dict:
         return {}
 
 
-def _build_dataset_rows(competition_id: str, db: Session, version_tag: str | None = None) -> list[dict]:
+def _build_dataset_rows(competition_id: str, db: Session, version_tag: str | None = None, scope=None) -> list[dict]:
     """
     Returns all validated samples for the competition as a list of flat dicts,
     ready to write to CSV or JSON.
@@ -375,6 +394,9 @@ def _build_dataset_rows(competition_id: str, db: Session, version_tag: str | Non
     )
     if version_tag:
         q = q.filter(DataSample.version_tag == version_tag)
+    # a team trains only on data its own members contributed (organizers: everything)
+    if scope is not None and scope.key is not None:
+        q = q.filter(DataSample.contributor_id.in_(list(scope.member_ids) or [""]))
 
     samples = q.order_by(DataSample.submitted_at.asc()).all()
 
@@ -419,8 +441,9 @@ def get_workspace(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    competition = require_competition_access(competition_id, current_user.id, db)
-    workspace   = get_or_create_workspace(competition_id, current_user.id, competition, db)
+    acc = scoped_access(competition_id, current_user.id, db)
+    competition = acc.competition
+    workspace   = get_or_create_workspace(competition_id, current_user.id, competition, db, acc.ws_key)
     return workspace
 
 
@@ -431,11 +454,12 @@ def launch_workspace(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    competition = require_competition_access(competition_id, current_user.id, db)
-    workspace   = get_or_create_workspace(competition_id, current_user.id, competition, db)
+    acc = scoped_access(competition_id, current_user.id, db)
+    competition = acc.competition
+    workspace   = get_or_create_workspace(competition_id, current_user.id, competition, db, acc.ws_key)
 
     tier      = body.get("resource_tier", "GPU Basic")
-    workspace = launch_real_jupyter(competition_id, current_user.id, tier, workspace)
+    workspace = launch_real_jupyter(competition_id, acc.owner, tier, workspace)
 
     db.commit()
     db.refresh(workspace)
@@ -453,17 +477,17 @@ def stop_workspace(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    require_competition_access(competition_id, current_user.id, db)
+    acc = scoped_access(competition_id, current_user.id, db)
 
     workspace = db.query(ExperimentWorkspace).filter(
         ExperimentWorkspace.competition_id == competition_id,
-        ExperimentWorkspace.user_id == current_user.id,
+        ExperimentWorkspace.scope_key == acc.ws_key,
     ).first()
 
     if not workspace:
         raise HTTPException(status_code=404, detail="Workspace not found")
 
-    container_name = f"lexivia-{safe_name(competition_id)}-{safe_name(current_user.id)}"
+    container_name = f"lexivia-{safe_name(competition_id)}-{safe_name(acc.owner)}"
     stop_and_remove_container(container_name)
 
     workspace.status       = "stopped"
@@ -491,8 +515,9 @@ def open_jupyter_workspace(
     otherwise launches a new container. Called by the 'Open Jupyter' button
     when notebook_url is not yet available.
     """
-    competition = require_competition_access(competition_id, current_user.id, db)
-    workspace   = get_or_create_workspace(competition_id, current_user.id, competition, db)
+    acc = scoped_access(competition_id, current_user.id, db)
+    competition = acc.competition
+    workspace   = get_or_create_workspace(competition_id, current_user.id, competition, db, acc.ws_key)
 
     if workspace.status == "running" and workspace.notebook_url:
         return {
@@ -502,7 +527,7 @@ def open_jupyter_workspace(
 
     # Not running — launch it now
     tier      = body.get("resource_tier", workspace.resource_tier or "GPU Basic")
-    workspace = launch_real_jupyter(competition_id, current_user.id, tier, workspace)
+    workspace = launch_real_jupyter(competition_id, acc.owner, tier, workspace)
 
     db.commit()
     db.refresh(workspace)
@@ -523,9 +548,9 @@ def list_files(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    require_competition_access(competition_id, current_user.id, db)
+    acc = scoped_access(competition_id, current_user.id, db)
 
-    base_path = get_workspace_path(competition_id, current_user.id)
+    base_path = get_workspace_path(competition_id, acc.owner)
 
     files = sorted(
         str(p.relative_to(base_path)).replace("\\", "/")
@@ -543,9 +568,9 @@ def get_file(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    require_competition_access(competition_id, current_user.id, db)
+    acc = scoped_access(competition_id, current_user.id, db)
 
-    base_path = get_workspace_path(competition_id, current_user.id)
+    base_path = get_workspace_path(competition_id, acc.owner)
     stored_filename = filename
     path = safe_file_path(base_path, stored_filename)
 
@@ -562,12 +587,12 @@ def save_file(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    require_competition_access(competition_id, current_user.id, db)
+    acc = scoped_access(competition_id, current_user.id, db)
 
     filename = body.get("filename")
     content  = body.get("content", "")
 
-    base_path = get_workspace_path(competition_id, current_user.id)
+    base_path = get_workspace_path(competition_id, acc.owner)
     stored_filename = filename
     path = safe_file_path(base_path, stored_filename)
 
@@ -583,7 +608,7 @@ async def upload_workspace_file(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    require_competition_access(competition_id, current_user.id, db)
+    acc = scoped_access(competition_id, current_user.id, db)
 
     filename = file.filename
     allowed  = (".py", ".txt", ".ipynb", ".csv", ".json", ".md", ".pkl")
@@ -591,7 +616,7 @@ async def upload_workspace_file(
     if not filename or not filename.endswith(allowed):
         raise HTTPException(status_code=400, detail="Unsupported file type")
 
-    base_path = get_workspace_path(competition_id, current_user.id)
+    base_path = get_workspace_path(competition_id, acc.owner)
     stored_filename = filename
     path = safe_file_path(base_path, stored_filename)
 
@@ -608,9 +633,9 @@ def download_workspace_file(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    require_competition_access(competition_id, current_user.id, db)
+    acc = scoped_access(competition_id, current_user.id, db)
 
-    base_path = get_workspace_path(competition_id, current_user.id)
+    base_path = get_workspace_path(competition_id, acc.owner)
     stored_filename = filename
     path = safe_file_path(base_path, stored_filename)
 
@@ -635,7 +660,7 @@ def run_workspace_file(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    require_competition_access(competition_id, current_user.id, db)
+    acc = scoped_access(competition_id, current_user.id, db)
 
     filename = body.get("filename", "")
     content  = body.get("content", "")
@@ -645,7 +670,7 @@ def run_workspace_file(
 
     workspace = db.query(ExperimentWorkspace).filter(
         ExperimentWorkspace.competition_id == competition_id,
-        ExperimentWorkspace.user_id == current_user.id,
+        ExperimentWorkspace.scope_key == acc.ws_key,
     ).first()
 
     if not workspace or workspace.status != "running":
@@ -654,12 +679,12 @@ def run_workspace_file(
             detail="Launch the Jupyter/Docker workspace before running code",
         )
 
-    base_path = get_workspace_path(competition_id, current_user.id)
+    base_path = get_workspace_path(competition_id, acc.owner)
     stored_filename = filename
     path = safe_file_path(base_path, stored_filename)
     path.write_text(content, encoding="utf-8")
 
-    container_name = f"lexivia-{safe_name(competition_id)}-{safe_name(current_user.id)}"
+    container_name = f"lexivia-{safe_name(competition_id)}-{safe_name(acc.owner)}"
 
     if not docker_container_running(container_name):
         # Container died without us knowing — update DB status
@@ -722,7 +747,7 @@ def load_dataset_into_workspace(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    require_competition_access(competition_id, current_user.id, db)
+    acc = scoped_access(competition_id, current_user.id, db)
 
     competition = db.query(Competition).filter(
         Competition.id == competition_id
@@ -738,6 +763,7 @@ def load_dataset_into_workspace(
         competition_id,
         db,
         version_tag=version_tag,
+        scope=acc.scope,
     )
 
     if not rows:
@@ -763,7 +789,7 @@ def load_dataset_into_workspace(
 
     base_path = get_workspace_path(
         competition_id,
-        current_user.id,
+        acc.owner,
     )
 
     data_dir = base_path / "data"
@@ -841,9 +867,9 @@ def push_workspace_changes(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    require_competition_access(competition_id, current_user.id, db)
+    acc = scoped_access(competition_id, current_user.id, db)
 
-    base_path   = get_workspace_path(competition_id, current_user.id)
+    base_path   = get_workspace_path(competition_id, acc.owner)
     message     = body.get("message") or "Workspace changes pushed"
     commit_hash = uuid.uuid4().hex[:8]
     commit_file = base_path / ".lexivia_commits.json"
@@ -884,9 +910,9 @@ def list_workspace_pushes(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    require_competition_access(competition_id, current_user.id, db)
+    acc = scoped_access(competition_id, current_user.id, db)
 
-    base_path   = get_workspace_path(competition_id, current_user.id)
+    base_path   = get_workspace_path(competition_id, acc.owner)
     commit_file = base_path / ".lexivia_commits.json"
 
     if not commit_file.exists():
@@ -905,13 +931,13 @@ def list_experiments(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    require_competition_access(competition_id, current_user.id, db)
+    acc = scoped_access(competition_id, current_user.id, db)
 
     runs = (
         db.query(ExperimentRun)
         .filter(
             ExperimentRun.competition_id == competition_id,
-            ExperimentRun.user_id == current_user.id,
+            ExperimentRun.scope_key == acc.ws_key,
         )
         .order_by(ExperimentRun.created_at.desc())
         .all()
@@ -961,17 +987,17 @@ def save_experiment(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    require_competition_access(competition_id, current_user.id, db)
+    acc = scoped_access(competition_id, current_user.id, db)
 
     workspace = db.query(ExperimentWorkspace).filter(
         ExperimentWorkspace.competition_id == competition_id,
-        ExperimentWorkspace.user_id == current_user.id,
+        ExperimentWorkspace.scope_key == acc.ws_key,
     ).first()
 
     if not workspace:
         raise HTTPException(status_code=400, detail="Launch a workspace before saving model")
 
-    base_path = get_workspace_path(competition_id, current_user.id)
+    base_path = get_workspace_path(competition_id, acc.owner)
 
     model_filename = (
         body.get("model_filename")
@@ -999,7 +1025,7 @@ def save_experiment(
 
     storage_path = (
         f"{competition_id}/"
-        f"{current_user.id}/"
+        f"{acc.owner}/"
         f"{artifact_filename}"
     )
 
@@ -1035,6 +1061,7 @@ def save_experiment(
         workspace_id=workspace.id,
         competition_id=competition_id,
         user_id=current_user.id,
+        scope_key=acc.ws_key,
         name=model_name,
         notes=body.get("notes") or "",
         metric_name=metric_name,

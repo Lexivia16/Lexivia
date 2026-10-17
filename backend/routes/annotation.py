@@ -8,6 +8,8 @@ routes/annotation.py — the Data Annotation workflow
   GET  /competitions/{id}/annotation/next                 hand the annotator a sample (or resume theirs)
   POST /competitions/{id}/annotation/{assignment}/submit  save answers (partial is fine)
   GET  /competitions/{id}/annotation/stats                progress, conflicts, per-annotator numbers
+  GET  /competitions/{id}/annotation/mine                 the samples I annotated, with my current answers
+  PUT  /competitions/{id}/annotation/revise/{sample_id}   change my own answers (while the competition is open)
 
 Every rule lives in services/annotation_service.py. The number of annotators per
 sample is the organizer's value from Competition Creation
@@ -19,7 +21,7 @@ never drift out of sync with the data.
 
 from collections import defaultdict
 from datetime import datetime
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -37,8 +39,10 @@ from services.annotation_service import (
     capacity_left, evaluate_sample, lease_expiry, normalize_value, open_tasks_for, priority,
     read_settings,
 )
+from services.participant_scope import apply_scope, describe_scope, resolve_scope
 from services.structure_service import load_structure
 from services.task_registry import ASSET_TYPES, TASK_TYPES
+from .dashboard import compute_status
 from .utils import get_current_user, get_db
 
 router = APIRouter(tags=["annotation"])
@@ -53,7 +57,7 @@ _BLOCKED_PARTICIPANT = {"pending", "rejected", "removed", "left", "banned"}
 class _Ctx:
     """Everything needed to evaluate a competition's samples."""
 
-    def __init__(self, db: Session, competition_id: str, user_id: str):
+    def __init__(self, db: Session, competition_id: str, user_id: str, view: Optional[str] = None):
         self.now = datetime.utcnow()
         self.user_id = user_id
         self.comp = db.query(Competition).filter(Competition.id == competition_id).first()
@@ -62,17 +66,18 @@ class _Ctx:
         if self.comp.is_draft:
             raise HTTPException(status_code=400, detail="This competition is not open yet")
 
-        self.is_organizer = db.query(CompetitionOrganizer.id).filter(
-            CompetitionOrganizer.competition_id == competition_id,
-            CompetitionOrganizer.user_id == user_id).first() is not None
-        if not self.is_organizer:
-            part = db.query(CompetitionParticipant).filter(
-                CompetitionParticipant.competition_id == competition_id,
-                CompetitionParticipant.user_id == user_id).first()
-            if not part or (part.status or "joined").lower() in _BLOCKED_PARTICIPANT:
-                raise HTTPException(status_code=403, detail="Only competition participants can annotate")
+        # A team (or solo participant) only ever sees its own samples. Organizers see all of
+        # them, or one team's when `view` is passed.
+        self.scope = resolve_scope(db, competition_id, user_id, requested=view)
+        self.is_organizer = self.scope.is_organizer
 
         self.settings = read_settings(self.comp.dataset_config)
+        # Safety net for competitions created before the team-size rule (or teams that shrank):
+        # a team can never be asked for more independent annotators than it has members.
+        if (not self.scope.is_organizer and self.settings.get("required_annotators")
+                and len(self.scope.member_ids) >= 1):
+            self.settings = {**self.settings,
+                             "required_annotators": min(self.settings["required_annotators"], len(self.scope.member_ids))}
         self.structure = load_structure(db, competition_id)
         self.tasks = self.structure["tasks"]
         self.task_by_key = {t["key"]: t for t in self.tasks}
@@ -83,10 +88,11 @@ class _Ctx:
         return self.settings["required_annotators"] is not None and bool(self.tasks)
 
     def load_samples(self, db: Session, competition_id: str):
-        self.samples = (db.query(Sample).filter(Sample.competition_id == competition_id)
-                        .order_by(Sample.submitted_at, Sample.id).all())
-        rows = (db.query(Annotation).join(Sample, Annotation.sample_id == Sample.id)
-                .filter(Sample.competition_id == competition_id).all())
+        sq = apply_scope(db.query(Sample).filter(Sample.competition_id == competition_id),
+                         Sample, self.scope)
+        self.samples = sq.order_by(Sample.submitted_at, Sample.id).all()
+        ids = [s.id for s in self.samples] or [""]
+        rows = db.query(Annotation).filter(Annotation.sample_id.in_(ids)).all()
         self.rows = defaultdict(list)
         for r in rows:
             self.rows[r.sample_id].append({
@@ -94,7 +100,7 @@ class _Ctx:
                 "value": r.value, "status": r.status, "created_at": r.created_at,
             })
         self.assignments = defaultdict(list)
-        for a in db.query(SampleAssignment).filter(SampleAssignment.competition_id == competition_id):
+        for a in db.query(SampleAssignment).filter(SampleAssignment.sample_id.in_(ids)):
             self.assignments[a.sample_id].append({
                 "id": a.id, "annotator_id": a.annotator_id, "status": a.status, "role": a.role,
                 "expires_at": a.expires_at, "task_keys": a.task_keys or [],
@@ -126,10 +132,7 @@ def _summary(shape: str, value: dict) -> str:
     return value.get("text", "")
 
 
-def _payload(db: Session, ctx: _Ctx, sample: Sample, assignment: SampleAssignment) -> dict:
-    ev = ctx.evals[sample.id]
-    keys = list(assignment.task_keys or [])
-
+def _assets_payload(db: Session, ctx: _Ctx, sample: Sample) -> list:
     comp_by_id = {a["id"]: a for a in ctx.structure["assets"]}
     assets = []
     for sa in db.query(SampleAsset).filter(SampleAsset.sample_id == sample.id):
@@ -145,17 +148,24 @@ def _payload(db: Session, ctx: _Ctx, sample: Sample, assignment: SampleAssignmen
             "duration": sa.duration_seconds,
         })
     assets.sort(key=lambda a: a["position"])
+    return assets
 
-    tasks = []
-    for t in sorted(ctx.tasks, key=lambda t: t["position"]):
-        if t["key"] not in keys:
-            continue
-        tasks.append({
-            "key": t["key"], "name": t["name"], "type": t["type"], "config": t["config"],
-            "instructions": t["instructions"], "answer": TASK_TYPES[t["type"]]["answer"],
-            "target": t["target"], "depends_on": t["depends_on"],
-            "conflict": t["key"] in ev["conflicted"],
-        })
+
+def _task_payload(t: dict, ev: dict) -> dict:
+    return {
+        "key": t["key"], "name": t["name"], "type": t["type"], "config": t["config"],
+        "instructions": t["instructions"], "answer": TASK_TYPES[t["type"]]["answer"],
+        "target": t["target"], "depends_on": t["depends_on"],
+        "conflict": t["key"] in ev["conflicted"],
+    }
+
+
+def _payload(db: Session, ctx: _Ctx, sample: Sample, assignment: SampleAssignment) -> dict:
+    ev = ctx.evals[sample.id]
+    keys = list(assignment.task_keys or [])
+
+    assets = _assets_payload(db, ctx, sample)
+    tasks = [_task_payload(t, ev) for t in sorted(ctx.tasks, key=lambda t: t["position"]) if t["key"] in keys]
 
     conflicts = []
     if assignment.role == RESOLUTION:
@@ -213,9 +223,10 @@ def _not_ready(ctx: _Ctx):
 
 
 @router.get("/competitions/{competition_id}/annotation/next")
-def next_sample(competition_id: str, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+def next_sample(competition_id: str, view: Optional[str] = None, db: Session = Depends(get_db),
+                current_user=Depends(get_current_user)):
     uid = str(current_user.id)
-    ctx = _Ctx(db, competition_id, uid)
+    ctx = _Ctx(db, competition_id, uid, view)
     blocked = _not_ready(ctx)
     if blocked:
         return blocked
@@ -278,6 +289,60 @@ class SubmitIn(BaseModel):
     values: dict[str, Any] = {}          # {task_key: answer} — omit or leave empty what you didn't do
 
 
+def _validate_answers(db: Session, ctx: _Ctx, sample_id: str, keys: list, values: dict, known: Optional[dict] = None):
+    """
+    Normalise + validate one annotator's answers for `keys` on a sample.
+    known: {task_key: (value, is_complete)} answers already stored (a revision that touches only
+           a dependent task still sees its producer's saved output).
+    Returns (normalized, complete, errors).
+    """
+    known = known or {}
+    # context for each task's target (text length / audio duration for span bounds)
+    comp_by_id = {c["id"]: c for c in ctx.structure["assets"]}
+    asset_by_key = {}
+    for sa in db.query(SampleAsset).filter(SampleAsset.sample_id == sample_id):
+        c = comp_by_id.get(sa.component_id)
+        if c:
+            asset_by_key[c["key"]] = (c, sa)
+
+    normalized: dict[str, dict] = {}
+    complete: dict[str, bool] = {}
+    errors: dict[str, str] = {}
+
+    def producer(ref):
+        if ref in normalized:
+            return normalized.get(ref), complete.get(ref)
+        v, ok = known.get(ref, (None, False))
+        return v, ok
+
+    for t in sorted(ctx.tasks, key=lambda t: t["position"]):
+        if t["key"] not in keys:
+            continue
+        tgt = t["target"]
+        tctx = {"target_kind": "sample", "target_text": None, "target_duration": None}
+        if tgt["type"] == "ASSET" and tgt["ref"] in asset_by_key:
+            c, sa = asset_by_key[tgt["ref"]]
+            tctx = {"target_kind": ASSET_TYPES.get(c["type"], {}).get("kind"),
+                    "target_text": sa.text_content, "target_duration": sa.duration_seconds}
+        elif tgt["type"] == "TASK_OUTPUT":
+            tctx["target_kind"] = "text"
+            prod, prod_ok = producer(tgt["ref"])
+            if prod and prod_ok:
+                tctx["target_text"] = prod.get("text")
+        try:
+            value, ok = normalize_value(t["type"], t["config"], values.get(t["key"]), tctx)
+        except ValueError_ as e:
+            errors[t["key"]] = f"{t['name']}: {e}"
+            continue
+        if value is None:
+            continue
+        if tgt["type"] == "TASK_OUTPUT" and not producer(tgt["ref"])[1]:
+            errors[t["key"]] = f"{t['name']}: complete '{ctx.task_by_key[tgt['ref']]['name']}' first."
+            continue
+        normalized[t["key"]], complete[t["key"]] = value, ok
+    return normalized, complete, errors
+
+
 @router.post("/competitions/{competition_id}/annotation/{assignment_id}/submit")
 def submit(competition_id: str, assignment_id: str, body: SubmitIn,
            db: Session = Depends(get_db), current_user=Depends(get_current_user)):
@@ -294,50 +359,16 @@ def submit(competition_id: str, assignment_id: str, body: SubmitIn,
         raise HTTPException(status_code=404, detail="Assignment not found")
     if a.status != ASSIGNED:
         raise HTTPException(status_code=409, detail="This sample was already submitted")
+    in_scope = apply_scope(db.query(Sample.id).filter(Sample.id == a.sample_id), Sample, ctx.scope).first()
+    if not in_scope:
+        raise HTTPException(status_code=404, detail="Assignment not found")
 
     keys = list(a.task_keys or [])
     extra = [k for k in body.values if k not in keys]
     if extra:
         raise HTTPException(status_code=422, detail={"errors": {"_form": "Unexpected task in submission."}})
 
-    # context for each task's target (text length / audio duration for span bounds)
-    comp_by_id = {c["id"]: c for c in ctx.structure["assets"]}
-    asset_by_key = {}
-    for sa in db.query(SampleAsset).filter(SampleAsset.sample_id == a.sample_id):
-        c = comp_by_id.get(sa.component_id)
-        if c:
-            asset_by_key[c["key"]] = (c, sa)
-
-    normalized: dict[str, dict] = {}
-    complete: dict[str, bool] = {}
-    errors: dict[str, str] = {}
-
-    for t in sorted(ctx.tasks, key=lambda t: t["position"]):
-        if t["key"] not in keys:
-            continue
-        tgt = t["target"]
-        tctx = {"target_kind": "sample", "target_text": None, "target_duration": None}
-        if tgt["type"] == "ASSET" and tgt["ref"] in asset_by_key:
-            c, sa = asset_by_key[tgt["ref"]]
-            tctx = {"target_kind": ASSET_TYPES.get(c["type"], {}).get("kind"),
-                    "target_text": sa.text_content, "target_duration": sa.duration_seconds}
-        elif tgt["type"] == "TASK_OUTPUT":
-            tctx["target_kind"] = "text"
-            prod = normalized.get(tgt["ref"])
-            if prod and complete.get(tgt["ref"]):
-                tctx["target_text"] = prod.get("text")
-        try:
-            value, ok = normalize_value(t["type"], t["config"], body.values.get(t["key"]), tctx)
-        except ValueError_ as e:
-            errors[t["key"]] = f"{t['name']}: {e}"
-            continue
-        if value is None:
-            continue
-        if tgt["type"] == "TASK_OUTPUT" and not complete.get(tgt["ref"]):
-            errors[t["key"]] = f"{t['name']}: complete '{ctx.task_by_key[tgt['ref']]['name']}' first."
-            continue
-        normalized[t["key"]], complete[t["key"]] = value, ok
-
+    normalized, complete, errors = _validate_answers(db, ctx, a.sample_id, keys, body.values)
     if errors:
         raise HTTPException(status_code=422, detail={"errors": errors, "message": "Some answers are not valid."})
 
@@ -368,6 +399,108 @@ def submit(competition_id: str, assignment_id: str, body: SubmitIn,
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Revise my answers
+#   A tie (or a change of mind) can be settled by the annotators themselves: you may change
+#   your OWN answers on a sample you already annotated, while the competition is open.
+#   You can only touch your own rows, only inside your team's samples, and a COMPLETE answer
+#   must stay complete.
+# ─────────────────────────────────────────────────────────────────────────────
+
+class ReviseIn(BaseModel):
+    values: dict[str, Any]
+
+
+def _my_rows(db: Session, ctx: _Ctx, uid: str, sample_id: str) -> dict:
+    rows = db.query(Annotation).filter(Annotation.sample_id == sample_id, Annotation.annotator_id == uid).all()
+    return {ctx.task_key_by_id[r.task_id]: r for r in rows if r.task_id in ctx.task_key_by_id}
+
+
+@router.get("/competitions/{competition_id}/annotation/mine")
+def my_annotations(competition_id: str, page: int = 1, page_size: int = 5,
+                   db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    uid = str(current_user.id)
+    ctx = _Ctx(db, competition_id, uid)
+    blocked = _not_ready(ctx)
+    if blocked:
+        return blocked
+    ctx.load_samples(db, competition_id)
+
+    mine = []
+    for s in ctx.samples:
+        rows = [r for r in ctx.rows[s.id] if r["annotator_id"] == uid]
+        if rows:
+            mine.append((max(r["created_at"] or "" for r in rows), s, rows))
+    mine.sort(key=lambda m: m[0], reverse=True)
+
+    page, page_size = max(1, page), max(1, min(page_size, 20))
+    chunk = mine[(page - 1) * page_size: page * page_size]
+    editable = compute_status(ctx.comp) != "CLOSED"
+
+    items = []
+    for _, s, rows in chunk:
+        ev = ctx.evals[s.id]
+        values = {r["task_key"]: r["value"] for r in rows if r["task_key"]}
+        items.append({
+            "sample": {"id": s.id, "number": ctx.number[s.id], "status": ev["status"],
+                       "assets": _assets_payload(db, ctx, s)},
+            "tasks": [_task_payload(t, ev) for t in sorted(ctx.tasks, key=lambda t: t["position"])
+                      if t["key"] in values],
+            "values": values,
+        })
+    total = len(mine)
+    return {"state": "ok", "editable": editable, "page": page, "page_size": page_size,
+            "total": total, "pages": max(1, -(-total // page_size)), "items": items}
+
+
+@router.put("/competitions/{competition_id}/annotation/revise/{sample_id}")
+def revise(competition_id: str, sample_id: str, body: ReviseIn,
+           db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    uid = str(current_user.id)
+    ctx = _Ctx(db, competition_id, uid)
+    blocked = _not_ready(ctx)
+    if blocked:
+        raise HTTPException(status_code=400, detail=blocked["message"])
+    if compute_status(ctx.comp) == "CLOSED":
+        raise HTTPException(status_code=409, detail="This competition is closed; annotations can no longer be changed.")
+
+    in_scope = apply_scope(db.query(Sample.id).filter(
+        Sample.id == sample_id, Sample.competition_id == competition_id), Sample, ctx.scope).first()
+    if not in_scope:
+        raise HTTPException(status_code=404, detail="Sample not found")
+
+    mine = _my_rows(db, ctx, uid, sample_id)
+    if not mine:
+        raise HTTPException(status_code=404, detail="You have not annotated this sample")
+    extra = [k for k in body.values if k not in mine]
+    if extra:
+        raise HTTPException(status_code=422, detail={"errors": {"_form": "You can only change tasks you already answered."}})
+
+    known = {k: (r.value, r.status == COMPLETE_ROW) for k, r in mine.items()}
+    normalized, complete, errors = _validate_answers(db, ctx, sample_id, list(body.values), body.values, known)
+    for key in normalized:
+        if mine[key].status == COMPLETE_ROW and not complete[key]:
+            errors[key] = f"{ctx.task_by_key[key]['name']}: keep this answer complete, or leave it unchanged."
+    if errors:
+        raise HTTPException(status_code=422, detail={"errors": errors, "message": "Some answers are not valid."})
+
+    for key, value in normalized.items():
+        mine[key].value = value                       # created_at is kept: it only orders the answers
+        mine[key].status = COMPLETE_ROW if complete[key] else PARTIAL_ROW
+
+    # keep the annotator's assignment status consistent with the revised rows
+    asg = db.query(SampleAssignment).filter(
+        SampleAssignment.sample_id == sample_id, SampleAssignment.annotator_id == uid,
+        SampleAssignment.status.in_(list(SUBMITTED))).first()
+    if asg:
+        asg.status = COMPLETED if all(
+            k in mine and mine[k].status == COMPLETE_ROW for k in (asg.task_keys or [])) else PARTIAL
+    db.commit()
+
+    ctx.load_samples(db, competition_id)
+    return {"saved_fields": len(normalized), "sample_status": ctx.evals[sample_id]["status"]}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # GET stats
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -376,10 +509,12 @@ def _blank():
 
 
 @router.get("/competitions/{competition_id}/annotation/stats")
-def annotation_stats(competition_id: str, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+def annotation_stats(competition_id: str, view: Optional[str] = None, db: Session = Depends(get_db),
+                     current_user=Depends(get_current_user)):
     uid = str(current_user.id)
-    ctx = _Ctx(db, competition_id, uid)
-    base = {"required_annotators": ctx.settings["required_annotators"], "adjudication": ctx.settings["adjudication"]}
+    ctx = _Ctx(db, competition_id, uid, view)
+    base = {"required_annotators": ctx.settings["required_annotators"], "adjudication": ctx.settings["adjudication"],
+            "scope": describe_scope(db, ctx.scope)}
     if not ctx.configured:
         return {**base, "configured": False}
     ctx.load_samples(db, competition_id)

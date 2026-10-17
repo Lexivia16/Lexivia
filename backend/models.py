@@ -177,6 +177,7 @@ class ExperimentWorkspace(Base):
     competition_id = Column(String, ForeignKey("competitions.id"), nullable=False, index=True)
     user_id = Column(String, ForeignKey("user_profiles.user_id"), nullable=False, index=True)
 
+    scope_key = Column(String, nullable=True, index=True)   # team/solo that owns this
     name = Column(String, nullable=False, default="Notebook Workspace")
     status = Column(String, default="stopped")
     container_id = Column(String, nullable=True)
@@ -201,6 +202,7 @@ class ExperimentRun(Base):
     competition_id = Column(String, ForeignKey("competitions.id"), nullable=False, index=True)
     user_id = Column(String, ForeignKey("user_profiles.user_id"), nullable=False, index=True)
 
+    scope_key = Column(String, nullable=True, index=True)   # team/solo that owns this
     name = Column(String, nullable=False)
     notes = Column(Text, default="")
 
@@ -227,6 +229,7 @@ class Submission(Base):
 
     # Team the submitter belongs to (nullable for solo participants)
     team_id = Column(String, nullable=True)
+    scope_key = Column(String, nullable=True, index=True)
 
     # The .pkl (or other) filename evaluated against the hidden test set
     model_filename = Column(String, nullable=True)
@@ -302,6 +305,8 @@ class Sample(Base):
     contributor_id = Column(String, ForeignKey("user_profiles.user_id"), nullable=True, index=True)
     status = Column(String, default="pending")
     version_tag = Column(String, nullable=True, index=True)
+    # Isolation: "team:<id>" | "user:<id>" | "organizer" (see services/participant_scope.py)
+    scope_key = Column(String, nullable=True, index=True)
     meta_data = Column(JSON, default=dict)
     submitted_at = Column(String, default=lambda: datetime.utcnow().isoformat())
 

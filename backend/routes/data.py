@@ -11,6 +11,7 @@ import io
 import json
 import uuid
 from datetime import datetime
+from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from sqlalchemy import func, text
@@ -23,6 +24,7 @@ from models import (
 from schemas import DataSampleIn
 from supabase_client import supabase
 from services.validation_service import validate_sample
+from services.participant_scope import apply_scope, describe_scope, member_names, resolve_scope
 from services.rules_service import license_of
 from services.sample_service import (
     MAX_ASSET_BYTES, MIME_BY_EXT, check_assets, file_ext, wav_duration,
@@ -32,23 +34,7 @@ from .utils import get_db, get_current_user
 router = APIRouter(tags=["data"])
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Prompt rotation
-# ─────────────────────────────────────────────────────────────────────────────
-
-@router.get("/competitions/{competition_id}/prompts/next")
-def get_next_prompt(competition_id: str, db: Session = Depends(get_db)):
-    prompt = (
-        db.query(CompetitionPrompt)
-        .filter(CompetitionPrompt.competition_id == competition_id)
-        .order_by(CompetitionPrompt.used_count.asc())
-        .first()
-    )
-    if not prompt:
-        raise HTTPException(status_code=404, detail="No prompts available")
-    prompt.used_count += 1
-    db.commit()
-    return {"id": prompt.id, "content": prompt.content, "difficulty": prompt.difficulty}
+# (prompt rotation: GET /competitions/{id}/prompts/next lives in routes/datasets.py)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -242,9 +228,12 @@ async def bulk_import(
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/data-samples/count")
-def sample_count(competition_id: str, db: Session = Depends(get_db)):
-    count = db.query(DataSample).filter(DataSample.competition_id == competition_id).count()
-    return {"count": count}
+def sample_count(competition_id: str, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    scope = resolve_scope(db, competition_id, str(current_user.id))
+    q = db.query(DataSample).filter(DataSample.competition_id == competition_id)
+    if scope.key is not None:
+        q = q.filter(DataSample.contributor_id.in_(list(scope.member_ids) or [""]))
+    return {"count": q.count()}
 
 
 @router.get("/competitions/{competition_id}/my-stats")
@@ -265,12 +254,20 @@ def my_stats(
 
 
 @router.get("/competitions/{competition_id}/team-stats")
-def team_stats(competition_id: str, db: Session = Depends(get_db)):
-    total = db.query(DataSample).filter(DataSample.competition_id == competition_id).count()
+def team_stats(competition_id: str, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    # Legacy endpoint: now restricted to the caller's team (legacy DataSample rows carry no scope,
+    # so use contributor ids of the caller's own team members).
+    scope = resolve_scope(db, competition_id, str(current_user.id))
+    allowed = list(scope.member_ids)
+    total_q = db.query(DataSample).filter(DataSample.competition_id == competition_id)
+    if scope.key is not None:
+        total_q = total_q.filter(DataSample.contributor_id.in_(allowed or [""]))
+    total = total_q.count()
 
     rows = (
         db.query(DataSample.contributor_id, func.count(DataSample.id).label("cnt"))
-        .filter(DataSample.competition_id == competition_id)
+        .filter(DataSample.competition_id == competition_id,
+                *( [DataSample.contributor_id.in_(allowed or [""])] if scope.key is not None else [] ))
         .group_by(DataSample.contributor_id)
         .order_by(func.count(DataSample.id).desc())
         .limit(5)
@@ -366,6 +363,7 @@ async def create_sample(
     ).first() is not None
     if not joined and not is_organizer:
         raise HTTPException(status_code=403, detail="Join this competition to contribute samples")
+    scope = resolve_scope(db, competition_id, uid)   # the team / solo scope this sample belongs to
 
     components = (
         db.query(DataComponent)
@@ -449,6 +447,7 @@ async def create_sample(
             meta["license_accepted_at"] = joined["rules_accepted_at"]
         db.add(Sample(
             id=sample_id, competition_id=competition_id, contributor_id=str(current_user.id),
+            scope_key=scope.write_key,
             status="pending", meta_data=meta, submitted_at=datetime.utcnow().isoformat(),
         ))
         db.flush()
@@ -469,36 +468,42 @@ async def create_sample(
 @router.get("/competitions/{competition_id}/samples/stats")
 def sample_stats(
     competition_id: str,
+    view: Optional[str] = None,          # organizers only: a scope key such as "team:12"
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    base = db.query(Sample).filter(Sample.competition_id == competition_id)
-    total = base.count()
-    mine = base.filter(Sample.contributor_id == str(current_user.id)).count()
-    today = datetime.utcnow().date().isoformat()
+    """Statistics of the caller's own team / solo scope. Other teams' numbers are never returned."""
+    uid = str(current_user.id)
+    scope = resolve_scope(db, competition_id, uid, requested=view)
+    base = apply_scope(db.query(Sample).filter(Sample.competition_id == competition_id), Sample, scope)
 
-    rows = (
-        db.query(Sample.contributor_id, func.count(Sample.id).label("cnt"))
-        .filter(Sample.competition_id == competition_id)
-        .group_by(Sample.contributor_id)
-        .order_by(func.count(Sample.id).desc())
-        .limit(5)
-        .all()
-    )
+    total = base.count()
+    mine = base.filter(Sample.contributor_id == uid).count()
+    today = datetime.utcnow().date().isoformat()
+    by_status = {s or "pending": n for s, n in
+                 base.with_entities(Sample.status, func.count(Sample.id)).group_by(Sample.status).all()}
+
+    counts = dict(base.with_entities(Sample.contributor_id, func.count(Sample.id))
+                  .group_by(Sample.contributor_id).all())
+    today_counts = dict(base.filter(Sample.submitted_at.like(f"{today}%"))
+                        .with_entities(Sample.contributor_id, func.count(Sample.id))
+                        .group_by(Sample.contributor_id).all())
+
+    # a team lists every member (even with 0 samples); an unrestricted organizer view lists top contributors
+    ids = list(scope.member_ids) or sorted(counts, key=lambda k: -counts[k])[:5]
+    names = member_names(db, ids)
     members = []
-    for contributor_id, cnt in rows:
-        profile = db.query(UserProfile).filter(UserProfile.user_id == contributor_id).first()
-        name = (profile.full_name if profile else None) or "Unknown"
+    for mid in ids:
+        name = names.get(mid) or "Unknown"
         members.append({
-            "id": contributor_id,
-            "name": name,
+            "id": mid, "name": name,
             "initials": "".join(w[0].upper() for w in name.split()[:2]) or "?",
-            "count": cnt,
-            "today": base.filter(
-                Sample.contributor_id == contributor_id, Sample.submitted_at.like(f"{today}%")
-            ).count(),
+            "count": counts.get(mid, 0), "today": today_counts.get(mid, 0),
         })
-    return {"total": total, "mine": mine, "members": members}
+    members.sort(key=lambda m: -m["count"])
+
+    return {"total": total, "mine": mine, "by_status": by_status, "members": members,
+            "scope": describe_scope(db, scope)}
 
 
 # ─────────────────────────────────────────────────────────────────────────────

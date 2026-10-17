@@ -33,6 +33,7 @@ from models import (
 )
 from supabase_client import supabase
 from .utils import get_db, get_current_user
+from services.participant_scope import resolve_scope, workspace_owner, workspace_scope_key
 
 router = APIRouter(tags=["submissions"])
 
@@ -123,7 +124,7 @@ def _get_user_team_id(user_id: str, competition_id: str, db: Session) -> str | N
     return str(participant.team_id) if participant.team_id else None
 
 
-def _check_daily_limit(competition: Competition, user_id: str, db: Session):
+def _check_daily_limit(competition: Competition, user_id: str, db: Session, ws_key: str | None = None):
     """Raises 429 if user hit max_submissions_per_day today."""
     limit = competition.max_submissions_per_day
     if not limit:
@@ -133,7 +134,8 @@ def _check_daily_limit(competition: Competition, user_id: str, db: Session):
         db.query(func.count(Submission.id))
         .filter(
             Submission.competition_id == competition.id,
-            Submission.user_id == user_id,
+            # the limit belongs to the team (or solo participant), not to each member
+            (Submission.scope_key == ws_key) if ws_key else (Submission.user_id == user_id),
             Submission.submitted_at.like(f"{today_str}%"),
         )
         .scalar()
@@ -175,10 +177,13 @@ def submit_model(
         raise HTTPException(status_code=403, detail="You must join the competition first")
 
     # FIX: Check daily limit BEFORE creating any DB record
-    _check_daily_limit(competition, str(current_user.id), db)
+    scope  = resolve_scope(db, competition_id, str(current_user.id))
+    ws_key = workspace_scope_key(scope, str(current_user.id))
+    owner  = workspace_owner(scope, str(current_user.id))
+    _check_daily_limit(competition, str(current_user.id), db, ws_key)
 
     model_filename = body.get("model_filename", "model.pkl")
-    workspace_path = WORKSPACES_DIR / f"{safe_name(competition_id)}_{safe_name(str(current_user.id))}"
+    workspace_path = WORKSPACES_DIR / f"{safe_name(competition_id)}_{safe_name(owner)}"
     model_path     = workspace_path / model_filename
 
     if not model_path.exists():
@@ -204,6 +209,7 @@ def submit_model(
         competition_id=competition_id,
         user_id=current_user.id,
         team_id=team_id,
+        scope_key=ws_key,
         model_filename=model_filename,
         status="running",
         submitted_at=datetime.utcnow().isoformat(),
@@ -350,9 +356,12 @@ def list_my_submissions(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    scope  = resolve_scope(db, competition_id, str(current_user.id))
+    ws_key = workspace_scope_key(scope, str(current_user.id))
+    # a team sees all of its own submissions, never another team's
     submissions = db.query(Submission).filter(
         Submission.competition_id == competition_id,
-        Submission.user_id == current_user.id,
+        Submission.scope_key == ws_key,
     ).order_by(Submission.submitted_at.desc()).all()
 
     return [

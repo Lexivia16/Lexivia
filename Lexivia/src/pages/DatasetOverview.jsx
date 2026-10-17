@@ -407,11 +407,18 @@ export default function DatasetOverview() {
         <div className="dc-body">
           <div className="dc-header">
             <div>
-              <h1 className="dc-title">Team Dataset</h1>
+              <h1 className="dc-title">{overview?.scope?.kind === "solo" ? "My Dataset" : "Team Dataset"}</h1>
               <p className="dc-subtitle">
                 The current state of your dataset: what was collected, how far annotation has come, and who contributed what.
                 Several people can annotate the same sample and the same task — every answer is listed with its author.
               </p>
+              {overview?.scope && overview.scope.kind !== "organizer" && (
+                <p className="dc-subtitle" style={{ marginTop: 4 }}>
+                  {overview.scope.kind === "team"
+                    ? `${overview.scope.team_name || "Your team"} · ${overview.scope.size} member${overview.scope.size === 1 ? "" : "s"} — only your team can see this data.`
+                    : "Only you can see this data."}
+                </p>
+              )}
             </div>
             <div className="dc-header-right">
               <div className="dc-total-badge">

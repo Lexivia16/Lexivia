@@ -401,6 +401,16 @@ function AnswerView({ task, value, targetText }) {
   );
 }
 
+function entryLabel(e) {
+  if (e.basis === "majority_vote")
+    return e.votes != null && e.of > 1
+      ? `Final decision · ${e.votes} of ${e.of} annotators agree`
+      : e.of > 1 ? `Final decision · majority of ${e.of} annotators` : "Final decision";
+  if (e.basis === "first_submitted")
+    return e.of > 1 ? `Final answer · first submitted (of ${e.of})` : "Final answer";
+  return e.annotator;
+}
+
 function AnnotationBlock({ task, entries, sample, assetsByKey, tasksByKey }) {
   const targetAsset = task.target?.type === "ASSET" ? sample.assets.find((a) => a.key === task.target.ref) : null;
   const targetText = targetAsset?.kind === "text" ? targetAsset.text : null;
@@ -415,7 +425,13 @@ function AnnotationBlock({ task, entries, sample, assetsByKey, tasksByKey }) {
 
       {entries.map((e, i) => (
         <div className="dsd-entry" key={i}>
-          {entries.length > 1 && <div className="dsd-entry-who">{e.annotator}</div>}
+          {(entries.length > 1 || e.basis || "agrees_with_final" in e) && (
+            <div className="dsd-entry-who">
+              {entryLabel(e)}
+              {e.agrees_with_final === true && " · matches the final decision"}
+              {e.agrees_with_final === false && " · differs from the final decision"}
+            </div>
+          )}
           <AnswerView task={task} value={e.value} targetText={targetText} />
         </div>
       ))}
@@ -425,7 +441,28 @@ function AnnotationBlock({ task, entries, sample, assetsByKey, tasksByKey }) {
 
 // ── One sample ───────────────────────────────────────────────────────────────
 
-function SampleCard({ sample, tasks, assetsByKey, tasksByKey }) {
+function SampleCard({ sample, tasks, assetsByKey, tasksByKey, competitionId }) {
+  // Each annotator's own answers are only fetched when "Details" is pressed.
+  const [showDetails, setShowDetails] = useState(false);
+  const [details, setDetails] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState(null);
+
+  async function toggleDetails() {
+    if (showDetails) return setShowDetails(false);
+    setShowDetails(true);
+    if (details) return;
+    setDetailsLoading(true);
+    setDetailsError(null);
+    try {
+      setDetails(await apiGet(`/datasets/hub/${competitionId}/samples/${sample.id}/annotations`));
+    } catch (e) {
+      setDetailsError(e.message);
+    } finally {
+      setDetailsLoading(false);
+    }
+  }
+
   // audio-span annotations are drawn on the matching player
   const lanes = {};
   tasks.forEach((t) => {
@@ -448,8 +485,8 @@ function SampleCard({ sample, tasks, assetsByKey, tasksByKey }) {
         <span className="dsd-mono">{sample.id.slice(0, 8)}</span>
         <span style={{ marginLeft: "auto", fontSize: 12, color: "#94a3b8", fontWeight: 600 }}>
           {annotatedTasks.length > 0
-            ? `${annotatedTasks.length}/${tasks.length} tasks annotated`
-            : "Not annotated"}
+            ? `Final decision · ${annotatedTasks.length}/${tasks.length} tasks`
+            : "No final decision"}
         </span>
       </div>
 
@@ -479,10 +516,10 @@ function SampleCard({ sample, tasks, assetsByKey, tasksByKey }) {
         </div>
 
         <div className="dsd-col">
-          <div className="dsd-col-title">Annotations</div>
+          <div className="dsd-col-title">Final annotation</div>
           {tasks.length === 0 && <div className="dsd-muted">This dataset has no annotation tasks.</div>}
           {tasks.length > 0 && annotatedTasks.length === 0 && (
-            <div className="dsd-empty-ann">No annotations were submitted for this sample.</div>
+            <div className="dsd-empty-ann">This sample has no final decision (annotation unfinished, or an unresolved tie).</div>
           )}
           {annotatedTasks.map((t) => (
             <AnnotationBlock
@@ -494,8 +531,30 @@ function SampleCard({ sample, tasks, assetsByKey, tasksByKey }) {
               tasksByKey={tasksByKey}
             />
           ))}
+          {annotatedTasks.length > 0 && (
+            <button type="button" className="dsd-btn" style={{ marginTop: 10 }} onClick={toggleDetails}>
+              {showDetails ? "Hide details" : "Details"}
+            </button>
+          )}
         </div>
       </div>
+
+      {showDetails && (
+        <div className="dsd-sample-body" style={{ borderTop: "1px solid #e2e8f0" }}>
+          <div className="dsd-col" style={{ gridColumn: "1 / -1" }}>
+            <div className="dsd-col-title">What each annotator wrote</div>
+            {detailsLoading && <div className="dsd-muted">Loading…</div>}
+            {detailsError && <div className="dsd-error">Failed to load details: {detailsError}</div>}
+            {details && details.tasks.filter((d) => d.entries.length > 0).map((d) => {
+              const task = tasksByKey[d.task_key];
+              return task ? (
+                <AnnotationBlock key={d.task_key} task={task} entries={d.entries}
+                  sample={sample} assetsByKey={assetsByKey} tasksByKey={tasksByKey} />
+              ) : null;
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -506,7 +565,8 @@ function Statistics({ detail }) {
   const { stats } = detail;
   const days = stats.samples_per_day.slice(-60);
   const maxDay = Math.max(1, ...days.map((d) => d.count));
-  const coverage = stats.total_samples ? Math.round((stats.annotated_samples / stats.total_samples) * 100) : 0;
+  const finalCount = stats.final_samples ?? stats.annotated_samples;
+  const coverage = stats.total_samples ? Math.round((finalCount / stats.total_samples) * 100) : 0;
   const hasAudio = stats.assets.some((a) => a.kind === "audio");
 
   return (
@@ -514,7 +574,7 @@ function Statistics({ detail }) {
       <div className="dsd-stats">
         <StatCard Icon={Database} value={formatNumber(stats.total_samples)} label="Samples" />
         <StatCard Icon={UsersRound} value={formatNumber(stats.contributors)} label="Contributors" />
-        <StatCard Icon={CheckCircle2} value={`${coverage}%`} label={`Annotated (${formatNumber(stats.annotated_samples)})`} />
+        <StatCard Icon={CheckCircle2} value={`${coverage}%`} label={`Final decision (${formatNumber(finalCount)})`} />
         <StatCard Icon={Tags} value={formatNumber(stats.annotations)} label={`Annotations · ${stats.annotators} annotators`} />
         {hasAudio && <StatCard Icon={Clock} value={formatDuration(stats.audio_seconds)} label="Total audio" />}
       </div>
@@ -653,7 +713,7 @@ function Statistics({ detail }) {
 
 function SampleBrowser({ detail }) {
   const [page, setPage] = useState(1);
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState("yes");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -699,9 +759,9 @@ function SampleBrowser({ detail }) {
             setPage(1);
           }}
         >
+          <option value="yes">With a final decision (the dataset)</option>
+          <option value="no">No final decision</option>
           <option value="all">All samples</option>
-          <option value="yes">Annotated only</option>
-          <option value="no">Not annotated</option>
         </select>
       </div>
 
@@ -718,7 +778,7 @@ function SampleBrowser({ detail }) {
       {data && (
         <div style={{ display: "flex", flexDirection: "column", gap: 16, opacity: loading ? 0.55 : 1, transition: "opacity .15s" }}>
           {data.items.map((s) => (
-            <SampleCard key={s.id} sample={s} tasks={detail.tasks} assetsByKey={assetsByKey} tasksByKey={tasksByKey} />
+            <SampleCard key={s.id} sample={s} tasks={detail.tasks} assetsByKey={assetsByKey} tasksByKey={tasksByKey} competitionId={detail.id} />
           ))}
         </div>
       )}

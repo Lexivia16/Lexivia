@@ -37,7 +37,10 @@ class DatasetVersion(Base):
     created_by     = Column(String, ForeignKey("user_profiles.user_id"),
                             nullable=False)
 
-    # Unique human-readable tag per competition, e.g. "v1.2"
+    # Which team / solo participant this snapshot belongs to (see services/participant_scope.py)
+    scope_key      = Column(String, nullable=True, index=True)
+
+    # Unique human-readable tag per scope, e.g. "v1.2"
     tag            = Column(String, nullable=False)
 
     # Editable metadata
@@ -69,5 +72,5 @@ class DatasetVersion(Base):
     creator     = relationship("UserProfile", foreign_keys=[created_by])
 
     __table_args__ = (
-        UniqueConstraint("competition_id", "tag", name="uq_dataset_version_tag"),
+        UniqueConstraint("competition_id", "scope_key", "tag", name="uq_dataset_version_tag"),
     )

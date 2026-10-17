@@ -13,6 +13,7 @@ from .notifications import router as notifications_router
 from .submissions import router as submissions_router
 from .scraping import router as scraping_router
 from .experiment_registry import router as registry_router
+from .dataset_overview import router as dataset_overview_router
 
 router = APIRouter()
 
@@ -29,3 +30,4 @@ router.include_router(notifications_router)
 router.include_router(submissions_router)
 router.include_router(scraping_router)
 router.include_router(registry_router)
+router.include_router(dataset_overview_router)

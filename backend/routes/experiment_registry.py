@@ -45,6 +45,7 @@ from models import (
 )
 
 from models_teams import Team, TeamMember
+from services.participant_scope import resolve_scope, workspace_owner, workspace_scope_key
 
 from supabase_client import supabase
 from .utils import get_db, get_current_user
@@ -320,7 +321,7 @@ def safe_name(value: str) -> str:
 # Daily submission limit check
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _check_daily_limit(competition: Competition, user_id: str, db: Session):
+def _check_daily_limit(competition: Competition, user_id: str, db: Session, ws_key: str | None = None):
     """
     Raises HTTP 429 if the user (or their team) has hit max_submissions_per_day.
     If the competition has no limit set, this is a no-op.
@@ -335,7 +336,8 @@ def _check_daily_limit(competition: Competition, user_id: str, db: Session):
         db.query(func.count(Submission.id))
         .filter(
             Submission.competition_id == competition.id,
-            Submission.user_id == user_id,
+            # the limit belongs to the team (or solo participant), not to each member
+            (Submission.scope_key == ws_key) if ws_key else (Submission.user_id == user_id),
             # submitted_at is stored as ISO string: "2025-05-14T..."
             Submission.submitted_at.like(f"{today_str}%"),
         )
@@ -403,12 +405,14 @@ def list_team_experiments(
         team_id          = _get_user_team_id(current_user.id, competition_id, db)
         visible_user_ids = _get_team_user_ids(team_id, current_user.id, competition_id, db)
         team_name        = _get_team_name(team_id, db)
+        # runs are matched on the team/solo scope, not on a list of user ids
+        ws_key = workspace_scope_key(resolve_scope(db, competition_id, str(current_user.id)), str(current_user.id))
 
         runs = (
             db.query(ExperimentRun)
             .filter(
                 ExperimentRun.competition_id == competition_id,
-                ExperimentRun.user_id.in_(visible_user_ids),
+                ExperimentRun.scope_key == ws_key,
             )
             .order_by(ExperimentRun.created_at.desc())
             .all()
@@ -493,11 +497,12 @@ def submit_from_experiment(
     if not run:
         raise HTTPException(status_code=404, detail="Experiment run not found")
 
-    if str(run.user_id) != str(current_user.id):
-        raise HTTPException(
-            status_code=403,
-            detail="You can only submit your own experiment runs",
-        )
+    # Any member of the run's team may submit it; nobody outside that team can see it exists.
+    scope  = resolve_scope(db, competition_id, str(current_user.id))
+    ws_key = workspace_scope_key(scope, str(current_user.id))
+    owner  = workspace_owner(scope, str(current_user.id))
+    if run.scope_key != ws_key:
+        raise HTTPException(status_code=404, detail="Experiment run not found")
 
     # ── 2. Competition & access check ─────────────────────────────────────────
     competition = db.query(Competition).filter(Competition.id == competition_id).first()
@@ -518,7 +523,7 @@ def submit_from_experiment(
         raise HTTPException(status_code=403, detail="You must join the competition first")
 
     # ── 3. Daily submission limit ─────────────────────────────────────────────
-    _check_daily_limit(competition, str(current_user.id), db)
+    _check_daily_limit(competition, str(current_user.id), db, ws_key)
 
     # ── 4. Resolve model filename ─────────────────────────────────────────────
     params = {}
@@ -529,7 +534,7 @@ def submit_from_experiment(
             pass
 
     model_filename = params.get("model_filename") or run.artifact_path or "model.pkl"
-    workspace_path = WORKSPACES_DIR / f"{safe_name(competition_id)}_{safe_name(str(current_user.id))}"
+    workspace_path = WORKSPACES_DIR / f"{safe_name(competition_id)}_{safe_name(owner)}"
     model_path     = workspace_path / model_filename
 
     if not model_path.exists():
@@ -579,6 +584,7 @@ def submit_from_experiment(
         competition_id=competition_id,
         user_id=current_user.id,
         team_id=team_id,
+        scope_key=ws_key,
         model_filename=model_filename,
         status="running",
         submitted_at=datetime.utcnow().isoformat(),
@@ -744,7 +750,8 @@ def get_rich_leaderboard(
                 "score":          float(s.score) if s.score is not None else None,
                 "metric_name":    s.metric_name or primary_metric,
                 "submission_id":  s.id,
-                "model_filename": s.model_filename,
+                # another team's model file name is modeling info: shown to its own team only
+                "model_filename": s.model_filename if (str(s.team_id) if s.team_id else str(s.user_id)) == current_user_key else None,
                 "submitted_at":   s.submitted_at,
                 "evaluated_at":   s.evaluated_at,
             }
