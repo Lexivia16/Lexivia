@@ -20,7 +20,7 @@ never drift out of sync with the data.
 """
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -42,12 +42,28 @@ from services.annotation_service import (
 from services.participant_scope import apply_scope, describe_scope, resolve_scope
 from services.structure_service import load_structure
 from services.task_registry import ASSET_TYPES, TASK_TYPES
-from .dashboard import compute_status
 from .utils import get_current_user, get_db
 
 router = APIRouter(tags=["annotation"])
 
 _BLOCKED_PARTICIPANT = {"pending", "rejected", "removed", "left", "banned"}
+
+
+def _is_closed(comp) -> bool:
+    """CLOSED = not a draft and the end date has passed (same rule as the dashboard and the dataset hub)."""
+    if comp.is_draft or not comp.end_date:
+        return False
+    v = comp.end_date
+    try:
+        if isinstance(v, datetime):
+            end = v.date()
+        elif isinstance(v, date):
+            end = v
+        else:
+            end = datetime.fromisoformat(str(v).strip().replace("Z", "+00:00")).date()
+    except ValueError:
+        return False
+    return date.today() > end
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -434,7 +450,7 @@ def my_annotations(competition_id: str, page: int = 1, page_size: int = 5,
 
     page, page_size = max(1, page), max(1, min(page_size, 20))
     chunk = mine[(page - 1) * page_size: page * page_size]
-    editable = compute_status(ctx.comp) != "CLOSED"
+    editable = not _is_closed(ctx.comp)
 
     items = []
     for _, s, rows in chunk:
@@ -460,7 +476,7 @@ def revise(competition_id: str, sample_id: str, body: ReviseIn,
     blocked = _not_ready(ctx)
     if blocked:
         raise HTTPException(status_code=400, detail=blocked["message"])
-    if compute_status(ctx.comp) == "CLOSED":
+    if _is_closed(ctx.comp):
         raise HTTPException(status_code=409, detail="This competition is closed; annotations can no longer be changed.")
 
     in_scope = apply_scope(db.query(Sample.id).filter(
