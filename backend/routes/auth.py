@@ -1,5 +1,6 @@
 from supabase_auth.errors import AuthApiError
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from schemas import UserCreate, UserLogin
@@ -8,6 +9,40 @@ from .utils import get_db
 from supabase_client import supabase
 
 router = APIRouter(tags=["auth"])
+
+
+def _save_profile(db: Session, user_id: str, full_name: str = "", email: str = "", update: bool = True) -> str:
+    """
+    Create the user's profile row, or update it. Safe when two requests do this at the same time
+    (signup + sync-user, or a double sync-user): the loser of the race hits the primary key,
+    rolls back and updates the row the winner created instead of failing with a 500.
+    update=False leaves an existing profile untouched (signup / login only need it to exist).
+    """
+    def _fetch():
+        return db.query(UserProfile).filter(UserProfile.user_id == user_id).first()
+
+    def _apply(row):
+        if update:
+            row.full_name = full_name or row.full_name
+            row.email = email or row.email
+
+    existing = _fetch()
+    if existing:
+        _apply(existing)
+        db.commit()
+        return "updated"
+
+    db.add(UserProfile(user_id=user_id, full_name=full_name, email=email))
+    try:
+        db.commit()
+        return "created"
+    except IntegrityError:
+        db.rollback()                      # a concurrent request created it first
+        existing = _fetch()
+        if existing:
+            _apply(existing)
+            db.commit()
+        return "updated"
 
 
 @router.post("/sync-user")
@@ -19,26 +54,10 @@ def sync_user(data: dict, db: Session = Depends(get_db)):
     if not user_id:
         raise HTTPException(status_code=400, detail="Missing user_id")
 
-    existing = db.query(UserProfile).filter(UserProfile.user_id == user_id).first()
+    status = _save_profile(db, user_id, full_name, email)
+    return {"message": "User profile created" if status == "created" else "User profile updated"}
 
-    if existing:
-        existing.full_name = full_name or existing.full_name
-        existing.email = email or existing.email
-        db.commit()
-        db.refresh(existing)
-        return {"message": "User profile updated"}
 
-    db_user = UserProfile(
-        user_id=user_id,
-        full_name=full_name,
-        email=email,
-    )
-
-    db.add(db_user)
-    db.commit()
-    db.refresh(db_user)
-
-    return {"message": "User profile created"}
 @router.post("/signup")
 def signup(user: UserCreate, db: Session = Depends(get_db)):
     # 1. Create the user in Supabase auth
@@ -61,14 +80,7 @@ def signup(user: UserCreate, db: Session = Depends(get_db)):
     user_id = response.user.id
 
     # 2. Save to user_profiles table in your local DB
-    existing = db.query(UserProfile).filter(UserProfile.user_id == user_id).first()
-    if not existing:
-        db_user = UserProfile(
-            user_id=user_id,
-            full_name=user.full_name,
-        )
-        db.add(db_user)
-        db.commit()
+    _save_profile(db, user_id, user.full_name, user.email, update=False)
 
     # 3. Upsert into Supabase user_profiles table (correct column names)
     supabase.table("user_profiles").upsert({
@@ -110,14 +122,8 @@ def login(user: UserLogin, db: Session = Depends(get_db)):
     user_id = response.user.id
 
     # Ensure user_profiles row exists in local DB
-    existing = db.query(UserProfile).filter(UserProfile.user_id == user_id).first()
-    if not existing:
-        db_user = UserProfile(
-            user_id=user_id,
-            full_name=response.user.user_metadata.get("full_name", ""),
-        )
-        db.add(db_user)
-        db.commit()
+    _save_profile(db, user_id, response.user.user_metadata.get("full_name", ""),
+                  response.user.email or "", update=False)
 
     # Upsert into Supabase user_profiles table (correct column names)
     supabase.table("user_profiles").upsert({

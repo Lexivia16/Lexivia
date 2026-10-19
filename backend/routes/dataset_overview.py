@@ -19,12 +19,14 @@ from collections import Counter, defaultdict
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
+from typing import Optional
 
 from models import Annotation, Sample, SampleAsset, UserProfile
 from services.annotation_service import (
     COMPLETE_ROW, CONFLICT, CONFLICT_RESOLUTION, NOT_STARTED, RESOLUTION,
     S_COMPLETED, S_PARTIAL, SUBMITTED,
 )
+from services.participant_scope import apply_scope, describe_scope
 from services.sample_service import count_words
 from services.task_registry import ASSET_TYPES, TASK_TYPES
 from .annotation import _Ctx, _audio_url, _summary
@@ -61,8 +63,10 @@ def _kind(asset_type: str) -> str:
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/competitions/{competition_id}/dataset/overview")
-def dataset_overview(competition_id: str, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
-    ctx = _Ctx(db, competition_id, str(current_user.id))
+def dataset_overview(competition_id: str, view: Optional[str] = None, db: Session = Depends(get_db),
+                     current_user=Depends(get_current_user)):
+    # ctx is scoped to the caller's team / solo scope (organizers: all, or ?view=team:12)
+    ctx = _Ctx(db, competition_id, str(current_user.id), view)
     ctx.load_samples(db, competition_id)
     structure = ctx.structure
     sample_ids = [s.id for s in ctx.samples]
@@ -74,6 +78,7 @@ def dataset_overview(competition_id: str, db: Session = Depends(get_db), current
         q = (db.query(SampleAsset.component_id, SampleAsset.text_content, SampleAsset.duration_seconds)
              .join(Sample, Sample.id == SampleAsset.sample_id)
              .filter(Sample.competition_id == competition_id))
+        q = apply_scope(q, Sample, ctx.scope)
         for component_id, text, duration in q.yield_per(1000):
             comp = asset_by_id.get(component_id)
             if not comp:
@@ -124,6 +129,7 @@ def dataset_overview(competition_id: str, db: Session = Depends(get_db), current
         q = (db.query(Annotation.task_id, Annotation.sample_id, Annotation.annotator_id, Annotation.value)
              .join(Sample, Sample.id == Annotation.sample_id)
              .filter(Sample.competition_id == competition_id, Annotation.status == COMPLETE_ROW))
+        q = apply_scope(q, Sample, ctx.scope)
         for task_id, sample_id, annotator_id, value in q.yield_per(1000):
             task = task_by_id.get(task_id)
             if not task:
@@ -201,6 +207,7 @@ def dataset_overview(competition_id: str, db: Session = Depends(get_db), current
         "contributors": contributors, "annotators": annotators,
         "samples_per_day": [{"date": d, "count": n} for d, n in sorted(per_day.items())],
         "me": str(current_user.id),
+        "scope": describe_scope(db, ctx.scope),
     }
 
 
@@ -214,10 +221,11 @@ def dataset_samples(
     page: int = Query(1, ge=1),
     page_size: int = Query(10, ge=1, le=50),
     status: str = Query("all", pattern="^(all|completed|partial|not_started|conflict)$"),
+    view: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    ctx = _Ctx(db, competition_id, str(current_user.id))
+    ctx = _Ctx(db, competition_id, str(current_user.id), view)
     ctx.load_samples(db, competition_id)
 
     wanted = STATUS_FILTERS[status]

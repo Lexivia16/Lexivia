@@ -77,6 +77,18 @@ function ordinal(n) {
     return `${n}${({ 1: "st", 2: "nd", 3: "rd" })[n % 10] || "th"}`;
 }
 
+// Each team's data is annotated only by its own members, so "annotators per instance" can't
+// exceed the smallest team accepted. An empty "Min Team Members" means teams of 1 are allowed.
+function smallestTeam(minMembers) {
+    const n = Number(minMembers);
+    return Number.isInteger(n) && n >= 1 ? n : 1;
+}
+
+function annotatorLimitMessage(annotators, minMembers) {
+    const min = smallestTeam(minMembers);
+    return `Annotators per instance is limited by team size: each team's data is annotated only by its own members, and the smallest team allowed has ${min} member${min === 1 ? "" : "s"}. Choose ${min} or fewer annotators, or raise Min Team Members to at least ${annotators}.`;
+}
+
 const primaryMetrics = [
     "Accuracy",
     "F1 Score",
@@ -1000,6 +1012,8 @@ function CreateCompetition({ editMode = false }) {
                 nextErrors.annotatorsPerInstance = "Enter a whole number, at least 1.";
             else if (annotators > MAX_ANNOTATORS)
                 nextErrors.annotatorsPerInstance = `At most ${MAX_ANNOTATORS} annotators per instance.`;
+            else if (annotators > smallestTeam(form.minMembers))
+                nextErrors.annotatorsPerInstance = annotatorLimitMessage(annotators, form.minMembers);
         }
 
         if (key === "tracks") {
@@ -1084,6 +1098,12 @@ function CreateCompetition({ editMode = false }) {
             }
             if (form.minMembers !== "" && form.maxMembers !== "" && Number(form.minMembers) > Number(form.maxMembers))
                 nextErrors.maxMembers = "Max members cannot be less than min members.";
+            // the Data Collection step caps annotators by the smallest team, so a later change here must respect it
+            if (form.participantSourcedData) {
+                const annotators = Number(form.dataCollection?.annotatorsPerInstance);
+                if (Number.isInteger(annotators) && annotators > smallestTeam(form.minMembers))
+                    nextErrors.minMembers = annotatorLimitMessage(annotators, form.minMembers);
+            }
             if (form.maxSubmissionsPerDay !== "" && Number(form.maxSubmissionsPerDay) <= 0)
                 nextErrors.maxSubmissionsPerDay = "Max submissions per day must be greater than 0.";
             if (form.mergeDeadline && form.startDate && new Date(form.mergeDeadline) < new Date(form.startDate))
@@ -1788,6 +1808,8 @@ function CreateCompetition({ editMode = false }) {
         const R = Number(dc.annotatorsPerInstance);
         const validR = Number.isInteger(R) && R >= 1;
         const canTie = validR && R >= 2;
+        const smallestTeamSize = smallestTeam(form.minMembers);
+        const overTeamLimit = validR && R > smallestTeamSize;
         const hasExternalSource = (dc.allowedSourceTypes || []).some((s) => s !== "self_recorded");
         const hasAgreementTasks = form.tasks.some((t) => ["labels", "spans"].includes(taskSpec(t.type)?.answer));
 
@@ -1853,14 +1875,22 @@ function CreateCompetition({ editMode = false }) {
                             <label>Annotators per Instance <span className="required-star">*</span></label>
                             <input
                                 className={errors.annotatorsPerInstance ? "input-error" : ""}
-                                type="number" min="1" max={MAX_ANNOTATORS} step="1"
+                                type="number" min="1" max={Math.min(MAX_ANNOTATORS, smallestTeamSize)} step="1"
                                 value={dc.annotatorsPerInstance ?? ""}
                                 onChange={(e) => {
                                     updateDataCollection("annotatorsPerInstance", e.target.value);
                                     clearFieldError("annotatorsPerInstance");
                                 }}
                             />
-                            <small>Different annotators who must independently label each instance (1–{MAX_ANNOTATORS}).</small>
+                            <small>
+                                Different annotators who must independently label each instance. Each team is
+                                annotated only by its own members, so this can be at most the smallest team
+                                allowed ({smallestTeamSize} member{smallestTeamSize === 1 ? "" : "s"}
+                                {String(form.minMembers) === "" ? " — Min Team Members is empty, so solo participants are accepted" : ""}).
+                            </small>
+                            {overTeamLimit && !errors.annotatorsPerInstance && (
+                                <span className="field-warning">{annotatorLimitMessage(R, form.minMembers)}</span>
+                            )}
                             <ErrorMessage name="annotatorsPerInstance" />
                         </div>
                         <div className="create-section" style={{ justifyContent: "center", opacity: canTie ? 1 : 0.6 }}>
@@ -1877,6 +1907,14 @@ function CreateCompetition({ editMode = false }) {
                                 <div>
                                     <strong>Adjudication on Disagreement</strong>
                                     <p style={{ margin: 0, fontSize: 12, color: "#6b7280" }}>{adjudicationText}</p>
+                                    {dc.adjudicationEnabled && canTie && R >= smallestTeamSize && (
+                                        <p style={{ margin: "6px 0 0", fontSize: 12, color: "#92400e" }}>
+                                            Note: a team with only {smallestTeamSize} member{smallestTeamSize === 1 ? "" : "s"} (the smallest
+                                            allowed) has no extra annotator to break a tie. If its {R} annotators end in an exact tie, that
+                                            sample stays uncompleted, and out of the final dataset, unless one of them changes their
+                                            annotation. To always have a tie-breaker, set Min Team Members to at least {R + 1}.
+                                        </p>
+                                    )}
                                 </div>
                             </label>
                             {canTie && !hasAgreementTasks && (

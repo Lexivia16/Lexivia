@@ -19,7 +19,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 
-from models import UserProfile
+from models import CompetitionParticipant, UserProfile
 from models_teams import Team, TeamMember, TeamInvitation, TeamJoinRequest
 from .utils import get_db, get_current_user
 
@@ -38,6 +38,19 @@ MAX_LOGO_BYTES = 2 * 1024 * 1024
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
+
+def _revoke_competition_access(db: Session, team_id: int, user_id: str | None = None):
+    """
+    A competition's data belongs to the team that joined it. Someone removed from a team (or
+    every member of a deleted team) must lose access to that team's competition data, so their
+    participation through this team is marked "removed" (resolve_scope blocks that status).
+    The samples they contributed stay with the team.
+    """
+    q = db.query(CompetitionParticipant).filter(CompetitionParticipant.team_id == str(team_id))
+    if user_id is not None:
+        q = q.filter(CompetitionParticipant.user_id == user_id)
+    q.update({"status": "removed"}, synchronize_session=False)
+
 
 def _now() -> str:
     return datetime.utcnow().isoformat()
@@ -347,6 +360,7 @@ def delete_team(
 
     _delete_logo_file(getattr(team, "logo_url", None))
 
+    _revoke_competition_access(db, team_id)
     db.query(TeamMember).filter(TeamMember.team_id == team_id).delete(synchronize_session=False)
     db.query(TeamInvitation).filter(TeamInvitation.team_id == team_id).delete(synchronize_session=False)
     db.query(TeamJoinRequest).filter(TeamJoinRequest.team_id == team_id).delete(synchronize_session=False)
@@ -658,6 +672,7 @@ def remove_member(
     team_name = team.name if team else "the team"
 
     db.delete(membership)
+    _revoke_competition_access(db, team_id, user_id)
 
     create_notification(
         db,

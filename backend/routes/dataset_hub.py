@@ -14,6 +14,12 @@ Open / upcoming / draft competitions never appear, and asking for one directly i
   GET /datasets/hub/{id}/export?format=jsonl|csv full export in the sample structure
 
 Only COMPLETE annotation rows are shown/counted. Annotators are anonymous ("Annotator A…").
+
+Each sample shows its FINAL decision per task (majority vote / strict-majority set / first answer for
+free text, see services/consensus_service.py), never the individual answers. What each annotator wrote
+is only returned by  GET /datasets/hub/{id}/samples/{sample_id}/annotations  (the "Details" button).
+Samples that never reached a final decision (e.g. an unresolved tie) have none and are not part of
+the exported dataset.
 This file replaces the old /datasets/hub, /datasets/hub/{id}/export and
 /datasets/hub/{id}/stats routes that used to live in routes/datasets.py.
 """
@@ -31,7 +37,9 @@ from sqlalchemy.orm import Session
 
 from models import Annotation, Competition, Sample, SampleAsset, UserProfile
 from supabase_client import supabase
-from services.annotation_service import COMPLETE_ROW
+from services.annotation_service import COMPLETE_ROW, S_COMPLETED, agreement, evaluate_sample, read_settings
+from services.consensus_service import final_decision
+from services.participant_scope import ORGANIZER_KEY, scope_sizes
 from services.sample_service import count_words
 from services.structure_service import load_structure
 from services.task_registry import ASSET_TYPES, TASK_TYPES
@@ -80,6 +88,70 @@ def _audio_url(path: str):
 
 def _kind(asset_type: str) -> str:
     return ASSET_TYPES.get(asset_type, {}).get("kind", (asset_type or "").lower())
+
+
+def _summary_of(shape: str, value: dict) -> str:
+    if shape == "labels":
+        return ", ".join(value.get("labels", []))
+    if shape == "spans":
+        n = len(value.get("spans", []))
+        return "No spans" if value.get("none") else f"{n} span{'s' if n != 1 else ''}"
+    if shape == "qa":
+        return f"Q: {value.get('question', '')} — A: {value.get('answer', '')}"
+    return value.get("text", "")
+
+
+class _Closed:
+    """
+    Every sample of the closed competition (ALL teams) with its evaluated state and final decisions.
+    The global hub is the one place that is deliberately not scoped to a team.
+    """
+
+    def __init__(self, db: Session, comp: Competition, structure: dict):
+        self.tasks = sorted(structure["tasks"], key=lambda t: t["position"])
+        task_key = {t["id"]: t["key"] for t in self.tasks}
+        required = read_settings(comp.dataset_config)["required_annotators"]
+        self.configured = bool(required and self.tasks)
+        self.samples, self.rows, self.evals, self.number = [], defaultdict(list), {}, {}
+        if not self.configured:
+            return
+
+        sizes = scope_sizes(db, comp.id)
+        self.samples = (db.query(Sample).filter(Sample.competition_id == comp.id)
+                        .order_by(Sample.submitted_at, Sample.id).all())
+        q = (db.query(Annotation.sample_id, Annotation.task_id, Annotation.annotator_id,
+                      Annotation.value, Annotation.status, Annotation.created_at)
+             .join(Sample, Sample.id == Annotation.sample_id)
+             .filter(Sample.competition_id == comp.id))
+        for sid, tid, aid, value, status, created in q.yield_per(1000):
+            self.rows[sid].append({"task_key": task_key.get(tid), "annotator_id": aid, "value": value,
+                                   "status": status, "created_at": created})
+        now = datetime.utcnow()
+        for i, s in enumerate(self.samples, 1):
+            # same cap as the annotation workflow: a team is never asked for more annotators than it has
+            r = required
+            if s.scope_key and s.scope_key != ORGANIZER_KEY and sizes.get(s.scope_key):
+                r = min(required, sizes[s.scope_key])
+            self.evals[s.id] = evaluate_sample(self.tasks, self.rows[s.id], [], max(r, 1), now)
+            self.number[s.id] = i
+
+    def is_final(self, sample_id: str) -> bool:
+        return self.evals.get(sample_id, {}).get("status") == S_COMPLETED
+
+    def entries(self, sample_id: str, task_key: str) -> list:
+        rows = [r for r in self.rows[sample_id] if r["task_key"] == task_key and r["status"] == COMPLETE_ROW]
+        return sorted(rows, key=lambda r: (r["created_at"] or "", r["annotator_id"] or ""))
+
+    def final(self, sample_id: str) -> dict:
+        """{task_key: {value, basis, votes, of}} — empty unless the sample is completed."""
+        if not self.is_final(sample_id):
+            return {}
+        out = {}
+        for t in self.tasks:
+            fd = final_decision(t, self.entries(sample_id, t["key"]))
+            if fd:
+                out[t["key"]] = fd
+        return out
 
 
 def _structure_payload(structure: dict):
@@ -179,7 +251,7 @@ def list_hub_datasets(db: Session = Depends(get_db), current_user=Depends(get_cu
 # GET /datasets/hub/{id} — one dataset: structure + statistics
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _stats(db: Session, competition_id: str, structure: dict) -> dict:
+def _stats(db: Session, competition_id: str, structure: dict, final_samples: int = 0) -> dict:
     asset_by_id = {a["id"]: a for a in structure["assets"]}
     task_by_id = {t["id"]: t for t in structure["tasks"]}
     answer_by_key = {t["key"]: TASK_TYPES.get(t["type"], {}).get("answer", "text") for t in structure["tasks"]}
@@ -280,6 +352,7 @@ def _stats(db: Session, competition_id: str, structure: dict) -> dict:
     return {
         "total_samples": total, "contributors": contributors,
         "annotated_samples": len(annotated), "annotators": len(annotators),
+        "final_samples": final_samples,
         "annotations": sum(t["annotations"] for t in tasks),
         "audio_seconds": round(sum(a.get("total_seconds", 0) or 0 for a in assets), 1),
         "first_submitted": first, "last_submitted": last,
@@ -293,6 +366,8 @@ def dataset_detail(competition_id: str, db: Session = Depends(get_db), current_u
     comp = _closed_competition_or_error(db, competition_id)
     structure = load_structure(db, comp.id)
     assets, tasks = _structure_payload(structure)
+    ctx = _Closed(db, comp, structure)
+    final_samples = sum(1 for s in ctx.samples if ctx.is_final(s.id))
     return {
         "id": comp.id,
         "title": f"{comp.title} Dataset",
@@ -303,7 +378,7 @@ def dataset_detail(competition_id: str, db: Session = Depends(get_db), current_u
         "ended_at": comp.end_date,
         "assets": assets,
         "tasks": tasks,
-        "stats": _stats(db, comp.id, structure),
+        "stats": _stats(db, comp.id, structure, final_samples=final_samples),
     }
 
 
@@ -311,11 +386,13 @@ def dataset_detail(competition_id: str, db: Session = Depends(get_db), current_u
 # Samples (shared by the browser and the export)
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _build_items(db: Session, structure: dict, samples: list, first_number: int = 1, for_api: bool = True) -> list:
+def _build_items(db: Session, structure: dict, samples: list, ctx: "_Closed", for_api: bool = True) -> list:
     """
     One dict per sample:
       assets       [{key, name, type, kind, text, duration, audio_url | audio_path}]  (slot order)
-      annotations  {task_key: [{annotator: "Annotator A", value: {...}}]}
+      annotations  {task_key: [{annotator: "Final decision", value, basis, votes, of}]}
+                   the FINAL decision only (one entry per task); {} when the sample has none.
+                   Individual answers: see dataset_sample_annotations().
     """
     if not samples:
         return []
@@ -340,27 +417,15 @@ def _build_items(db: Session, structure: dict, samples: list, first_number: int 
                 item["audio_path"] = sa.storage_path
         assets_by_sample[sa.sample_id].append(item)
 
-    rows_by_sample = defaultdict(list)
-    for r in (db.query(Annotation)
-              .filter(Annotation.sample_id.in_(ids), Annotation.status == COMPLETE_ROW)
-              .order_by(Annotation.created_at, Annotation.annotator_id)):
-        rows_by_sample[r.sample_id].append(r)
-
     out = []
-    for i, s in enumerate(samples):
-        letters: dict = {}
-        by_task = defaultdict(list)
-        for r in rows_by_sample[s.id]:
-            task = task_by_id.get(r.task_id)
-            if not task:
-                continue
-            if r.annotator_id not in letters:
-                letters[r.annotator_id] = chr(ord("A") + len(letters) % 26)
-            by_task[task["key"]].append({"annotator": f"Annotator {letters[r.annotator_id]}", "value": r.value})
+    for s in samples:
+        final = ctx.final(s.id)
         out.append({
-            "id": s.id, "number": first_number + i, "submitted_at": s.submitted_at,
+            "id": s.id, "number": ctx.number[s.id], "submitted_at": s.submitted_at,
             "assets": sorted(assets_by_sample[s.id], key=lambda a: a["position"]),
-            "annotations": dict(by_task),
+            "has_final": bool(final),
+            "annotations": {k: [{"annotator": "Final decision", "value": f["value"], "basis": f["basis"],
+                                 "votes": f["votes"], "of": f["of"]}] for k, f in final.items()},
         })
     return out
 
@@ -370,29 +435,63 @@ def dataset_samples(
     competition_id: str,
     page: int = Query(1, ge=1),
     page_size: int = Query(10, ge=1, le=50),
-    annotated: str = Query("all", pattern="^(all|yes|no)$"),
+    annotated: str = Query("yes", pattern="^(all|yes|no)$"),   # default: the dataset itself (final decisions)
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
     comp = _closed_competition_or_error(db, competition_id)
     structure = load_structure(db, comp.id)
+    ctx = _Closed(db, comp, structure)
 
-    q = db.query(Sample).filter(Sample.competition_id == comp.id)
-    has_annotation = exists().where(Annotation.sample_id == Sample.id, Annotation.status == COMPLETE_ROW)
-    if annotated == "yes":
-        q = q.filter(has_annotation)
-    elif annotated == "no":
-        q = q.filter(~has_annotation)
-
-    total = q.count()
+    # yes = has a final decision (the dataset) · no = never reached one · all = everything
+    matching = [s for s in ctx.samples
+                if annotated == "all" or (annotated == "yes") == ctx.is_final(s.id)]
+    total = len(matching)
     offset = (page - 1) * page_size
-    rows = q.order_by(Sample.submitted_at, Sample.id).offset(offset).limit(page_size).all()
+    rows = matching[offset: offset + page_size]
 
     return {
         "page": page, "page_size": page_size, "total": total,
         "pages": max(1, -(-total // page_size)),
-        "items": _build_items(db, structure, rows, first_number=offset + 1),
+        "items": _build_items(db, structure, rows, ctx),
     }
+
+
+@router.get("/datasets/hub/{competition_id}/samples/{sample_id}/annotations")
+def dataset_sample_annotations(
+    competition_id: str,
+    sample_id: str,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    """The "Details" button: what each annotator wrote for one sample (anonymous: Annotator A, B…)."""
+    comp = _closed_competition_or_error(db, competition_id)
+    structure = load_structure(db, comp.id)
+    ctx = _Closed(db, comp, structure)
+    if sample_id not in ctx.evals:
+        raise HTTPException(status_code=404, detail="Sample not found")
+
+    final = ctx.final(sample_id)
+    letters: dict = {}
+    tasks = []
+    for t in ctx.tasks:
+        method, extract = agreement(t["type"], t.get("config") or {})
+        entries = []
+        for r in ctx.entries(sample_id, t["key"]):
+            if r["annotator_id"] not in letters:
+                letters[r["annotator_id"]] = chr(ord("A") + len(letters) % 26)
+            agrees = None
+            if method != "none" and t["key"] in final:
+                try:
+                    agrees = extract(r["value"]) == extract(final[t["key"]]["value"])
+                except Exception:
+                    agrees = None
+            entries.append({"annotator": f"Annotator {letters[r['annotator_id']]}", "value": r["value"],
+                            "agrees_with_final": agrees})
+        tasks.append({"task_key": t["key"], "entries": entries,
+                      "final": final.get(t["key"])})
+    return {"sample_id": sample_id, "number": ctx.number[sample_id],
+            "has_final": bool(final), "tasks": tasks}
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -403,6 +502,7 @@ def dataset_samples(
 def export_dataset(
     competition_id: str,
     format: str = Query("jsonl", pattern="^(jsonl|csv)$"),
+    details: bool = Query(False, description="also include every annotator's answer (jsonl only)"),
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
@@ -410,14 +510,18 @@ def export_dataset(
     structure = load_structure(db, comp.id)
 
     # Everything is read before streaming starts, so the DB session is never used mid-response.
-    records, offset, batch = [], 0, 200
-    while True:
-        samples = (db.query(Sample).filter(Sample.competition_id == comp.id)
-                   .order_by(Sample.submitted_at, Sample.id).offset(offset).limit(batch).all())
-        if not samples:
-            break
-        records.extend(_build_items(db, structure, samples, first_number=offset + 1, for_api=False))
-        offset += batch
+    # Only samples with a FINAL decision are part of the exported dataset.
+    ctx = _Closed(db, comp, structure)
+    final_samples = [s for s in ctx.samples if ctx.is_final(s.id)]
+    records, batch = [], 200
+    for i in range(0, len(final_samples), batch):
+        for item, s in zip(_build_items(db, structure, final_samples[i:i + batch], ctx, for_api=False),
+                           final_samples[i:i + batch]):
+            item["final"] = ctx.final(s.id)
+            if details:
+                item["annotator_answers"] = {
+                    t["key"]: [r["value"] for r in ctx.entries(s.id, t["key"])] for t in ctx.tasks}
+            records.append(item)
 
     safe_title = comp.title.replace(" ", "_").replace("/", "-")[:40]
     stamp = datetime.utcnow().strftime("%Y%m%d")
@@ -431,7 +535,10 @@ def export_dataset(
                     "submitted_at": r["submitted_at"],
                     "assets": {a["key"]: {k: a.get(k) for k in ("type", "text", "audio_path", "duration") if a.get(k) is not None}
                                for a in r["assets"]},
-                    "annotations": r["annotations"],
+                    "annotations": {k: f["value"] for k, f in r["final"].items()},      # the final decision
+                    "agreement": {k: {"basis": f["basis"], "votes": f["votes"], "of": f["of"]}
+                                  for k, f in r["final"].items()},
+                    **({"annotator_answers": r["annotator_answers"]} if details else {}),
                 }, ensure_ascii=False) + "\n"
         return StreamingResponse(
             generate(), media_type="application/x-ndjson",
@@ -459,8 +566,8 @@ def export_dataset(
                 if _kind(a["type"]) == "audio":
                     row.append(x.get("duration") if x.get("duration") is not None else "")
             for k in task_keys:
-                entries = r["annotations"].get(k, [])
-                row.append(json.dumps([e["value"] for e in entries], ensure_ascii=False) if entries else "")
+                f = r["final"].get(k)
+                row.append(json.dumps(f["value"], ensure_ascii=False) if f else "")
             buf.seek(0)
             buf.truncate(0)
             w.writerow(row)

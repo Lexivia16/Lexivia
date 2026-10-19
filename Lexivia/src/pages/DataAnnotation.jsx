@@ -16,6 +16,9 @@
  * Each annotator's answers are stored separately by the server; this page can never
  * create or change the original sample data.
  *
+ * "My answers" lists the samples this annotator already answered and lets them change their OWN
+ * answers while the competition is open (e.g. to settle a tie). Nobody else's answers are editable.
+ *
  * Team-wide statistics (sample statuses, conflicts, who annotated what) are NOT shown
  * here — they live on the Team Dataset page. Only the annotator's own progress remains.
  */
@@ -360,6 +363,157 @@ function Toast({ message, onDone }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// My answers — revise what I already submitted
+// ─────────────────────────────────────────────────────────────────────────────
+
+function RevisableSample({ item, editable, competitionId, onSaved, notify }) {
+  const [values, setValues] = useState(item.values || {});
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  const tasks = item.tasks;
+  const assets = item.sample.assets;
+  const conflict = item.sample.status === "CONFLICT" || item.sample.status === "CONFLICT_RESOLUTION";
+  const changed = JSON.stringify(values) !== JSON.stringify(item.values || {});
+
+  const setValue = (key, v) => {
+    setValues((prev) => ({ ...prev, [key]: v }));
+    setErrors((prev) => { if (!prev[key]) return prev; const n = { ...prev }; delete n[key]; return n; });
+  };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch(`${API}/competitions/${competitionId}/annotation/revise/${item.sample.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...authHeader() },
+        body: JSON.stringify({ values }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (data.detail?.errors) { setErrors(data.detail.errors); notify("⚠ Fix the highlighted answers."); return; }
+        throw new Error(typeof data.detail === "string" ? data.detail : "Could not save your changes");
+      }
+      notify("✓ Your answers were updated");
+      setOpen(false);
+      onSaved();
+    } catch (e) {
+      notify(`⚠ ${e.message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="dc-widget" style={{ marginBottom: 16 }}>
+      <div className="dc-widget-header">
+        <div className="dc-doc-badge">
+          <span className="dc-doc-icon">✎</span>
+          <span>SAMPLE #{item.sample.number}</span>
+        </div>
+        <span className={`da-status da-status-${item.sample.status}`}>{STATUS_LABEL[item.sample.status]}</span>
+      </div>
+
+      {conflict && (
+        <div className="da-conflict">
+          <p className="da-conflict-title">⚠ This sample is in conflict</p>
+          <p>The annotators ended in a tie. Changing your answer can settle it.</p>
+        </div>
+      )}
+
+      <p className="da-section">COLLECTED DATA</p>
+      {assets.map((a) => <CollectedAsset key={a.key} asset={a} />)}
+
+      <p className="da-section">YOUR ANSWERS</p>
+      {tasks.map((t) => (
+        open && editable ? (
+          <TaskCard key={t.key} task={t} tasks={tasks} assets={assets} values={values}
+            error={errors[t.key]} onChange={(v) => setValue(t.key, v)} />
+        ) : (
+          <div key={t.key} className="da-task">
+            <div className="da-task-head"><span className="da-task-name">{t.name}</span></div>
+            <p style={{ margin: 0 }}>{summarize(t, item.values?.[t.key])}</p>
+          </div>
+        )
+      ))}
+      {errors._form && <p className="dc-over-limit">{errors._form}</p>}
+
+      <div className="dc-widget-actions da-actions">
+        {!editable && <span className="da-muted">The competition is closed — answers can no longer be changed.</span>}
+        {editable && !open && (
+          <button type="button" className="dc-label-tag active" onClick={() => setOpen(true)}>Revise my answer</button>
+        )}
+        {editable && open && (
+          <>
+            <button type="button" className="dc-label-tag" disabled={saving}
+              onClick={() => { setValues(item.values || {}); setErrors({}); setOpen(false); }}>Cancel</button>
+            <button type="button" className="dc-commit-btn" disabled={saving || !changed} onClick={save}>
+              {saving ? "Saving…" : "Save changes"}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function summarize(task, value) {
+  if (!value) return "—";
+  if (task.answer === "labels") return (value.labels || []).join(", ") || "—";
+  if (task.answer === "spans") return value.none ? "No spans" : `${(value.spans || []).length} span(s)`;
+  if (task.answer === "qa") return `Q: ${value.question || ""} — A: ${value.answer || ""}`;
+  return value.text || "—";
+}
+
+function MyAnswers({ competitionId, onChanged, notify }) {
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API}/competitions/${competitionId}/annotation/mine?page=${page}&page_size=5`, { headers: authHeader() });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof j.detail === "string" ? j.detail : "Could not load your answers");
+      setData(j);
+      setError("");
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [competitionId, page]);
+
+  useEffect(() => { load(); }, [load]);
+
+  if (loading && !data) return <div className="dc-widget dc-placeholder">Loading your answers…</div>;
+  if (error) return <div className="dc-widget dc-placeholder da-empty"><p>{error}</p></div>;
+  if (data?.state && data.state !== "ok") return <div className="dc-widget dc-placeholder da-empty"><p>{data.message}</p></div>;
+  if (!data?.items?.length) {
+    return <div className="dc-widget dc-placeholder da-empty"><p className="da-empty-title">Nothing yet</p><p>Samples you annotate will appear here so you can revise them.</p></div>;
+  }
+
+  return (
+    <div style={{ opacity: loading ? 0.6 : 1 }}>
+      {data.items.map((it) => (
+        <RevisableSample key={`${it.sample.id}-${JSON.stringify(it.values)}`} item={it} editable={data.editable}
+          competitionId={competitionId} notify={notify} onSaved={() => { load(); onChanged(); }} />
+      ))}
+      {data.pages > 1 && (
+        <div className="da-actions" style={{ justifyContent: "center", gap: 12 }}>
+          <button type="button" className="dc-label-tag" disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)}>Previous</button>
+          <span className="da-muted">Page {data.page} of {data.pages}</span>
+          <button type="button" className="dc-label-tag" disabled={page >= data.pages || loading} onClick={() => setPage((p) => p + 1)}>Next</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Page
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -376,6 +530,7 @@ export default function DataAnnotation() {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
+  const [view, setView] = useState("annotate");          // "annotate" | "mine"
 
   const loadStats = useCallback(() => {
     fetch(`${API}/competitions/${competitionId}/annotation/stats`, { headers: authHeader() })
@@ -447,6 +602,9 @@ export default function DataAnnotation() {
 
   // ── main column ────────────────────────────────────────────────────────────
   const renderMain = () => {
+    if (view === "mine") {
+      return <MyAnswers competitionId={competitionId} onChanged={loadStats} notify={setToast} />;
+    }
     if (loading && !assignment) return <div className="dc-widget dc-placeholder">Finding a sample for you…</div>;
     const s = assignment?.state;
 
@@ -544,6 +702,12 @@ export default function DataAnnotation() {
               </p>
             </div>
             <div className="dc-header-right">
+              <button type="button" className={`dc-label-tag ${view === "annotate" ? "active" : ""}`} onClick={() => setView("annotate")}>
+                Annotate
+              </button>
+              <button type="button" className={`dc-label-tag ${view === "mine" ? "active" : ""}`} onClick={() => setView("mine")}>
+                My answers
+              </button>
               <button className="dc-dataset-hub-btn" onClick={() => navigate(`/competitions/${competitionId}/team-dataset`)}>
                 Team Dataset
               </button>

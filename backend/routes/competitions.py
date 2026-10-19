@@ -281,6 +281,7 @@ def validate_competition_payload(data: CompetitionCreateIn):
         validate_data_collection_config(
             task_config.get("data_collection") or {},
             task_config.get("license") or {},
+            data.min_members,
         )
 
     # Independent of the flags above: whenever combined evaluation scoring is
@@ -340,7 +341,15 @@ def validate_phases_config(phases: list, start=None, end=None):
             )
 
 
-def validate_data_collection_config(data_collection: dict, license_cfg: dict):
+def annotator_limit_message(annotators: int, smallest_team: int) -> str:
+    return (
+        f"Annotators per instance is limited by team size: each team's data is annotated only by its own "
+        f"members, and the smallest team allowed has {smallest_team} member{'s' if smallest_team != 1 else ''}. "
+        f"Choose {smallest_team} or fewer annotators, or raise Min Team Members to at least {annotators}."
+    )
+
+
+def validate_data_collection_config(data_collection: dict, license_cfg: dict, min_members=None):
     """
     Participants source, record, or adapt their own raw data instead of using
     an organizer-provided dataset. Runs whenever data_collection_enabled=True,
@@ -371,6 +380,11 @@ def validate_data_collection_config(data_collection: dict, license_cfg: dict):
         raise HTTPException(status_code=400, detail="At least one annotator per instance is required")
     if annotators > MAX_ANNOTATORS_PER_INSTANCE:
         raise HTTPException(status_code=400, detail=f"At most {MAX_ANNOTATORS_PER_INSTANCE} annotators per instance")
+    # Each team's data is annotated only by its own members, so the annotators per instance
+    # can never exceed the smallest team the competition accepts (no minimum set = teams of 1).
+    smallest_team = min_members if isinstance(min_members, int) and min_members >= 1 else 1
+    if annotators > smallest_team:
+        raise HTTPException(status_code=400, detail=annotator_limit_message(annotators, smallest_team))
 
     if not (license_cfg.get("version") or "").strip():
         raise HTTPException(status_code=400, detail="A license version is required before contributors can accept it")
