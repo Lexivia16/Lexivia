@@ -230,19 +230,6 @@ function CompetitionSidebar({ competitionId: propCompetitionId, competitionTitle
           </CIcon>
           Settings
         </button>
-
-        <button
-          type="button"
-          className="csidebar-util"
-          onClick={() => goToCompetitionPage("support")}
-        >
-          <CIcon>
-            <circle cx="12" cy="12" r="10" />
-            <path d="M9.1 9a3 3 0 1 1 5.8 1c0 2-3 2.5-3 4" />
-            <path d="M12 17h.01" />
-          </CIcon>
-          Support
-        </button>
       </div>
     </aside>
   );

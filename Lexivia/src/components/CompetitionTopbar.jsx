@@ -27,10 +27,7 @@ function CompetitionTopbar({
   const basePath = `/competitions/${competitionId}`;
 
   const activeTab = useMemo(() => {
-    const params = new URLSearchParams(location.search);
-    const tab = params.get("tab");
-
-    if (location.pathname === basePath && tab === "resources") {
+    if (location.pathname === "/resources") {
       return "resources";
     }
 
@@ -83,7 +80,7 @@ function CompetitionTopbar({
             type="button"
             className={`competition-tab ${activeTab === "resources" ? "active" : ""
               }`}
-            onClick={() => navigate(`${basePath}?tab=resources`)}
+            onClick={() => navigate("/resources")}
           >
             Resources
           </button>

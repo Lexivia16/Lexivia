@@ -8,6 +8,7 @@ import {
 } from "react-router-dom";
 
 import Dashboard from "./pages/Dashboard";
+import Resources from "./pages/Resources";
 import Competitions from "./pages/Competitions";
 import CreateCompetition from "./pages/CreateCompetition";
 import CompetitionDetails from "./pages/CompetitionDetails";
@@ -177,15 +178,7 @@ function App() {
           <Route path="/datasets" element={<DatasetHubGlobal />} />
           <Route path="/datasets/:competitionId" element={<DatasetDetails />} />
 
-          <Route
-            path="/resources"
-            element={
-              <SimplePage
-                title="Resources"
-                subtitle="Learning resources and help"
-              />
-            }
-          />
+          <Route path="/resources" element={<Resources />} />
 
           <Route path="/notifications" element={<NotificationsPage />} />
 
@@ -251,16 +244,6 @@ function App() {
               <CompetitionSimplePage
                 title="Settings"
                 description="Competition-specific settings will appear here."
-              />
-            }
-          />
-
-          <Route
-            path="/competitions/:competitionId/support"
-            element={
-              <CompetitionSimplePage
-                title="Support"
-                description="Competition support resources, issue reporting, and help content will appear here."
               />
             }
           />

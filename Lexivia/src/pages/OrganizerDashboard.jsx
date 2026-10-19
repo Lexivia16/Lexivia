@@ -8,10 +8,10 @@ import DataModal from "../components/organizer/DataModal";
 import { pretty } from "../components/organizer/format";
 import "../styles/OrganizerDashboard.css";
 
-const API = "http://127.0.0.1:8000";
+const API = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
 function money(value) {
-    if (value === null || value === undefined || value === "") return "TBD";
+    if (value === null || value === undefined || value === "") return null;
     return `$${Number(value).toLocaleString()}`;
 }
 
@@ -35,7 +35,7 @@ function fmtScore(value) {
     return n.toFixed(4);
 }
 
-function TopPerformersPanel({ competitionId }) {
+function TopPerformersPanel({ competitionId, hasSubmissions }) {
     const navigate = useNavigate();
 
     const [leaderboard, setLeaderboard] = useState(null);
@@ -74,6 +74,7 @@ function TopPerformersPanel({ competitionId }) {
     );
 
     useEffect(() => {
+        if (!hasSubmissions) return undefined;
         fetchLeaderboard();
 
         const interval = setInterval(() => {
@@ -81,11 +82,13 @@ function TopPerformersPanel({ competitionId }) {
         }, 30000);
 
         return () => clearInterval(interval);
-    }, [fetchLeaderboard]);
+    }, [fetchLeaderboard, hasSubmissions]);
 
     const entries = leaderboard?.entries ?? [];
     const topEntries = entries.slice(0, 3);
     const primaryMetric = leaderboard?.primary_metric || "Score";
+
+    if (!hasSubmissions || (!loading && !error && !entries.length)) return null;
 
     return (
         <div className="panel top-performers-panel">
@@ -177,6 +180,7 @@ function OrganizerDashboard() {
 
     const [submissions, setSubmissions] = useState([]);
     const [submissionsLoading, setSubmissionsLoading] = useState(false);
+    const [annotationStats, setAnnotationStats] = useState(null);
     // which detail view is open: teams | people | requests | data | submissions | null
     const [panel, setPanel] = useState(null);
 
@@ -214,7 +218,7 @@ function OrganizerDashboard() {
         setSubmissionsLoading(true);
 
         try {
-            const res = await fetch(`${API}/competitions/${competitionId}/submissions`, {
+            const res = await fetch(`${API}/competitions/${competitionId}/organizer-submissions`, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },
@@ -280,6 +284,18 @@ function OrganizerDashboard() {
             console.error(error);
         } finally {
             setRequestsLoading(false);
+        }
+    }, [competitionId, token]);
+
+    const fetchAnnotationStats = useCallback(async () => {
+        if (!token) return;
+        try {
+            const res = await fetch(`${API}/competitions/${competitionId}/annotation/stats`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) setAnnotationStats(await res.json());
+        } catch (error) {
+            console.error("Unable to load annotation progress", error);
         }
     }, [competitionId, token]);
 
@@ -378,6 +394,7 @@ function OrganizerDashboard() {
                 fetchJoinRequests();
                 fetchTeams();
                 fetchSubmissions();
+                if (competitionData.data_collection_enabled) fetchAnnotationStats();
             } catch (error) {
                 console.error(error);
                 alert("Could not load organizer dashboard.");
@@ -388,7 +405,7 @@ function OrganizerDashboard() {
         }
 
         loadDashboard();
-    }, [competitionId, navigate, token, fetchDatasets, fetchJoinRequests, fetchTeams, fetchSubmissions]);
+    }, [competitionId, navigate, token, fetchDatasets, fetchJoinRequests, fetchTeams, fetchSubmissions, fetchAnnotationStats]);
 
     useEffect(() => {
         if (!token) return;
@@ -408,26 +425,19 @@ function OrganizerDashboard() {
     }, [competitionId, token]);
 
     const timelineItems = useMemo(() => {
-        const phases = competition?.phases_enabled ? (competition?.task_config?.phases || []) : [];
-
-        if (phases.length > 0) {
-            return phases
-                .slice()
-                .sort((a, b) => (a.order || 0) - (b.order || 0))
-                .map((phase) => ({
-                    title: phase.name,
-                    detail: phase.durationDays
-                        ? `${phase.durationDays} day${phase.durationDays === 1 ? "" : "s"}`
-                        : "Duration not set",
-                }));
+        if (!competition) return [];
+        const cfg = competition.task_config || {};
+        if (competition.phases_enabled && Array.isArray(cfg.phases) && cfg.phases.length) {
+            return [...cfg.phases].sort((a, b) => (a.order || 0) - (b.order || 0))
+                .filter(p => p.name?.trim())
+                .map(p => ({ title: p.name, detail: p.durationDays ? `${p.durationDays} days` : "" }));
         }
-
         return [
-            { title: "Submission Open", detail: competition?.start_date || "Not set" },
-            { title: "Model Validation", detail: competition?.validation_date || "Not set" },
-            { title: "Final Leaderboard", detail: competition?.freeze_date || "Not set" },
-            { title: "Competition End", detail: competition?.end_date || "Not set" },
-        ];
+            { title: "Competition starts", detail: competition.start_date },
+            { title: "Validation", detail: competition.validation_date },
+            { title: "Leaderboard freeze", detail: competition.freeze_date },
+            { title: "Competition ends", detail: competition.end_date },
+        ].filter(item => item.detail);
     }, [competition]);
 
     if (loading) {
@@ -457,14 +467,23 @@ function OrganizerDashboard() {
         : t.target?.type === "TASK_OUTPUT" ? `the output of ${tasks.find((x) => x.key === t.target.ref)?.name || "?"}`
         : assets.find((a) => a.key === t.target?.ref)?.name || "an asset";
 
+    const collectionEnabled = !!competition.data_collection_enabled;
+    const annotationTotals = annotationStats?.configured ? annotationStats.totals : null;
+    const unresolved = annotationTotals?.conflicts_to_resolve || 0;
+    const prize = money(competition.prize_pool);
     const cards = [
-        { key: "people", label: "Participants", value: monitoring.participants_count ?? 0, note: "click to view everyone", open: "people" },
-        { key: "teams", label: "Teams", value: monitoring.teams_count ?? 0, note: `Places: ${monitoring.max_teams || "unlimited"}`, open: "teams" },
-        ...(manual ? [{ key: "requests", label: "Join requests", value: pending, note: pending ? "waiting for review" : "all reviewed", open: "requests", alert: pending > 0 }] : []),
-        { key: "data", label: "Samples", value: monitoring.samples_count ?? 0, note: "collection & annotation", open: "data" },
-        { key: "subs", label: "Submissions", value: monitoring.submissions_count ?? 0, note: monitoring.leaderboard_status, open: "submissions" },
-        { key: "prize", label: "Prize pool", value: money(competition.prize_pool), note: `Ends ${competition.end_date || "not set"}` },
+        { key: "people", label: "Participants", value: monitoring.participants_count ?? 0, note: "View participant roster", open: "people" },
+        { key: "teams", label: "Teams", value: monitoring.teams_count ?? 0, note: "View registered teams", open: "teams" },
+        ...(manual ? [{ key: "requests", label: "Join requests", value: pending, note: pending ? "Awaiting your review" : "No pending requests", open: "requests", alert: pending > 0 }] : []),
+        ...(collectionEnabled ? [{ key: "data", label: "Samples", value: monitoring.samples_count ?? 0, note: "Collection & annotation", open: "data" }] : []),
+        ...(monitoring.submissions_count > 0 ? [{ key: "subs", label: "Submissions", value: monitoring.submissions_count, note: "View all model submissions", open: "submissions" }] : []),
+        ...(prize !== null ? [{ key: "prize", label: "Prize pool", value: prize, note: "Configured award" }] : []),
     ];
+    const showEligibility = manual || competition.min_members != null || competition.max_members != null ||
+        skills.length > 0 || (competition.tracks_enabled && (cfg.tracks || []).length > 0);
+    const hasStructure = assets.length > 0 || tasks.length > 0;
+    const showEvaluation = Boolean(competition.primary_metric || competition.secondary_metric);
+    const hasConfiguredOverview = hasStructure || showEligibility || showEvaluation || timelineItems.length > 0;
 
     return (
         <div className="organizer-layout">
@@ -493,9 +512,9 @@ function OrganizerDashboard() {
                     </div>
                 </section>
 
-                {pending > 0 && (
-                    <button type="button" className="attention-banner" onClick={() => setPanel("requests")}>
-                        {pending} join request{pending === 1 ? "" : "s"} waiting for your review →
+                {(pending > 0 || unresolved > 0) && (
+                    <button type="button" className="attention-banner" onClick={() => setPanel(pending > 0 ? "requests" : "data")}>
+                        {pending > 0 ? `${pending} join request${pending === 1 ? "" : "s"} waiting for review` : `${unresolved} annotation conflict${unresolved === 1 ? "" : "s"} to resolve`} →
                     </button>
                 )}
 
@@ -515,13 +534,32 @@ function OrganizerDashboard() {
                     ))}
                 </section>
 
+                {collectionEnabled && annotationTotals && (
+                    <section className="organizer-progress panel" aria-label="Annotation progress">
+                        <div className="organizer-progress-title"><h2>Annotation progress</h2>
+                            <button type="button" onClick={() => setPanel("data")}>View details →</button></div>
+                        <div className="organizer-progress-stats">
+                            <span><strong>{annotationTotals.completed}</strong> completed</span>
+                            <span><strong>{annotationTotals.partial}</strong> partial</span>
+                            <span><strong>{annotationTotals.not_started}</strong> not started</span>
+                            {unresolved > 0 && <span className="organizer-progress-warning"><strong>{unresolved}</strong> conflicts to resolve</span>}
+                        </div>
+                        <div className="organizer-progress-track" role="progressbar" aria-label="Samples completed"
+                            aria-valuenow={annotationTotals.completed} aria-valuemin={0} aria-valuemax={annotationTotals.total || 1}>
+                            <div style={{ width: `${annotationTotals.total ? 100 * annotationTotals.completed / annotationTotals.total : 0}%` }} />
+                        </div>
+                    </section>
+                )}
+
                 <section className="organizer-content-grid">
                     <div className="panel large-panel">
-                        <h2>Competition Overview</h2>
+                        <div className="organizer-overview-head"><h2>Competition overview</h2>
+                            <button type="button" onClick={() => navigate(`/edit-competition/${competitionId}`, { state: { competition } })}>Edit setup →</button></div>
                         <p className="overview-text">{competition.description}</p>
 
+                        {!hasConfiguredOverview && <p className="detail-empty">Competition configuration can be managed using Edit setup.</p>}
                         <div className="setup-sections">
-                            <details className="setup-section" open>
+                            {hasStructure && <details className="setup-section" open>
                                 <summary>Sample structure &amp; tasks <em>{assets.length} asset(s) · {tasks.length} task(s)</em></summary>
                                 {assets.length === 0 && tasks.length === 0 ? (
                                     <p className="detail-empty">No sample structure defined. Edit the competition to add assets and tasks.</p>
@@ -540,40 +578,40 @@ function OrganizerDashboard() {
                                         </ul>
                                     </>
                                 )}
-                            </details>
+                            </details>}
 
-                            <details className="setup-section">
+                            {showEligibility && <details className="setup-section">
                                 <summary>Joining &amp; eligibility <em>{manual ? "manual approval" : "automatic"}</em></summary>
                                 <ul className="task-list">
-                                    <li><b>Team size</b><span>{competition.min_members || competition.max_members
+                                    {(competition.min_members != null || competition.max_members != null) && <li><b>Team size</b><span>{competition.min_members || competition.max_members
                                         ? `${competition.min_members || 1}–${competition.max_members || "any"} members`
-                                        : "No requirement"}</span></li>
+                                        : "No requirement"}</span></li>}
                                     {skills.map((s) => (
                                         <li key={s}><b>{s}</b><span>{skillRules[s] === "all" ? "Every member needs it" : skillRules[s] > 1 ? `At least ${skillRules[s]} members need it` : "At least one member needs it"}</span></li>
                                     ))}
-                                    {competition.tracks_enabled && (
+                                    {competition.tracks_enabled && (cfg.tracks || []).length > 0 && (
                                         <li><b>Tracks</b><span>{(cfg.tracks || []).map((t) => t.name).join(", ") || "None"} — participants must choose one</span></li>
                                     )}
                                 </ul>
-                            </details>
+                            </details>}
 
-                            <details className="setup-section">
+                            {showEvaluation && <details className="setup-section">
                                 <summary>Evaluation <em>{competition.primary_metric || "not selected"}</em></summary>
-                                <p className="sub">Primary: {competition.primary_metric || "Not selected"} · Secondary: {competition.secondary_metric || "Not selected"}</p>
-                            </details>
+                                <p className="sub">{competition.primary_metric && `Primary: ${competition.primary_metric}`}{competition.secondary_metric && ` · Secondary: ${competition.secondary_metric}`}</p>
+                            </details>}
 
-                            <details className="setup-section">
+                            {timelineItems.length > 0 && <details className="setup-section">
                                 <summary>{competition.phases_enabled ? "Phases" : "Timeline"}</summary>
                                 <ul className="task-list">
                                     {timelineItems.map((item, index) => (
                                         <li key={index}><b>{item.title}</b><span>{item.detail}</span></li>
                                     ))}
                                 </ul>
-                            </details>
+                            </details>}
                         </div>
                     </div>
 
-                    <TopPerformersPanel competitionId={competitionId} />
+                    <TopPerformersPanel competitionId={competitionId} hasSubmissions={monitoring.submissions_count > 0} />
                 </section>
             </main>
 

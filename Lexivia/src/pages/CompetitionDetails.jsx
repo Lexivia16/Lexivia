@@ -31,10 +31,10 @@ function fmtScore(value) {
 }
 
 function complexityText(level) {
-    if (level === 0) return "Level 1: Basic Text Classification";
-    if (level === 1) return "Level 2: Intermediate NER";
-    if (level === 2) return "Level 3: Advanced Semantic Mapping";
-    if (level === 3) return "Level 4: Expert Multi-Task Learning";
+    if (level === 0) return "Level 1: Beginner";
+    if (level === 1) return "Level 2: Intermediate";
+    if (level === 2) return "Level 3: Advanced";
+    if (level === 3) return "Level 4: Expert";
     return "Level not selected";
 }
 
@@ -198,7 +198,7 @@ function CompetitionDetails() {
 
         setLeaderboardLoading(true);
 
-        fetch(`${API}/competitions/${competitionId}/leaderboard`, {
+        fetch(`${API}/competitions/${competitionId}/leaderboard-rich`, {
             headers: {
                 Authorization: `Bearer ${token}`,
             },
@@ -208,7 +208,7 @@ function CompetitionDetails() {
                 return res.json();
             })
             .then((data) => {
-                setLeaderboard(Array.isArray(data) ? data : []);
+                setLeaderboard(Array.isArray(data) ? data : (Array.isArray(data?.entries) ? data.entries : []));
             })
             .catch((err) => {
                 console.error("Leaderboard fetch error:", err);
@@ -267,18 +267,14 @@ function CompetitionDetails() {
             return;
         }
         setIsJoined(true);
-        navigate(`/competitions/${competitionId}/data-collection`);
+        navigate(`/competitions/${competitionId}/${competition?.data_collection_enabled ? "data-collection" : "experiments"}`);
     };
 
     if (loading) return <div className="details-loading">Loading competition...</div>;
     if (!competition) return null;
 
-    const prize =
-        competition.prize_pool !== null && competition.prize_pool !== undefined
-            ? money(competition.prize_pool)
-            : competition.stat1_label === "REWARD"
-                ? competition.stat1_value
-                : "TBD";
+    const hasPrize = competition.prize_pool !== null && competition.prize_pool !== undefined && competition.prize_pool !== "";
+    const prize = hasPrize ? money(competition.prize_pool) : null;
 
     const normalizedStatus = String(competition.status || "").toUpperCase();
     const isOpen = normalizedStatus === "OPEN";
@@ -293,7 +289,8 @@ function CompetitionDetails() {
         monitoring?.user_role === "participant" ||
         competition.user_role === "participant";
 
-    const topLeaderboardEntry = leaderboard?.[0];
+    const validLeaderboard = leaderboard.filter((entry) => entry.score !== null && entry.score !== undefined && Number.isFinite(Number(entry.score)));
+    const topLeaderboardEntry = validLeaderboard[0];
 
     return (
         <div className="details-shell">
@@ -324,14 +321,14 @@ function CompetitionDetails() {
                                     {normalizedStatus}
                                 </span>
 
-                                <span>Competition ID: {competition.id}</span>
+
                             </div>
 
                             <h1>{competition.title}</h1>
 
                             <div className="details-dates">
-                                <span>▣ Started {competition.start_date || "Not set"}</span>
-                                <span>▣ Ends {competition.end_date || "Not set"}</span>
+                                {competition.start_date && <span>Starts {competition.start_date}</span>}
+                                {competition.end_date && <span>Ends {competition.end_date}</span>}
                                 {competition.my_track_id && (
                                     <span>
                                         ▣ Your track:{" "}
@@ -342,10 +339,10 @@ function CompetitionDetails() {
                         </div>
 
                         <div className="details-hero-actions">
-                            <div className="prize-card">
-                                <span>TOTAL PRIZE POOL</span>
+                            {hasPrize && <div className="prize-card">
+                                <span>PRIZE POOL</span>
                                 <strong>{prize}</strong>
-                            </div>
+                            </div>}
 
                             {userIsOrganizer ? (
                                 <button
@@ -357,7 +354,7 @@ function CompetitionDetails() {
                             ) : userIsParticipant && isOpen ? (
                                 <button
                                     className="organizer-badge clickable"
-                                    onClick={() => navigate(`/competitions/${competitionId}/data-collection`)}
+                                    onClick={() => navigate(`/competitions/${competitionId}/${competition.data_collection_enabled ? "data-collection" : "experiments"}`)}
                                 >
                                     Check Competition →
                                 </button>
@@ -462,62 +459,28 @@ function CompetitionDetails() {
                                     <p className="overview-text">{competition.description}</p>
 
                                     <div className="info-grid">
-                                        <div className="info-box">
-                                            <h3>EVALUATION METRICS</h3>
-
-                                            <div className="metric-row">
-                                                <span>Primary: {competition.primary_metric || "Not selected"}</span>
-
-                                                <div className="metric-bar">
-                                                    <div style={{ width: competition.primary_metric ? "82%" : "20%" }}></div>
-                                                </div>
-                                            </div>
-
-                                            <div className="metric-row">
-                                                <span>Secondary: {competition.secondary_metric || "Not selected"}</span>
-
-                                                <div className="metric-bar small">
-                                                    <div style={{ width: competition.secondary_metric ? "48%" : "20%" }}></div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="info-box">
-                                            <h3>CHALLENGE COMPLEXITY</h3>
-
-                                            <div className="complexity-bars">
-                                                {[0, 1, 2, 3].map((bar) => (
-                                                    <span
-                                                        key={bar}
-                                                        className={bar <= (competition.complexity_level || 0) ? "" : "muted"}
-                                                    ></span>
-                                                ))}
-                                            </div>
-
+                                        {competition.primary_metric && <div className="info-box">
+                                            <h3>EVALUATION</h3>
+                                            <strong>Primary metric: {competition.primary_metric}</strong>
+                                            {competition.secondary_metric && <p>Secondary metric: {competition.secondary_metric}</p>}
+                                        </div>}
+                                        {competition.complexity_level != null && <div className="info-box">
+                                            <h3>DIFFICULTY</h3>
                                             <strong>{complexityText(competition.complexity_level)}</strong>
-
-                                            <p>
-                                                {requiredSkills.length > 0
-                                                    ? `Required skills: ${requiredSkills.join(", ")}.`
-                                                    : "No required skills specified."}
-                                            </p>
-                                        </div>
-
-                                        <div className="info-box" style={{ gridColumn: "1 / -1" }}>
+                                            {requiredSkills.length > 0 && <p>Required skills: {requiredSkills.join(", ")}</p>}
+                                        </div>}
+                                        {((competition.assets || []).length > 0 || (competition.tasks || []).length > 0) && <div className="info-box" style={{ gridColumn: "1 / -1" }}>
                                             <h3>SAMPLE &amp; TASKS</h3>
 
-                                            {(competition.assets || []).length === 0 && (competition.tasks || []).length === 0 ? (
-                                                <p>The organizer hasn't defined the sample structure yet.</p>
-                                            ) : (
-                                                <>
-                                                    <strong>A sample contains</strong>
+                                            <>
+                                                    {(competition.assets || []).length > 0 && <strong>A sample contains</strong>}
                                                     <div className="chip-row">
                                                         {(competition.assets || []).map((a) => (
                                                             <span key={a.key} className="chip">{a.name} · {a.type}</span>
                                                         ))}
                                                     </div>
 
-                                                    <strong style={{ marginTop: 14 }}>Tasks</strong>
+                                                    {(competition.tasks || []).length > 0 && <strong style={{ marginTop: 14 }}>Tasks</strong>}
                                                     <ul className="task-list">
                                                         {(competition.tasks || []).map((t) => {
                                                             const target =
@@ -533,25 +496,24 @@ function CompetitionDetails() {
                                                             );
                                                         })}
                                                     </ul>
-                                                </>
-                                            )}
-                                        </div>
+                                            </>
+                                        </div>}
                                     </div>
                                 </section>
                             </div>
 
                             <aside className="details-right">
-                                <section className="side-card performers-card">
+                                {topLeaderboardEntry && <section className="side-card performers-card">
                                     <h3>TOP PERFORMERS</h3>
 
                                     <div className="performer first">
-                                        <strong>{topLeaderboardEntry ? `0${topLeaderboardEntry.rank}` : "01"}</strong>
+                                        <strong>{String(topLeaderboardEntry.rank).padStart(2, "0")}</strong>
 
                                         <div>
-                                            <b>{topLeaderboardEntry ? `Participant ${topLeaderboardEntry.user_id}` : "No submissions yet"}</b>
+                                            <b>{topLeaderboardEntry.team_name || topLeaderboardEntry.user_name || `Participant ${topLeaderboardEntry.user_id}`}</b>
                                             <p>
                                                 {competition.primary_metric || "Metric"}:{" "}
-                                                {topLeaderboardEntry ? fmtScore(topLeaderboardEntry.score) : "pending"}
+                                                {fmtScore(topLeaderboardEntry.score)}
                                             </p>
                                         </div>
 
@@ -561,9 +523,9 @@ function CompetitionDetails() {
                                     <button type="button" onClick={() => setActiveTab("leaderboard")}>
                                         Full Leaderboard
                                     </button>
-                                </section>
+                                </section>}
 
-                                {phases.length > 0 ? (
+                                {competition.phases_enabled && phases.length > 0 ? (
                                     <section className="side-card timeline-card">
                                         <h3>PHASES</h3>
 
@@ -630,13 +592,13 @@ function CompetitionDetails() {
                                     </section>
                                 ) : null}
 
-                                <section className="teams-card">
+                                {competition.max_teams != null && Number(competition.max_teams) > 0 && <section className="teams-card">
                                     <span>♙</span>
                                     <div>
-                                        <strong>{competition.max_teams || "∞"}</strong>
+                                        <strong>{competition.max_teams}</strong>
                                         <p>Max Teams</p>
                                     </div>
-                                </section>
+                                </section>}
 
                                 {competition.tracks_enabled && (
                                     <section className="side-card timeline-card">
@@ -672,20 +634,20 @@ function CompetitionDetails() {
                         <section className="overview-card">
                             <h2>▣ Rules</h2>
                             <p className="overview-text">
-                                {competition.additional_rules || "No additional rules configured."}
+                                {competition.additional_rules || "Competition participation and submission requirements are listed below."}
                             </p>
 
                             <div className="info-grid">
-                                <div className="info-box">
+                                {(competition.max_teams != null || competition.min_members != null || competition.max_members != null) && <div className="info-box">
                                     <h3>TEAM RULES</h3>
-                                    <p>Max teams: {competition.max_teams || "Unlimited"}</p>
-                                    <p>Min members: {competition.min_members || "Not set"}</p>
-                                    <p>Max members: {competition.max_members || "Not set"}</p>
-                                </div>
+                                    {competition.max_teams != null && <p>Max teams: {competition.max_teams || "Unlimited"}</p>}
+                                    {competition.min_members != null && <p>Min members: {competition.min_members}</p>}
+                                    {competition.max_members != null && <p>Max members: {competition.max_members}</p>}
+                                </div>}
 
                                 <div className="info-box">
                                     <h3>SUBMISSION RULES</h3>
-                                    <p>Max submissions/day: {competition.max_submissions_per_day || "Not set"}</p>
+                                    {competition.max_submissions_per_day != null && <p>Max submissions/day: {competition.max_submissions_per_day}</p>}
                                     <p>External data: {competition.allow_external_data ? "Allowed" : "Not allowed"}</p>
                                     <p>Pretrained models: {competition.allow_pretrained_models ? "Allowed" : "Not allowed"}</p>
                                     <p>Code sharing: {competition.require_code_sharing ? "Required" : "Not required"}</p>
@@ -702,13 +664,13 @@ function CompetitionDetails() {
                                                 </p>
                                             ))
                                         ) : (
-                                            <p>No inputs configured.</p>
+                                            null
                                         )}
                                         <p>
                                             Allowed sources:{" "}
-                                            {(dataCollectionCfg.allowed_source_types || []).join(", ") || "Not set"}
+                                            {(dataCollectionCfg.allowed_source_types || []).join(", ")}
                                         </p>
-                                        <p>Annotators per instance: {dataCollectionCfg.annotators_per_instance || "Not set"}</p>
+                                        {dataCollectionCfg.annotators_per_instance != null && <p>Annotators per instance: {dataCollectionCfg.annotators_per_instance}</p>}
                                         <p>
                                             Disagreement adjudication:{" "}
                                             {dataCollectionCfg.adjudication_enabled ? "Enabled" : "Disabled"}
@@ -741,7 +703,7 @@ function CompetitionDetails() {
                                             )}
                                         </>
                                     )}
-                                    <p>Winners per track: {evaluationCfg.winners_per_track || 1}</p>
+                                    {evaluationCfg.winners_per_track != null && <p>Winners per track: {evaluationCfg.winners_per_track}</p>}
                                 </div>
                             </div>
                         </section>
@@ -752,12 +714,12 @@ function CompetitionDetails() {
                             <div className="datasets-head">
                                 <h2>▣ Available Datasets</h2>
 
-                                <button
+                                {userIsOrganizer && <button
                                     type="button"
                                     onClick={() => navigate(`/competitions/${competitionId}/dataset-hub`)}
                                 >
-                                    View File Documentation
-                                </button>
+                                    Manage dataset files
+                                </button>}
                             </div>
 
                             {datasetsLoading ? (
@@ -770,8 +732,8 @@ function CompetitionDetails() {
                             ) : datasets.length === 0 ? (
                                 <div className="dataset-row">
                                     <div>
-                                        <strong>{competition.datasets_count || 0} dataset file(s) configured</strong>
-                                        <p>No dataset files are currently visible for this competition.</p>
+                                        <strong>{userIsOrganizer ? "Dataset files" : "Available datasets"}</strong>
+                                        <p>{userIsOrganizer ? "No reference datasets have been uploaded." : "Reference evaluation datasets are private. Collected datasets are published in the Dataset Hub after the competition closes."}</p>
                                     </div>
                                 </div>
                             ) : (
@@ -809,7 +771,7 @@ function CompetitionDetails() {
                                             className="dataset-row"
                                         >
                                             <div>
-                                                <strong>#{entry.rank} Participant {entry.user_id}</strong>
+                                                <strong>#{entry.rank} {entry.team_name || entry.user_name || `Participant ${entry.user_id}`}</strong>
                                                 <p>
                                                     Score: {fmtScore(entry.score)} · Metric:{" "}
                                                     {entry.metric_name || competition.primary_metric || "Score"}
@@ -828,7 +790,7 @@ function CompetitionDetails() {
                         <section className="overview-card">
                             <h2>▣ Teams</h2>
                             <p className="overview-text">Places: {competition.max_teams || "Unlimited"}</p>
-                            <p className="overview-text">Teams and participants so far: {monitoring?.teams_count ?? 0} / {monitoring?.participants_count ?? 0}</p>
+                            <p className="overview-text">Teams: {monitoring?.teams_count ?? 0} · Solo participants: {monitoring?.solo_participants_count ?? 0} · Total participants: {monitoring?.participants_count ?? 0}</p>
 
                             <div className="info-box" style={{ marginTop: 20 }}>
                                 <h3>WHO CAN JOIN</h3>

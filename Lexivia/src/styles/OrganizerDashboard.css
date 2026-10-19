@@ -599,3 +599,27 @@ button.stat-card:disabled { opacity: 1; }
 .jc-btn { height: 40px; padding: 0 18px; border-radius: 9px; font-weight: 600; font-size: 14px; cursor: pointer; font-family: inherit; border: 1px solid transparent; }
 .jc-btn-primary { background: #2d5cf6; color: #fff; }
 .jc-btn-ghost { background: #fff; border-color: #d1d5db; color: #374151; }
+/* Organizer workspace refresh — local styles, no shared component overrides */
+.organizer-layout .organizer-main { padding-top: 24px; max-width: 1800px; }
+.organizer-layout .organizer-header { gap: 22px; align-items: center; flex-wrap: wrap; }
+.organizer-layout .organizer-title-row { flex-wrap: wrap; }
+.organizer-layout .organizer-actions { flex-wrap: wrap; }
+.organizer-layout .stat-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.organizer-layout .stat-card { min-height: 125px; border-radius: 13px; box-shadow: 0 2px 8px rgba(15,23,42,.025); }
+.organizer-layout .stat-card:hover:not(:disabled) { box-shadow: 0 8px 22px rgba(15,23,42,.08); }
+.organizer-layout .organizer-content-grid { align-items: start; grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr); }
+.organizer-layout .organizer-content-grid > :only-child { grid-column: 1 / -1; }
+.organizer-layout .organizer-content-grid .panel { margin-bottom: 0; }
+.organizer-layout .organizer-overview-head, .organizer-layout .organizer-progress-title { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+.organizer-layout .organizer-overview-head h2, .organizer-layout .organizer-progress-title h2 { margin:0; }
+.organizer-layout .organizer-overview-head button, .organizer-layout .organizer-progress-title button { background:none; border:0; color:#2d5cf6; font-weight:700; font-size:12px; cursor:pointer; white-space:nowrap; }
+.organizer-layout .organizer-progress { margin-bottom:20px; padding:21px 24px; }
+.organizer-layout .organizer-progress-stats { display:flex; flex-wrap:wrap; gap:16px; color:#667085; font-size:12px; margin:16px 0; }
+.organizer-layout .organizer-progress-stats strong { color:#101828; font-size:16px; margin-right:4px; }
+.organizer-layout .organizer-progress-warning, .organizer-layout .organizer-progress-warning strong { color:#b45309; }
+.organizer-layout .organizer-progress-track { height:8px; border-radius:99px; background:#edf1f8; overflow:hidden; }
+.organizer-layout .organizer-progress-track div { height:100%; background:#2d5cf6; border-radius:99px; }
+.organizer-layout .setup-section { background:#fff; }
+.organizer-layout .top-performers-panel { height:auto; }
+@media(max-width:1050px) { .organizer-layout .organizer-content-grid { grid-template-columns: 1fr; } }
+@media(max-width:700px) { .organizer-layout .organizer-main { padding:18px 14px 30px; } .organizer-layout .organizer-title-row h1 { font-size:23px; } .organizer-layout .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .organizer-layout .stat-card { padding:16px; } .organizer-layout .panel { padding:18px; } }

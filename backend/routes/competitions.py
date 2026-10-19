@@ -1837,7 +1837,7 @@ def list_joined_teams(
 # Submissions (organizer-only — recent submissions list)
 # ─────────────────────────────────────────────────────────────────────────────
 
-@router.get("/competitions/{competition_id}/submissions")
+@router.get("/competitions/{competition_id}/organizer-submissions")
 def list_recent_submissions(
     competition_id: str,
     limit: int = 20,
@@ -2068,7 +2068,11 @@ def get_competition_monitoring(
         "user_role": role,
         "competition_status": compute_competition_status(competition),
         "participants_count": participants_count,
-        "teams_count": team_count if team_count > 0 else participants_count,
+        "teams_count": team_count,
+        "solo_participants_count": participants_count - db.query(CompetitionParticipant).filter(
+            CompetitionParticipant.competition_id == competition_id,
+            CompetitionParticipant.team_id.isnot(None),
+        ).count(),
         "max_teams": competition.max_teams,
         "datasets_count": datasets_count,
         "data_collection_enabled": data_collection_enabled,

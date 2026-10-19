@@ -242,6 +242,13 @@ async def upload_hidden_dataset(
     if not competition:
         raise HTTPException(status_code=404, detail="Competition not found")
 
+    organizer = db.query(CompetitionOrganizer.id).filter(
+        CompetitionOrganizer.competition_id == competition_id,
+        CompetitionOrganizer.user_id == str(current_user.id),
+    ).first()
+    if not organizer:
+        raise HTTPException(status_code=403, detail="Only competition organizers can manage reference datasets")
+
     file_bytes = await file.read()
     file_size_mb = len(file_bytes) / (1024 * 1024)
     max_mb = DATASET_UPLOAD_CONFIG["max_file_size_mb"]
@@ -294,6 +301,15 @@ def list_datasets(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    # These records are organizer-uploaded reference/hidden evaluation files.
+    # Do not reveal their filenames, storage paths or existence to participants.
+    organizer = db.query(CompetitionOrganizer.id).filter(
+        CompetitionOrganizer.competition_id == competition_id,
+        CompetitionOrganizer.user_id == str(current_user.id),
+    ).first()
+    if not organizer:
+        return []
+
     records = (
         db.query(CompetitionDataset)
         .filter(CompetitionDataset.competition_id == competition_id)
@@ -321,6 +337,13 @@ def delete_dataset(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    organizer = db.query(CompetitionOrganizer.id).filter(
+        CompetitionOrganizer.competition_id == competition_id,
+        CompetitionOrganizer.user_id == str(current_user.id),
+    ).first()
+    if not organizer:
+        raise HTTPException(status_code=403, detail="Only competition organizers can delete reference datasets")
+
     record = db.query(CompetitionDataset).filter(
         CompetitionDataset.id == dataset_id,
         CompetitionDataset.competition_id == competition_id,
