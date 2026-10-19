@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import CompetitionSidebar from "../components/CompetitionSidebar";
+import { withPhaseGate } from "../components/PhaseGate";
 import CompetitionTopbar from "../components/CompetitionTopbar";
 import "../styles/DataCollection.css";
 import "../styles/DatasetOverview.css";
@@ -368,7 +369,7 @@ function Samples({ competitionId, me }) {
 // Page
 // ─────────────────────────────────────────────────────────────────────────────
 
-export default function DatasetOverview() {
+function DatasetOverview() {
   const params = useParams();
   const competitionId = params.id ?? params.competitionId;
 
@@ -446,3 +447,5 @@ export default function DatasetOverview() {
     </div>
   );
 }
+
+export default withPhaseGate(DatasetOverview, "team-dataset");

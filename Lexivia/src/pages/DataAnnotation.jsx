@@ -26,6 +26,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import CompetitionSidebar from "../components/CompetitionSidebar";
+import { withPhaseGate } from "../components/PhaseGate";
 import CompetitionTopbar from "../components/CompetitionTopbar";
 import "../styles/DataCollection.css";
 import "../styles/DataAnnotation.css";
@@ -517,7 +518,7 @@ function MyAnswers({ competitionId, onChanged, notify }) {
 // Page
 // ─────────────────────────────────────────────────────────────────────────────
 
-export default function DataAnnotation() {
+function DataAnnotation() {
   const params = useParams();
   const competitionId = params.id ?? params.competitionId;
   const navigate = useNavigate();
@@ -725,3 +726,5 @@ export default function DataAnnotation() {
     </div>
   );
 }
+
+export default withPhaseGate(DataAnnotation, "data-annotation");

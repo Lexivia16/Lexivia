@@ -25,6 +25,7 @@ from schemas import DataSampleIn
 from supabase_client import supabase
 from services.validation_service import validate_sample
 from services.participant_scope import apply_scope, describe_scope, member_names, resolve_scope
+from services.phase_access import enforce_page
 from services.rules_service import license_of
 from services.sample_service import (
     MAX_ASSET_BYTES, MIME_BY_EXT, check_assets, file_ext, wav_duration,
@@ -47,6 +48,7 @@ async def create_text_sample(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    enforce_page(db, body.competition_id, current_user.id, "data-collection")
     result = await validate_sample(
         text_content=body.text_content,
         annotation=body.annotation,
@@ -103,6 +105,7 @@ async def create_audio_sample(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    enforce_page(db, competition_id, current_user.id, "data-collection")
     try:
         ann_dict = json.loads(annotation)
     except json.JSONDecodeError:
@@ -166,6 +169,7 @@ async def bulk_import(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    enforce_page(db, competition_id, current_user.id, "data-collection")
     inserted = 0
     rejected = 0
 
@@ -363,7 +367,7 @@ async def create_sample(
     ).first() is not None
     if not joined and not is_organizer:
         raise HTTPException(status_code=403, detail="Join this competition to contribute samples")
-    scope = resolve_scope(db, competition_id, uid)   # the team / solo scope this sample belongs to
+    scope = resolve_scope(db, competition_id, uid, page="data-collection")   # the team / solo scope this sample belongs to
 
     components = (
         db.query(DataComponent)

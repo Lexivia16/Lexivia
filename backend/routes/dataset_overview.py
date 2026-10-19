@@ -66,7 +66,7 @@ def _kind(asset_type: str) -> str:
 def dataset_overview(competition_id: str, view: Optional[str] = None, db: Session = Depends(get_db),
                      current_user=Depends(get_current_user)):
     # ctx is scoped to the caller's team / solo scope (organizers: all, or ?view=team:12)
-    ctx = _Ctx(db, competition_id, str(current_user.id), view)
+    ctx = _Ctx(db, competition_id, str(current_user.id), view, page="team-dataset")
     ctx.load_samples(db, competition_id)
     structure = ctx.structure
     sample_ids = [s.id for s in ctx.samples]
@@ -225,7 +225,7 @@ def dataset_samples(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    ctx = _Ctx(db, competition_id, str(current_user.id), view)
+    ctx = _Ctx(db, competition_id, str(current_user.id), view, page="team-dataset")
     ctx.load_samples(db, competition_id)
 
     wanted = STATUS_FILTERS[status]

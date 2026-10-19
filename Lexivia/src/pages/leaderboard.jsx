@@ -12,6 +12,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "../config/supabase.js";
 import CompetitionSidebar from "../components/CompetitionSidebar";
+import { withPhaseGate } from "../components/PhaseGate";
 import CompetitionTopbar from "../components/CompetitionTopbar";
 import "../Styles/leaderboard.css";
 
@@ -211,7 +212,7 @@ function ScoreBar({ score, maxScore, higherIsBetter }) {
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
-export default function Leaderboard() {
+function Leaderboard() {
     const { competitionId } = useParams();
     const navigate = useNavigate();
 
@@ -542,3 +543,5 @@ export default function Leaderboard() {
         </div>
     );
 }
+
+export default withPhaseGate(Leaderboard, "leaderboard");

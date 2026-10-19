@@ -245,9 +245,9 @@ class _Access:
         self.ws_key = workspace_scope_key(scope, user_id)     # scope_key on workspace / run rows
 
 
-def scoped_access(competition_id: str, user_id: str, db: Session) -> _Access:
+def scoped_access(competition_id: str, user_id: str, db: Session, page: str | None = "experiments") -> _Access:
     competition = require_competition_access(competition_id, user_id, db)
-    scope = resolve_scope(db, competition_id, str(user_id))
+    scope = resolve_scope(db, competition_id, str(user_id), page=page)
     return _Access(competition, scope, str(user_id))
 
 

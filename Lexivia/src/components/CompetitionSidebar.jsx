@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import "./CompetitionSidebar.css";
+import "./PhaseGate.css";
+import { usePhaseAccess, isPageLocked } from "./usePhaseAccess";
 
 const API = "http://127.0.0.1:8000";
 
@@ -172,6 +174,9 @@ function CompetitionSidebar({ competitionId: propCompetitionId, competitionTitle
     };
   }, [competitionId, competitionTitle]);
 
+  const { access } = usePhaseAccess(competitionId);
+  const currentPhase = access?.enabled ? access.current : null;
+
   const titleToShow = competitionTitle || loadedTitle || "Competition";
 
   const activeKey = useMemo(() => {
@@ -204,18 +209,37 @@ function CompetitionSidebar({ competitionId: propCompetitionId, competitionTitle
         </span>
       </div>
 
+      {access?.enabled && (currentPhase || access.state === "not_started") && (
+        <div className="csidebar-phase">
+          <b>Current phase</b>
+          <span>{currentPhase ? currentPhase.name : "Not started yet"}</span>
+        </div>
+      )}
+
       <nav className="csidebar-nav">
-        {NAV_ITEMS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            className={`csidebar-item ${activeKey === item.key ? "active" : ""}`}
-            onClick={() => goToCompetitionPage(item.path)}
-          >
-            {item.icon}
-            <span>{item.label}</span>
-          </button>
-        ))}
+        {NAV_ITEMS.map((item) => {
+          const locked = isPageLocked(access, item.key);
+          return (
+            <button
+              key={item.key}
+              type="button"
+              className={`csidebar-item ${activeKey === item.key ? "active" : ""} ${locked ? "locked" : ""}`}
+              title={locked ? "Locked in the current phase" : undefined}
+              onClick={() => goToCompetitionPage(item.path)}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+              {locked && (
+                <span className="csidebar-lock" aria-label="Locked">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="4" y="11" width="16" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </span>
+              )}
+            </button>
+          );
+        })}
       </nav>
 
       <div className="csidebar-bottom">
@@ -229,6 +253,19 @@ function CompetitionSidebar({ competitionId: propCompetitionId, competitionTitle
             <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.05.05a2 2 0 1 1-2.83 2.83l-.05-.05a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.04 1.56V22a2 2 0 0 1-4 0v-.08a1.7 1.7 0 0 0-1.04-1.56 1.7 1.7 0 0 0-1.87.34l-.05.05a2 2 0 1 1-2.83-2.83l.05-.05A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.04H3a2 2 0 0 1 0-4h.04A1.7 1.7 0 0 0 4.6 8.4a1.7 1.7 0 0 0-.34-1.87l-.05-.05a2 2 0 1 1 2.83-2.83l.05.05A1.7 1.7 0 0 0 8.96 4.04 1.7 1.7 0 0 0 10 2.48V2a2 2 0 0 1 4 0v.48a1.7 1.7 0 0 0 1.04 1.56 1.7 1.7 0 0 0 1.87-.34l.05-.05a2 2 0 1 1 2.83 2.83l-.05.05A1.7 1.7 0 0 0 19.4 8.4a1.7 1.7 0 0 0 1.56 1.56H21a2 2 0 0 1 0 4h-.04A1.7 1.7 0 0 0 19.4 15z" />
           </CIcon>
           Settings
+        </button>
+
+        <button
+          type="button"
+          className="csidebar-util"
+          onClick={() => goToCompetitionPage("support")}
+        >
+          <CIcon>
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.1 9a3 3 0 1 1 5.8 1c0 2-3 2.5-3 4" />
+            <path d="M12 17h.01" />
+          </CIcon>
+          Support
         </button>
       </div>
     </aside>

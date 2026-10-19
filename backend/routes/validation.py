@@ -101,13 +101,15 @@ def _parse_json_list(value) -> list:
     return []
 
 
-def _require_access(competition_id: str, user_id: str, db: Session):
+def _require_access(competition_id: str, user_id: str, db: Session, page: str | None = "dataset-hub"):
     """
     The caller's scope (their team / solo participant; organizers see everything).
     Raises 403 if not a member at all. Everything below filters on this scope so a team
     only ever validates, versions and exports its OWN samples.
     """
-    return resolve_scope(db, competition_id, user_id)
+    # page: sidebar key whose phase lock applies (403 for participants while "Validation" is locked).
+    # None = no phase check, for read-only lookups other pages also use.
+    return resolve_scope(db, competition_id, user_id, page=page)
 
 
 def _scoped_samples(db: Session, competition_id: str, scope):
@@ -523,7 +525,7 @@ def list_versions(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    scope = _require_access(competition_id, str(current_user.id), db)
+    scope = _require_access(competition_id, str(current_user.id), db, page=None)
 
     rows = (
         db.query(DatasetVersion)
@@ -864,7 +866,7 @@ def get_pinned_version(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    scope = _require_access(competition_id, str(current_user.id), db)
+    scope = _require_access(competition_id, str(current_user.id), db, page=None)
     v = db.query(DatasetVersion).filter(
         DatasetVersion.competition_id == competition_id,
         DatasetVersion.scope_key == scope.write_key,

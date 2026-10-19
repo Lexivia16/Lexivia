@@ -46,6 +46,7 @@ from models import (
 
 from models_teams import Team, TeamMember
 from services.participant_scope import resolve_scope, workspace_owner, workspace_scope_key
+from services.phase_access import enforce_page
 
 from supabase_client import supabase
 from .utils import get_db, get_current_user
@@ -406,7 +407,7 @@ def list_team_experiments(
         visible_user_ids = _get_team_user_ids(team_id, current_user.id, competition_id, db)
         team_name        = _get_team_name(team_id, db)
         # runs are matched on the team/solo scope, not on a list of user ids
-        ws_key = workspace_scope_key(resolve_scope(db, competition_id, str(current_user.id)), str(current_user.id))
+        ws_key = workspace_scope_key(resolve_scope(db, competition_id, str(current_user.id), page="experiment-registry"), str(current_user.id))
 
         runs = (
             db.query(ExperimentRun)
@@ -498,7 +499,7 @@ def submit_from_experiment(
         raise HTTPException(status_code=404, detail="Experiment run not found")
 
     # Any member of the run's team may submit it; nobody outside that team can see it exists.
-    scope  = resolve_scope(db, competition_id, str(current_user.id))
+    scope  = resolve_scope(db, competition_id, str(current_user.id), page="experiment-registry")
     ws_key = workspace_scope_key(scope, str(current_user.id))
     owner  = workspace_owner(scope, str(current_user.id))
     if run.scope_key != ws_key:
@@ -652,6 +653,7 @@ def get_rich_leaderboard(
       - Team name shown for team entries; user name for solo
       - Self-heals NULL team_id on old submissions at read time
     """
+    enforce_page(db, competition_id, current_user.id, "leaderboard")
     is_organizer = db.query(CompetitionOrganizer).filter(
         CompetitionOrganizer.competition_id == competition_id,
         CompetitionOrganizer.user_id == current_user.id,

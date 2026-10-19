@@ -17,6 +17,7 @@ import CompetitionTopbar from "../components/CompetitionTopbar";
 import DataHealthPanel from "../components/DataHealthPanel";
 import RawSamplesTable from "../components/RawSamplesTable";
 import "../styles/DatasetHub.css";
+import { withPhaseGate } from "../components/PhaseGate";
 
 const API = "http://127.0.0.1:8000";
 function authHeader() {
@@ -403,7 +404,7 @@ function EmbeddingVisualizer() {
 }
 
 // ─── Main DatasetHub page ───────────────────────────────────────────────────────
-export default function DatasetHub() {
+function DatasetHub() {
     const { competitionId } = useParams();
 
     const [competition, setCompetition] = useState(null);
@@ -639,3 +640,5 @@ export default function DatasetHub() {
         </div>
     );
 }
+
+export default withPhaseGate(DatasetHub, "dataset-hub");

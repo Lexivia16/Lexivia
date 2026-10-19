@@ -44,6 +44,7 @@ from services.structure_service import (
     validate_or_400, sync_structure, load_structure, task_types_by_competition,
 )
 from services.rules_service import active_tracks, rules_to_accept
+from services.phase_access import PAGE_KEYS, phase_state
 from services.eligibility_service import (
     check_individual, check_team, describe_rules, read_rules,
 )
@@ -331,6 +332,17 @@ def validate_phases_config(phases: list, start=None, end=None):
             raise HTTPException(status_code=400, detail="Every phase needs a name")
         if not p.get("durationDays") or int(p["durationDays"]) <= 0:
             raise HTTPException(status_code=400, detail=f"Phase '{p.get('name')}' needs a duration greater than 0 days")
+        # members read this on the locked-page screen
+        if not (p.get("description") or "").strip():
+            raise HTTPException(status_code=400, detail=f"Phase '{p.get('name')}' needs a description")
+        # allowedPages: missing = legacy phase (every page open); otherwise a list of known page keys
+        pages = p.get("allowedPages")
+        if pages is not None:
+            if not isinstance(pages, list):
+                raise HTTPException(status_code=400, detail=f"Phase '{p.get('name')}': allowedPages must be a list")
+            unknown = [k for k in pages if k not in PAGE_KEYS]
+            if unknown:
+                raise HTTPException(status_code=400, detail=f"Phase '{p.get('name')}': unknown page(s) {', '.join(map(str, unknown))}")
     if start and end:
         total = sum(int(p["durationDays"]) for p in phases)
         window = (end - start).days + 1
@@ -2103,6 +2115,22 @@ def get_competition_monitoring(
 # ─────────────────────────────────────────────────────────────────────────────
 # Get single competition
 # ─────────────────────────────────────────────────────────────────────────────
+
+@router.get("/competitions/{competition_id}/phase-access")
+def get_phase_access(
+    competition_id: str,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    """Current phase + which sidebar pages are open. Read by the sidebar and by withPhaseGate."""
+    competition = db.query(Competition).filter(Competition.id == competition_id).first()
+    if not competition:
+        raise HTTPException(status_code=404, detail="Competition not found")
+    role = get_user_role(db, competition_id, current_user.id)
+    if competition.is_draft and role != "organizer":
+        raise HTTPException(status_code=404, detail="Competition not found")
+    return {**phase_state(competition), "is_organizer": role == "organizer"}
+
 
 @router.get("/competitions/{competition_id}")
 def get_competition_details(

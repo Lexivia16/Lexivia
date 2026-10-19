@@ -11,6 +11,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import CompetitionSidebar from "../components/CompetitionSidebar";
+import { withPhaseGate } from "../components/PhaseGate";
 import CompetitionTopbar from "../components/CompetitionTopbar";
 import "../Styles/ExperimentRegistry.css";
 
@@ -227,7 +228,7 @@ function SubmitModal({ run, primaryMetric, onClose, onConfirm, submitting, resul
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
-export default function ExperimentRegistry() {
+function ExperimentRegistry() {
     const { competitionId } = useParams();
     const navigate = useNavigate();
 
@@ -680,3 +681,5 @@ export default function ExperimentRegistry() {
         </div>
     );
 }
+
+export default withPhaseGate(ExperimentRegistry, "experiment-registry");

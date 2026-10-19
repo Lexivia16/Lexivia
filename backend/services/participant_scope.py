@@ -78,13 +78,16 @@ def members_of(db: Session, competition_id: str, key: Optional[str]) -> tuple:
 
 
 def resolve_scope(db: Session, competition_id: str, user_id: str,
-                  requested: Optional[str] = None) -> Scope:
+                  requested: Optional[str] = None, page: Optional[str] = None) -> Scope:
     """
     The caller's scope in this competition.
       participant -> their own team/solo scope (`requested` is ignored: nobody can
                      ask for somebody else's view)
       organizer   -> all scopes, or one scope when `requested` is given
       otherwise   -> 403
+    `page` (sidebar key, e.g. "data-collection"): when given, a participant gets 403 if
+    that page is locked in the competition's current phase (see services/phase_access.py).
+    Organizers are never blocked.
     """
     user_id = str(user_id)
 
@@ -100,6 +103,10 @@ def resolve_scope(db: Session, competition_id: str, user_id: str,
         CompetitionParticipant.user_id == user_id).first()
     if not part or (part.status or "joined").lower() in BLOCKED_STATUSES:
         raise HTTPException(status_code=403, detail="Join this competition to access it")
+
+    if page:
+        from services.phase_access import assert_page_open
+        assert_page_open(db, competition_id, page)
 
     if part.team_id:
         key = team_key(part.team_id)

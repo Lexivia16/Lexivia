@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "../config/supabase.js";
 import CompetitionSidebar from "../components/CompetitionSidebar";
+import { withPhaseGate } from "../components/PhaseGate";
 import "../styles/Experiments.css";
 import CompetitionTopbar from "../components/CompetitionTopbar";
 
@@ -251,7 +252,7 @@ function SaveModal({ saving, onClose, onSave }) {
     );
 }
 
-export default function Experiments() {
+function Experiments() {
     const { competitionId } = useParams();
 
     const [competition, setCompetition] = useState(null);
@@ -1296,3 +1297,5 @@ export default function Experiments() {
         </div>
     );
 }
+
+export default withPhaseGate(Experiments, "experiments");

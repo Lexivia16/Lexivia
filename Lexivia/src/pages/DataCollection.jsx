@@ -25,6 +25,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import CompetitionSidebar from "../components/CompetitionSidebar";
+import { withPhaseGate } from "../components/PhaseGate";
 import CompetitionTopbar from "../components/CompetitionTopbar";
 import "../styles/DataCollection.css";
 
@@ -375,7 +376,7 @@ function Toast({ message, onDone }) {
 // Page
 // ─────────────────────────────────────────────────────────────────────────────
 
-export default function DataCollection() {
+function DataCollection() {
   const params = useParams();
   const competitionId = params.id ?? params.competitionId;
   const navigate = useNavigate();
@@ -611,3 +612,5 @@ export default function DataCollection() {
     </div>
   );
 }
+
+export default withPhaseGate(DataCollection, "data-collection");

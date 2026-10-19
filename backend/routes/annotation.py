@@ -73,7 +73,8 @@ def _is_closed(comp) -> bool:
 class _Ctx:
     """Everything needed to evaluate a competition's samples."""
 
-    def __init__(self, db: Session, competition_id: str, user_id: str, view: Optional[str] = None):
+    def __init__(self, db: Session, competition_id: str, user_id: str, view: Optional[str] = None,
+                 page: Optional[str] = "data-annotation"):
         self.now = datetime.utcnow()
         self.user_id = user_id
         self.comp = db.query(Competition).filter(Competition.id == competition_id).first()
@@ -84,7 +85,7 @@ class _Ctx:
 
         # A team (or solo participant) only ever sees its own samples. Organizers see all of
         # them, or one team's when `view` is passed.
-        self.scope = resolve_scope(db, competition_id, user_id, requested=view)
+        self.scope = resolve_scope(db, competition_id, user_id, requested=view, page=page)
         self.is_organizer = self.scope.is_organizer
 
         self.settings = read_settings(self.comp.dataset_config)

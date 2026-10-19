@@ -59,6 +59,21 @@ const SOURCE_TYPE_OPTIONS = [
 // Largest "annotators per instance" accepted (keep in sync with MAX_ANNOTATORS_PER_INSTANCE in routes/competitions.py).
 const MAX_ANNOTATORS = 25;
 
+// Pages of the competition area (same keys as the sidebar in CompetitionSidebar.jsx).
+// For each phase the organizer picks which of these members may open; the rest show as locked.
+// "Support" is always open, so it isn't listed.
+const PHASE_PAGES = [
+    { key: "data-collection", label: "Data Collection" },
+    { key: "data-annotation", label: "Annotation" },
+    { key: "team-dataset", label: "Dataset" },
+    { key: "dataset-hub", label: "Validation" },
+    { key: "experiments", label: "Workspace" },
+    { key: "experiment-registry", label: "Experiments" },
+    { key: "leaderboard", label: "Leaderboard" },
+    { key: "documentation", label: "Documentation" },
+];
+const ALL_PHASE_PAGE_KEYS = PHASE_PAGES.map((p) => p.key);
+
 // Which kind of task answer each metric can score; used to warn when no task produces that kind of answer.
 const METRIC_ANSWER_SHAPES = {
     "Accuracy": ["labels", "spans"],
@@ -340,8 +355,16 @@ const initialForm = {
     // → break → training).
     phasesEnabled: false,
     phases: [
-        { id: 1, name: "Data Collection & Annotation", durationDays: 14, description: "" },
-        { id: 2, name: "Model Training & Leaderboard", durationDays: 10, description: "" },
+        {
+            id: 1, name: "Data Collection & Annotation", durationDays: 14,
+            description: "Collect and annotate data with your team. Model training opens in the next phase.",
+            allowedPages: ["data-collection", "data-annotation", "team-dataset", "dataset-hub", "documentation"],
+        },
+        {
+            id: 2, name: "Model Training & Leaderboard", durationDays: 10,
+            description: "Train models on the validated dataset and submit them to the leaderboard.",
+            allowedPages: ["experiments", "experiment-registry", "leaderboard", "documentation"],
+        },
     ],
 
     // Data Collection: participants source, record, or adapt their own raw
@@ -460,7 +483,9 @@ function mapCompetitionToForm(c) {
         tracks: tracksCfg,
 
         phasesEnabled: !!taskConfig.phases_enabled,
-        phases: phasesCfg && phasesCfg.length ? phasesCfg : initialForm.phases,
+        phases: phasesCfg && phasesCfg.length
+            ? phasesCfg.map((p) => ({ ...p, allowedPages: Array.isArray(p.allowedPages) ? p.allowedPages : ALL_PHASE_PAGE_KEYS }))
+            : initialForm.phases,
 
         participantSourcedData: !!taskConfig.data_collection_enabled,
         // The instance inputs are NOT stored on the form: a contributed
@@ -887,7 +912,7 @@ function CreateCompetition({ editMode = false }) {
     const addPhase = () => {
         setForm((prev) => ({
             ...prev,
-            phases: [...prev.phases, { id: Date.now(), name: "", durationDays: 7, description: "" }],
+            phases: [...prev.phases, { id: Date.now(), name: "", durationDays: 7, description: "", allowedPages: ["documentation"] }],
         }));
     };
 
@@ -896,6 +921,21 @@ function CreateCompetition({ editMode = false }) {
             ...prev,
             phases: prev.phases.map((p) => (p.id === id ? { ...p, [field]: value } : p)),
         }));
+    };
+
+    const togglePhasePage = (id, pageKey) => {
+        setForm((prev) => ({
+            ...prev,
+            phases: prev.phases.map((p) => {
+                if (p.id !== id) return p;
+                const cur = p.allowedPages || [];
+                return { ...p, allowedPages: cur.includes(pageKey) ? cur.filter((k) => k !== pageKey) : [...cur, pageKey] };
+            }),
+        }));
+    };
+
+    const setPhasePages = (id, pages) => {
+        setForm((prev) => ({ ...prev, phases: prev.phases.map((p) => (p.id === id ? { ...p, allowedPages: pages } : p)) }));
     };
 
     const removePhase = (id) => {
@@ -1042,6 +1082,8 @@ function CreateCompetition({ editMode = false }) {
             form.phases.forEach((p) => {
                 if (!p.name.trim())
                     nextErrors[`phaseName-${p.id}`] = "Phase name is required.";
+                if (!(p.description || "").trim())
+                    nextErrors[`phaseDesc-${p.id}`] = "Add a short description — members see it when they open a locked page.";
                 if (!p.durationDays || Number(p.durationDays) <= 0)
                     nextErrors[`phaseDuration-${p.id}`] = "Duration must be greater than 0 days.";
             });
@@ -1166,7 +1208,9 @@ function CreateCompetition({ editMode = false }) {
                 order: i + 1,
                 name: p.name.trim(),
                 durationDays: Number(p.durationDays) || 1,
-                description: p.description || "",
+                description: (p.description || "").trim(),
+                // page keys members may open during this phase; everything else shows as locked
+                allowedPages: (p.allowedPages || []).filter((k) => ALL_PHASE_PAGE_KEYS.includes(k)),
             }));
         }
 
@@ -2005,9 +2049,10 @@ function CreateCompetition({ editMode = false }) {
                 <div>
                     <h3 className="create-card-title">Competition Phases</h3>
                     <p className="create-card-subtitle">
-                        Define the ordered stages participants move through (e.g. Data Collection
-                        → organizer break → Model Training). The platform drives what each page
-                        shows from this phase state, rather than hard-coded dates.
+                        Add as many phases as you need and name them however you like. For each phase,
+                        choose which pages members can open; every other page is locked and tells
+                        members which phase the competition is in, using the name and description
+                        you write here. Phases run one after another starting on the start date.
                     </p>
                 </div>
                 <button type="button" className="soft-action-btn" onClick={addPhase}>
@@ -2055,13 +2100,46 @@ function CreateCompetition({ editMode = false }) {
                         </div>
                     </div>
                     <div className="create-section">
-                        <label>Description</label>
+                        <label>Description <span className="required-star">*</span></label>
                         <textarea
+                            className={errors[`phaseDesc-${phase.id}`] ? "input-error" : ""}
                             rows={2}
-                            placeholder="What happens during this phase, and what freezes at the end of it?"
+                            placeholder="What happens during this phase, and what freezes at the end of it? Members see this on locked pages."
                             value={phase.description}
                             onChange={(e) => updatePhase(phase.id, "description", e.target.value)}
                         />
+                        <ErrorMessage name={`phaseDesc-${phase.id}`} />
+                    </div>
+                    <div className="create-section">
+                        <label>Pages members can open in this phase</label>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "6px 0" }}>
+                            {PHASE_PAGES.map((pg) => {
+                                const on = (phase.allowedPages || []).includes(pg.key);
+                                return (
+                                    <label
+                                        key={pg.key}
+                                        style={{
+                                            display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer",
+                                            padding: "6px 12px", borderRadius: 999, fontSize: 13, fontWeight: 600,
+                                            border: on ? "1px solid #10b981" : "1px solid #d1d5db",
+                                            background: on ? "#ecfdf5" : "transparent",
+                                        }}
+                                    >
+                                        <input type="checkbox" checked={on} onChange={() => togglePhasePage(phase.id, pg.key)} />
+                                        {pg.label}
+                                    </label>
+                                );
+                            })}
+                        </div>
+                        <div style={{ display: "flex", gap: 8 }}>
+                            <button type="button" className="soft-action-btn" onClick={() => setPhasePages(phase.id, ALL_PHASE_PAGE_KEYS)}>Select all</button>
+                            <button type="button" className="soft-action-btn" onClick={() => setPhasePages(phase.id, [])}>Clear</button>
+                        </div>
+                        <p className="create-card-subtitle" style={{ marginTop: 6 }}>
+                            {(phase.allowedPages || []).length === 0
+                                ? "No pages selected: members will see every page locked during this phase (handy for a break). Support is always available."
+                                : `Locked for members: ${PHASE_PAGES.filter((pg) => !(phase.allowedPages || []).includes(pg.key)).map((pg) => pg.label).join(", ") || "nothing"}. Support is always available. Organizers are never locked out.`}
+                        </p>
                     </div>
                     <div style={{ display: "flex", gap: 8 }}>
                         <button type="button" className="soft-action-btn" disabled={idx === 0} onClick={() => movePhase(phase.id, -1)}>↑ Move Up</button>

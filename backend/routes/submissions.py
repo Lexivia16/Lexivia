@@ -34,6 +34,7 @@ from models import (
 from supabase_client import supabase
 from .utils import get_db, get_current_user
 from services.participant_scope import resolve_scope, workspace_owner, workspace_scope_key
+from services.phase_access import enforce_page
 
 router = APIRouter(tags=["submissions"])
 
@@ -177,7 +178,7 @@ def submit_model(
         raise HTTPException(status_code=403, detail="You must join the competition first")
 
     # FIX: Check daily limit BEFORE creating any DB record
-    scope  = resolve_scope(db, competition_id, str(current_user.id))
+    scope  = resolve_scope(db, competition_id, str(current_user.id), page="experiments")
     ws_key = workspace_scope_key(scope, str(current_user.id))
     owner  = workspace_owner(scope, str(current_user.id))
     _check_daily_limit(competition, str(current_user.id), db, ws_key)
@@ -390,6 +391,7 @@ def get_leaderboard(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    enforce_page(db, competition_id, current_user.id, "leaderboard")
     competition = db.query(Competition).filter(Competition.id == competition_id).first()
     if not competition:
         raise HTTPException(status_code=404, detail="Competition not found")
@@ -452,6 +454,7 @@ def get_leaderboard_rich(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    enforce_page(db, competition_id, current_user.id, "leaderboard")
     from models_teams import Team
 
     competition = db.query(Competition).filter(Competition.id == competition_id).first()
