@@ -484,7 +484,7 @@ function SampleCard({ sample, tasks, assetsByKey, tasksByKey, competitionId }) {
       <div className="dsd-sample-head">
         <span className="dsd-sample-num">Sample #{sample.number}</span>
         <span className="dsd-mono">{sample.id.slice(0, 8)}</span>
-        <span style={{ marginLeft: "auto", fontSize: 12, color: "#94a3b8", fontWeight: 600 }}>
+        <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--lx-muted, #94a3b8)", fontWeight: 600 }}>
           {annotatedTasks.length > 0
             ? `Final decision · ${annotatedTasks.length}/${tasks.length} tasks`
             : "No final decision"}
@@ -541,7 +541,7 @@ function SampleCard({ sample, tasks, assetsByKey, tasksByKey, competitionId }) {
       </div>
 
       {showDetails && (
-        <div className="dsd-sample-body" style={{ borderTop: "1px solid #e2e8f0" }}>
+        <div className="dsd-sample-body" style={{ borderTop: "1px solid var(--lx-line, #e2e8f0)" }}>
           <div className="dsd-col" style={{ gridColumn: "1 / -1" }}>
             <div className="dsd-col-title">What each annotator wrote</div>
             {detailsLoading && <div className="dsd-muted">Loading…</div>}

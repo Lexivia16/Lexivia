@@ -822,7 +822,7 @@ function Experiments() {
     if (pageError) {
         return (
             <div className="ws-boot">
-                <span style={{ color: "#f85149" }}>{pageError}</span>
+                <span style={{ color: "var(--lx-coral, #f85149)" }}>{pageError}</span>
                 <button className="ws-btn ws-btn--launch" onClick={loadPage}>
                     Retry
                 </button>
@@ -1179,7 +1179,7 @@ export function WorkspaceView({bindings, sidebar=null}) {
 
                             {datasetInfo && (
                                 <>
-                                    <span style={{ color: "#22c55e" }}>
+                                    <span style={{ color: "var(--lx-teal, #22c55e)" }}>
                                         DATASET:{" "}
                                         {datasetInfo.train_count !== undefined
                                             ? `${datasetInfo.train_count} train / ${datasetInfo.test_count} test`

@@ -5,6 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="/brand/lexivia-compact.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>lexivia</title>
+    <script>
+      // Apply before React and CSS load to avoid flashing the wrong theme.
+      try {
+        const theme = localStorage.getItem('lexivia-theme');
+        document.documentElement.dataset.theme = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      } catch { document.documentElement.dataset.theme = 'light'; }
+    </script>
   </head>
   <body>
     <div id="root"></div>

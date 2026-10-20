@@ -1965,9 +1965,9 @@ function CreateCompetition({ editMode = false }) {
                                 </span>
                                 <div>
                                     <strong>Adjudication on Disagreement</strong>
-                                    <p style={{ margin: 0, fontSize: 12, color: "#7a8b9d" }}>{adjudicationText}</p>
+                                    <p style={{ margin: 0, fontSize: 12, color: "var(--lx-muted, #7a8b9d)" }}>{adjudicationText}</p>
                                     {dc.adjudicationEnabled && canTie && R >= smallestTeamSize && (
-                                        <p style={{ margin: "6px 0 0", fontSize: 12, color: "#a37d35" }}>
+                                        <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--lx-gold, #a37d35)" }}>
                                             Note: a team with only {smallestTeamSize} member{smallestTeamSize === 1 ? "" : "s"} (the smallest
                                             allowed) has no extra annotator to break a tie. If its {R} annotators end in an exact tie, that
                                             sample stays uncompleted, and out of the final dataset, unless one of them changes their
@@ -2083,7 +2083,7 @@ function CreateCompetition({ editMode = false }) {
                     return <p className="create-card-subtitle">Phases total {total} days. Set the start and end dates in Basic Info to check them against the competition window.</p>;
                 const windowDays = Math.round((new Date(form.endDate) - new Date(form.startDate)) / 86400000) + 1;
                 return (
-                    <p className="create-card-subtitle" style={total > windowDays ? { color: "#b96864", fontWeight: 600 } : undefined}>
+                    <p className="create-card-subtitle" style={total > windowDays ? { color: "var(--lx-coral, #b96864)", fontWeight: 600 } : undefined}>
                         Phases total {total} of {windowDays} days in the competition window.
                     </p>
                 );
@@ -2275,7 +2275,7 @@ function CreateCompetition({ editMode = false }) {
             {form.participantSourcedData && (
                 <div className="inner-panel">
                     <h4>Leaderboard Scoring</h4>
-                    <p style={{ margin: "0 0 14px", color: "#7a8b9d", fontSize: 13 }}>
+                    <p style={{ margin: "0 0 14px", color: "var(--lx-muted, #7a8b9d)", fontSize: 13 }}>
                         Standard scoring ranks submissions on the metric above alone. Combined
                         scoring also rewards the quality of the data each team contributed —
                         useful whenever teams source their own dataset.
@@ -2622,7 +2622,7 @@ function CreateCompetition({ editMode = false }) {
 
             <div className="inner-panel">
                 <h4>Join Method</h4>
-                <p style={{ margin: "0 0 14px", color: "#7a8b9d", fontSize: 13 }}>
+                <p style={{ margin: "0 0 14px", color: "var(--lx-muted, #7a8b9d)", fontSize: 13 }}>
                     How will participants or teams be accepted into this competition?
                 </p>
 
@@ -2655,8 +2655,8 @@ function CreateCompetition({ editMode = false }) {
                 {form.joinMethod === "manual" && (
                     <div style={{
                         marginTop: 12, padding: "10px 14px", borderRadius: 8,
-                        background: "#fff9eb", border: "1px solid #ead7a5",
-                        fontSize: 12, color: "#a37d35",
+                        background: "var(--lx-teal-soft, #fff9eb)", border: "1px solid var(--lx-line, #ead7a5)",
+                        fontSize: 12, color: "var(--lx-gold, #a37d35)",
                     }}>
                         ⚠️ With manual approval you must actively review join requests from the
                         Organizer Dashboard → Join Requests tab.
@@ -2704,7 +2704,7 @@ function CreateCompetition({ editMode = false }) {
         if (savingDraft) {
             return (
                 <div className="create-card" style={{ textAlign: "center", padding: "48px 24px" }}>
-                    <p style={{ color: "#7a8b9d", fontSize: 14 }}>
+                    <p style={{ color: "var(--lx-muted, #7a8b9d)", fontSize: 14 }}>
                         ⏳ Saving draft to enable dataset upload…
                     </p>
                 </div>
@@ -2714,7 +2714,7 @@ function CreateCompetition({ editMode = false }) {
         if (draftError) {
             return (
                 <div className="create-card" style={{ textAlign: "center", padding: "48px 24px" }}>
-                    <p style={{ color: "#b96864", fontSize: 14, marginBottom: 12 }}>
+                    <p style={{ color: "var(--lx-coral, #b96864)", fontSize: 14, marginBottom: 12 }}>
                         ⚠️ Could not save draft: {draftError}
                     </p>
                     <button

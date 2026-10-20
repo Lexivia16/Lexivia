@@ -374,7 +374,7 @@ export function CompetitionDetailsView({ model, actions, joinDialog = null }) {
                                     style={{
                                         opacity: 0.75,
                                         cursor: "not-allowed",
-                                        background: "#e7e9ed", color: "#62677a",
+                                        background: "var(--lx-raised, #e7e9ed)", color: "var(--lx-muted, #62677a)",
                                     }}
                                 >
                                     Competition {normalizedStatus}
@@ -387,7 +387,7 @@ export function CompetitionDetailsView({ model, actions, joinDialog = null }) {
                                     style={{
                                         opacity: 0.7,
                                         cursor: "not-allowed",
-                                        background: "#f7e7be", color: "#655019",
+                                        background: "var(--lx-gold-soft, #f7e7be)", color: "var(--lx-ink, #655019)",
                                     }}
                                 >
                                     ⏳ Request Pending…
@@ -400,7 +400,7 @@ export function CompetitionDetailsView({ model, actions, joinDialog = null }) {
                                     style={{
                                         opacity: 0.75,
                                         cursor: "not-allowed",
-                                        background: "#e7e9ed", color: "#62677a",
+                                        background: "var(--lx-raised, #e7e9ed)", color: "var(--lx-muted, #62677a)",
                                     }}
                                 >
                                     Competition {normalizedStatus}

@@ -18,8 +18,8 @@ export default function Navbar() {
       alignItems: 'center',
       padding: '0 60px',
       height: '60px',
-      background: '#fff',
-      borderBottom: '1px solid #e8eaf2',
+      background: "var(--lx-surface, #fff)",
+      borderBottom: "1px solid var(--lx-line, #e8eaf2)",
       position: 'sticky',
       top: 0,
       zIndex: 100,
@@ -29,7 +29,7 @@ export default function Navbar() {
         <Link to="/" style={{
           fontSize: '16px',
           fontWeight: 700,
-          color: '#0d0e14',
+          color: "var(--lx-ink, #0d0e14)",
           textDecoration: 'none',
           letterSpacing: '-0.3px',
         }}>
@@ -76,7 +76,7 @@ export default function Navbar() {
           <>
             <Link to="/login" style={{
               fontSize: '14px',
-              color: '#1d2333',
+              color: "var(--lx-ink, #1d2333)",
               textDecoration: 'none',
               fontWeight: 400,
             }}>Log In</Link>

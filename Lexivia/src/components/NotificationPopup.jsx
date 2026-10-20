@@ -11,25 +11,25 @@ function authHeaders() {
 // ── Notification type config ──────────────────────────────────────────────────
 
 const TYPE_CONFIG = {
-  team_invitation: { icon: "👥", color: "#2d5cf6", bg: "#eef2ff", label: "Team Invite" },
-  team_join_request: { icon: "🙋", color: "#0c8599", bg: "#e3fafc", label: "Join Request" },
-  team_invitation_accepted: { icon: "✅", color: "#1a7a44", bg: "#e6f9ef", label: "Invite Accepted" },
-  team_invitation_declined: { icon: "❌", color: "#c33", bg: "#fff0f0", label: "Invite Declined" },
-  team_join_accepted: { icon: "🎉", color: "#1a7a44", bg: "#e6f9ef", label: "Request Accepted" },
-  team_join_declined: { icon: "😔", color: "#c33", bg: "#fff0f0", label: "Request Declined" },
-  team_member_removed: { icon: "🚪", color: "#b85200", bg: "#fff4e6", label: "Removed" },
-  competition_invitation: { icon: "🏆", color: "#6324c4", bg: "#f3edff", label: "Competition" },
-  competition_joined: { icon: "📥", color: "#2d5cf6", bg: "#eef2ff", label: "New Participant" },
+  team_invitation: { icon: "👥", color: "var(--lx-teal, #2d5cf6)", bg: "var(--lx-navy-soft, #eef2ff)", label: "Team Invite" },
+  team_join_request: { icon: "🙋", color: "var(--lx-teal, #0c8599)", bg: "var(--lx-teal-soft, #e3fafc)", label: "Join Request" },
+  team_invitation_accepted: { icon: "✅", color: "var(--lx-ink, #1a7a44)", bg: "var(--lx-teal-soft, #e6f9ef)", label: "Invite Accepted" },
+  team_invitation_declined: { icon: "❌", color: "var(--lx-coral, #c33)", bg: "var(--lx-coral-soft, #fff0f0)", label: "Invite Declined" },
+  team_join_accepted: { icon: "🎉", color: "var(--lx-ink, #1a7a44)", bg: "var(--lx-teal-soft, #e6f9ef)", label: "Request Accepted" },
+  team_join_declined: { icon: "😔", color: "var(--lx-coral, #c33)", bg: "var(--lx-coral-soft, #fff0f0)", label: "Request Declined" },
+  team_member_removed: { icon: "🚪", color: "var(--lx-gold, #b85200)", bg: "var(--lx-gold-soft, #fff4e6)", label: "Removed" },
+  competition_invitation: { icon: "🏆", color: "var(--lx-coral, #6324c4)", bg: "var(--lx-navy-soft, #f3edff)", label: "Competition" },
+  competition_joined: { icon: "📥", color: "var(--lx-teal, #2d5cf6)", bg: "var(--lx-navy-soft, #eef2ff)", label: "New Participant" },
   competition_join_request: {
     icon: "📥",
-    color: "#2d5cf6",
-    bg: "#eef2ff",
+    color: "var(--lx-teal, #2d5cf6)",
+    bg: "var(--lx-navy-soft, #eef2ff)",
     label: "Competition Join Request",
   },
-  competition_submission: { icon: "📤", color: "#0c8599", bg: "#e3fafc", label: "Submission" },
-  data_sample_flagged: { icon: "🚩", color: "#b85200", bg: "#fff4e6", label: "Flagged" },
-  data_sample_validated: { icon: "✔️", color: "#1a7a44", bg: "#e6f9ef", label: "Validated" },
-  general: { icon: "📣", color: "#555", bg: "#f7f8fb", label: "Info" },
+  competition_submission: { icon: "📤", color: "var(--lx-teal, #0c8599)", bg: "var(--lx-teal-soft, #e3fafc)", label: "Submission" },
+  data_sample_flagged: { icon: "🚩", color: "var(--lx-gold, #b85200)", bg: "var(--lx-gold-soft, #fff4e6)", label: "Flagged" },
+  data_sample_validated: { icon: "✔️", color: "var(--lx-ink, #1a7a44)", bg: "var(--lx-teal-soft, #e6f9ef)", label: "Validated" },
+  general: { icon: "📣", color: "var(--lx-muted, #555)", bg: "var(--lx-teal-soft, #f7f8fb)", label: "Info" },
 };
 
 function typeConfig(type) {
@@ -91,7 +91,7 @@ function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
         gap: 12,
         padding: "13px 16px",
         background: notif.is_read ? "transparent" : "#f7f9ff",
-        borderBottom: "1px solid #f0f1f4",
+        borderBottom: "1px solid var(--lx-line, #f0f1f4)",
         transition: "background 0.15s",
         cursor: "default",
         position: "relative",
@@ -131,19 +131,19 @@ function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
           }}>
             {cfg.label}
           </span>
-          <span style={{ fontSize: 11, color: "#bbb", marginLeft: "auto" }}>
+          <span style={{ fontSize: 11, color: "var(--lx-muted, #bbb)", marginLeft: "auto" }}>
             {timeAgo(notif.created_at)}
           </span>
         </div>
 
         <p style={{
-          margin: "0 0 6px", fontSize: 12.5, color: "#333",
+          margin: "0 0 6px", fontSize: 12.5, color: "var(--lx-ink, #333)",
           lineHeight: 1.45, fontWeight: notif.is_read ? 400 : 600,
         }}>
           {notif.title}
         </p>
         <p style={{
-          margin: 0, fontSize: 11.5, color: "#777",
+          margin: 0, fontSize: 11.5, color: "var(--lx-muted, #777)",
           lineHeight: 1.4, overflow: "hidden",
           display: "-webkit-box", WebkitLineClamp: 2,
           WebkitBoxOrient: "vertical",
@@ -172,7 +172,7 @@ function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
               disabled={actioning}
               style={{
                 padding: "4px 12px", fontSize: 11.5, fontWeight: 600,
-                background: "#f0f1f4", color: "#555",
+                background: "var(--lx-canvas, #f0f1f4)", color: "var(--lx-muted, #555)",
                 border: "none", borderRadius: 6, cursor: "pointer",
                 opacity: actioning ? 0.6 : 1,
               }}
@@ -218,7 +218,7 @@ function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
             width: 22, height: 22, border: "none", background: "transparent",
             cursor: "pointer", borderRadius: 4, display: "flex",
             alignItems: "center", justifyContent: "center", fontSize: 14,
-            color: "#ddd",
+            color: "var(--lx-muted, #ddd)",
           }}
           onMouseEnter={e => e.currentTarget.style.color = "#c33"}
           onMouseLeave={e => e.currentTarget.style.color = "#ddd"}
@@ -369,7 +369,7 @@ export default function NotificationPopup() {
           background: open ? "#eef2ff" : "transparent",
           borderRadius: 8, cursor: "pointer",
           display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: 18, color: "#6f778d", position: "relative",
+          fontSize: 18, color: "var(--lx-muted, #6f778d)", position: "relative",
           transition: "background 0.15s",
         }}
         onMouseEnter={e => { if (!open) e.currentTarget.style.background = "#f0f1f4"; }}
@@ -383,7 +383,7 @@ export default function NotificationPopup() {
             background: "#e53e3e", color: "#fff",
             fontSize: 9, fontWeight: 800,
             display: "flex", alignItems: "center", justifyContent: "center",
-            padding: "0 3px", border: "2px solid #fff",
+            padding: "0 3px", border: "2px solid var(--lx-line, #fff)",
             lineHeight: 1,
           }}>
             {unread > 99 ? "99+" : unread}
@@ -397,8 +397,8 @@ export default function NotificationPopup() {
           style={{
             position: "absolute", top: "calc(100% + 10px)", right: 0,
             width: 380, maxHeight: 520,
-            background: "#fff",
-            border: "1px solid #e8e9ec",
+            background: "var(--lx-surface, #fff)",
+            border: "1px solid var(--lx-line, #e8e9ec)",
             borderRadius: 14,
             boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06)",
             zIndex: 2000,
@@ -417,13 +417,13 @@ export default function NotificationPopup() {
           <div
             style={{
               padding: "14px 16px 12px",
-              borderBottom: "1px solid #f0f1f4",
+              borderBottom: "1px solid var(--lx-line, #f0f1f4)",
               display: "flex", alignItems: "center", justifyContent: "space-between",
               flexShrink: 0,
             }}>
             <div
               style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 14, fontWeight: 700, color: "#1a1c20" }}>
+              <span style={{ fontSize: 14, fontWeight: 700, color: "var(--lx-ink, #1a1c20)" }}>
                 Notifications
               </span>
               {unread > 0 && (
@@ -439,7 +439,7 @@ export default function NotificationPopup() {
               <button
                 onClick={handleMarkAllRead}
                 style={{
-                  fontSize: 11.5, fontWeight: 600, color: "#2d5cf6",
+                  fontSize: 11.5, fontWeight: 600, color: "var(--lx-teal, #2d5cf6)",
                   background: "none", border: "none", cursor: "pointer",
                   padding: "3px 6px", borderRadius: 5,
                 }}
@@ -454,7 +454,7 @@ export default function NotificationPopup() {
             style={{ overflowY: "auto", flex: 1 }}>
             {loading ? (
               <div
-                style={{ padding: "32px 16px", textAlign: "center", color: "#bbb", fontSize: 13 }}>
+                style={{ padding: "32px 16px", textAlign: "center", color: "var(--lx-muted, #bbb)", fontSize: 13 }}>
                 Loading…
               </div>
             ) : notifs.length === 0 ? (
@@ -463,7 +463,7 @@ export default function NotificationPopup() {
                 <div
                   style={{ fontSize: 32, marginBottom: 8 }}>🔔</div>
                 <div
-                  style={{ fontSize: 13, color: "#bbb", fontWeight: 500 }}>
+                  style={{ fontSize: 13, color: "var(--lx-muted, #bbb)", fontWeight: 500 }}>
                   You're all caught up!
                 </div>
               </div>
@@ -484,7 +484,7 @@ export default function NotificationPopup() {
           {/* Footer */}
           <div
             style={{
-              borderTop: "1px solid #f0f1f4",
+              borderTop: "1px solid var(--lx-line, #f0f1f4)",
               padding: "11px 16px",
               flexShrink: 0,
             }}>
@@ -492,10 +492,10 @@ export default function NotificationPopup() {
               onClick={() => { setOpen(false); navigate("/notifications"); }}
               style={{
                 width: "100%", padding: "8px",
-                background: "#f5f7fe",
-                border: "1px solid #e0e6ff",
+                background: "var(--lx-teal-soft, #f5f7fe)",
+                border: "1px solid var(--lx-line, #e0e6ff)",
                 borderRadius: 8,
-                fontSize: 12.5, fontWeight: 600, color: "#2d5cf6",
+                fontSize: 12.5, fontWeight: 600, color: "var(--lx-teal, #2d5cf6)",
                 cursor: "pointer", transition: "background 0.15s",
               }}
               onMouseEnter={e => e.currentTarget.style.background = "#eef2ff"}

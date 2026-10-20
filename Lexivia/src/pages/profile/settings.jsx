@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import "../../styles/settings.css";
 import Sidebar from "../../components/Sidebar.jsx";
 import Topbar from "../../components/Topbar.jsx";
-import { UserRound, Mail, ShieldCheck, LogOut, ArrowLeft, Check } from "lucide-react";
+import { UserRound, Mail, ShieldCheck, LogOut, ArrowLeft, Check, Sun } from "lucide-react";
+import AppearanceSettings from '../../components/AppearanceSettings.jsx';
 import { supabase } from "../../config/supabase.js";
 
 const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
@@ -251,12 +252,13 @@ export function SettingsView({ model, actions }) {
         <header className="settings-header">
           <div><p className="settings-eyebrow">YOUR SPACE, YOUR WAY</p>
           <h1 className="settings-title">A little more you<span>.</span></h1>
-          <p className="settings-subtitle">Keep your account up to date and your access secure.</p></div>
+          <p className="settings-subtitle">Make your workspace feel like you, and keep your account secure.</p></div>
           <button className="settings-btn-back" onClick={() => navigate("/dashboard")}><ArrowLeft size={15}/> Back to workspace</button>
         </header>
         <div className="settings-grid">
         <aside className="settings-nav" aria-label="Settings sections">
           <span>ACCOUNT SETTINGS</span>
+          <a href="#appearance"><Sun size={16}/> Appearance</a>
           <a href="#account"><UserRound size={16}/> Your profile</a>
           <a href="#email"><Mail size={16}/> Email address</a>
           <a href="#security"><ShieldCheck size={16}/> Password & security</a>
@@ -264,6 +266,8 @@ export function SettingsView({ model, actions }) {
           <div className="settings-note"><ShieldCheck size={22}/><h2>Make yourself at home.</h2><p>Your name helps teammates recognise you. Keep your email current so you can always get back in.</p></div>
         </aside>
         <div className="settings-content">
+
+          <AppearanceSettings />
 
           {loadingUser && <p className="settings-loading" role="status">Loading your settings…</p>}
           <fieldset className="settings-fields" disabled={loadingUser}>
@@ -305,7 +309,7 @@ export function SettingsView({ model, actions }) {
           {/* ── Email ── */}
           <section className="settings-card" id="email">
             <div className="settings-section-head"><span><Mail size={19}/></span><div><h2 className="settings-card-title">Email Address</h2><p>Manage the address you use to sign in.</p></div></div>
-            <p style={{ fontSize: "13px", color: "#8892a4", marginTop: "-12px", marginBottom: "16px" }}>
+            <p style={{ fontSize: "13px", color: "var(--lx-muted, #8892a4)", marginTop: "-12px", marginBottom: "16px" }}>
               A confirmation link will be sent to the new address. Your email won't change until you click it.
             </p>
 
@@ -358,10 +362,10 @@ export function SettingsView({ model, actions }) {
             </button>
 
             {emailStatus === "sent" && (
-              <p style={{ fontSize: "12px", color: "#8892a4", marginTop: "10px" }}>
+              <p style={{ fontSize: "12px", color: "var(--lx-muted, #8892a4)", marginTop: "10px" }}>
                 Didn't receive it? Check your spam folder, or{" "}
                 <button
-                  style={{ background: "none", border: "none", color: "#4f6ef7", cursor: "pointer", fontSize: "12px", padding: 0 }}
+                  style={{ background: "none", border: "none", color: "var(--lx-teal, #4f6ef7)", cursor: "pointer", fontSize: "12px", padding: 0 }}
                   onClick={() => {
                     setEmailStatus(null);
                     setEmailSuccessMsg("");

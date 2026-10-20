@@ -46,17 +46,17 @@ import "./index.css";
 
 function SimplePage({ title, subtitle }) {
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: "#f7f8fc" }}>
+    <div style={{ display: "flex", minHeight: "100vh", background: "var(--lx-teal-soft, #f7f8fc)" }}>
       <Sidebar />
       <div style={{ flex: 1 }}>
         <Topbar title={title} subtitle={subtitle} />
         <div style={{ padding: "24px 22px" }}>
           <div
             style={{
-              background: "#eef3ff",
+              background: "var(--lx-teal-soft, #eef3ff)",
               borderRadius: "18px",
               padding: "24px",
-              color: "#19233c",
+              color: "var(--lx-ink, #19233c)",
               fontWeight: 700,
             }}
           >
@@ -86,8 +86,8 @@ function CompetitionSimplePage({ title, description }) {
           <div
             style={{
               maxWidth: "900px",
-              background: "#fff",
-              border: "1px solid #e5e7ef",
+              background: "var(--lx-surface, #fff)",
+              border: "1px solid var(--lx-line, #e5e7ef)",
               borderRadius: "18px",
               padding: "28px",
               boxShadow: "0 4px 30px rgba(15, 23, 42, 0.04)",
@@ -98,7 +98,7 @@ function CompetitionSimplePage({ title, description }) {
                 fontSize: "11px",
                 letterSpacing: "1.4px",
                 textTransform: "uppercase",
-                color: "#718096",
+                color: "var(--lx-muted, #718096)",
                 fontWeight: 700,
                 margin: "0 0 8px",
               }}
@@ -109,7 +109,7 @@ function CompetitionSimplePage({ title, description }) {
             <h1
               style={{
                 fontSize: "28px",
-                color: "#101827",
+                color: "var(--lx-ink, #101827)",
                 margin: "0 0 10px",
               }}
             >
@@ -119,7 +119,7 @@ function CompetitionSimplePage({ title, description }) {
             <p
               style={{
                 fontSize: "14px",
-                color: "#667085",
+                color: "var(--lx-muted, #667085)",
                 margin: 0,
                 lineHeight: 1.6,
               }}

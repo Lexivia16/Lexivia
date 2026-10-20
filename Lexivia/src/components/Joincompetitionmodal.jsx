@@ -209,7 +209,7 @@ export function JoinCompetitionDialog({ model, actions, competitionTitle }) {
 
           {needsTrack && (
             <div className="jc-field">
-              <label htmlFor="join-track">Track <span style={{ color: "#c0392b" }}>*</span></label>
+              <label htmlFor="join-track">Track <span style={{ color: "var(--lx-gold, #c0392b)" }}>*</span></label>
               <select id="join-track" value={trackId} onChange={(e) => setTrackId(e.target.value)}>
                 <option value="">Select a track…</option>
                 {opts.tracks.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}

@@ -344,9 +344,9 @@ function ExperimentRegistry() {
 
     if (loading) {
         return (
-            <div className="er-root" style={{ background: "#f4f6fa", color: "#111827" }}>
+            <div className="er-root" style={{ background: "var(--lx-teal-soft, #f4f6fa)", color: "var(--lx-ink, #111827)" }}>
                 <CompetitionSidebar competitionId={competitionId} />
-                <div className="er-main" style={{ background: "#f4f6fa" }}>
+                <div className="er-main" style={{ background: "var(--lx-teal-soft, #f4f6fa)" }}>
                     <CompetitionTopbar
                         competitionId={competitionId}
                         competitionTitle="Competition"
@@ -364,10 +364,10 @@ function ExperimentRegistry() {
 
     if (error === "__401__") {
         return (
-            <div className="er-root" style={{ background: "#f4f6fa", color: "#111827" }}>
+            <div className="er-root" style={{ background: "var(--lx-teal-soft, #f4f6fa)", color: "var(--lx-ink, #111827)" }}>
                 <CompetitionSidebar competitionId={competitionId} />
 
-                <div className="er-main" style={{ background: "#f4f6fa" }}>
+                <div className="er-main" style={{ background: "var(--lx-teal-soft, #f4f6fa)" }}>
                     <CompetitionTopbar
                         competitionId={competitionId}
                         competitionTitle="Competition"
@@ -393,10 +393,10 @@ function ExperimentRegistry() {
 
     if (error) {
         return (
-            <div className="er-root" style={{ background: "#f4f6fa", color: "#111827" }}>
+            <div className="er-root" style={{ background: "var(--lx-teal-soft, #f4f6fa)", color: "var(--lx-ink, #111827)" }}>
                 <CompetitionSidebar competitionId={competitionId} />
 
-                <div className="er-main" style={{ background: "#f4f6fa" }}>
+                <div className="er-main" style={{ background: "var(--lx-teal-soft, #f4f6fa)" }}>
                     <CompetitionTopbar
                         competitionId={competitionId}
                         competitionTitle="Competition"

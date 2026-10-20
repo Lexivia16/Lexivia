@@ -3,7 +3,7 @@ import Topbar from "../components/Topbar";
 
 function Settings() {
     return (
-        <div style={{ display: "flex", minHeight: "100vh", background: "#f7f8fc" }}>
+        <div style={{ display: "flex", minHeight: "100vh", background: "var(--lx-teal-soft, #f7f8fc)" }}>
             <Sidebar />
             <div style={{ flex: 1 }}>
                 <Topbar title="Settings" subtitle="Manage your account and platform preferences." />
@@ -16,10 +16,10 @@ function Settings() {
 }
 
 const card = {
-    background: "#eef3ff",
+    background: "var(--lx-teal-soft, #eef3ff)",
     borderRadius: 18,
     padding: 24,
-    color: "#19233c",
+    color: "var(--lx-ink, #19233c)",
     fontWeight: 700,
 };
 

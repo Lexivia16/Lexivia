@@ -19,9 +19,9 @@ function authUploadHeaders() {
 }
 
 const ROLE_STYLES = {
-  leader: { bg: '#fef0e6', fg: '#a38645' },
-  admin:  { bg: '#edf8f6', fg: '#398c92' },
-  member: { bg: '#f2f3f5', fg: '#555' },
+  leader: { bg: "var(--lx-gold-soft, #fef0e6)", fg: '#a38645' },
+  admin:  { bg: "var(--lx-teal-soft, #edf8f6)", fg: '#398c92' },
+  member: { bg: "var(--lx-canvas, #f2f3f5)", fg: '#555' },
 };
 
 const AVATAR_COLORS = ['#3b5bdb', '#7048e8', '#0c8599', '#2f9e44', '#e8590c', '#c2255c'];
@@ -56,7 +56,7 @@ function SkeletonBlock({ w = '100%', h = 14, mb = 10, radius = 6 }) {
   return (
     <div style={{
       width: w, height: h, borderRadius: radius,
-      background: '#eaeaea', marginBottom: mb,
+      background: "var(--lx-raised, #eaeaea)", marginBottom: mb,
       animation: 'pulse 1.4s ease-in-out infinite',
     }} />
   );
@@ -192,7 +192,7 @@ function RemoveMemberBtn({ teamId, userId, username, onRemoved }) {
         </button>
         <button
           onClick={() => setConfirming(false)}
-          style={{ padding: '4px 10px', fontSize: 11.5, fontWeight: 600, background: '#f0f1f4', color: '#555', border: 'none', borderRadius: 6, cursor: 'pointer' }}
+          style={{ padding: '4px 10px', fontSize: 11.5, fontWeight: 600, background: "var(--lx-canvas, #f0f1f4)", color: "var(--lx-muted, #555)", border: 'none', borderRadius: 6, cursor: 'pointer' }}
         >
           Cancel
         </button>
@@ -205,7 +205,7 @@ function RemoveMemberBtn({ teamId, userId, username, onRemoved }) {
       className="action-dots"
       title={`Remove ${username}`}
       onClick={() => setConfirming(true)}
-      style={{ fontSize: 13, color: '#b96864' }}
+      style={{ fontSize: 13, color: "var(--lx-coral, #b96864)" }}
     >
       Remove
     </button>
@@ -618,8 +618,8 @@ export function TeamDetailContent() {
         </header>
         <div className="detail-body" style={{ textAlign: 'center', paddingTop: 80 }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>⚠️</div>
-          <div style={{ fontSize: 16, color: '#b96864', fontWeight: 600 }}>{error || 'Team not found.'}</div>
-          <Link to="/teams" style={{ display: 'inline-block', marginTop: 20, color: '#211f54', fontWeight: 600 }}>
+          <div style={{ fontSize: 16, color: "var(--lx-coral, #b96864)", fontWeight: 600 }}>{error || 'Team not found.'}</div>
+          <Link to="/teams" style={{ display: 'inline-block', marginTop: 20, color: "var(--lx-ink, #211f54)", fontWeight: 600 }}>
             ← Return to Teams
           </Link>
         </div>
@@ -677,13 +677,13 @@ export function TeamDetailContent() {
               {isLeader && (
                 <>
                   <span className="tag-sep">•</span>
-                  <span className="tag-chip" style={{ background: '#fff6df', color: '#a38645' }}>LEADER</span>
+                  <span className="tag-chip" style={{ background: "var(--lx-teal-soft, #fff6df)", color: "var(--lx-ink, #a38645)" }}>LEADER</span>
                 </>
               )}
               {isAdmin && (
                 <>
                   <span className="tag-sep">•</span>
-                  <span className="tag-chip" style={{ background: '#edf8f6', color: '#398c92' }}>ADMIN</span>
+                  <span className="tag-chip" style={{ background: "var(--lx-teal-soft, #edf8f6)", color: "var(--lx-teal, #398c92)" }}>ADMIN</span>
                 </>
               )}
             </div>
@@ -731,12 +731,12 @@ export function TeamDetailContent() {
                     onClick={() => setShowDeleteConfirm(true)}
                     style={{
                       padding: '9px 20px',
-                      border: '1.5px solid #fcc',
-                      background: '#fff0f0',
+                      border: "1.5px solid var(--lx-line, #fcc)",
+                      background: "var(--lx-coral-soft, #fff0f0)",
                       borderRadius: 9,
                       fontSize: 13.5,
                       fontWeight: 600,
-                      color: '#b96864',
+                      color: "var(--lx-coral, #b96864)",
                       cursor: 'pointer',
                       fontFamily: 'inherit',
                       transition: 'background 0.15s, border-color 0.15s',
@@ -851,7 +851,7 @@ export function TeamDetailContent() {
                                   <div className="member-n">
                                     {m.username}
                                     {m.userId === currentUserId && (
-                                      <span style={{ fontSize: 10, fontWeight: 700, background: '#edf8f6', color: '#398c92', borderRadius: 4, padding: '1px 6px', marginLeft: 6 }}>
+                                      <span style={{ fontSize: 10, fontWeight: 700, background: "var(--lx-teal-soft, #edf8f6)", color: "var(--lx-teal, #398c92)", borderRadius: 4, padding: '1px 6px', marginLeft: 6 }}>
                                         YOU
                                       </span>
                                     )}
@@ -881,7 +881,7 @@ export function TeamDetailContent() {
                         ))}
                       </tbody>
                     </table>
-                    <div style={{ padding: '12px 18px', borderTop: '1px solid #eaeaea', fontSize: 12, color: '#aaa' }}>
+                    <div style={{ padding: '12px 18px', borderTop: "1px solid var(--lx-line, #eaeaea)", fontSize: 12, color: "var(--lx-muted, #aaa)" }}>
                       {members.length} member{members.length !== 1 ? 's' : ''} total
                     </div>
                   </>
@@ -916,9 +916,9 @@ export function TeamDetailContent() {
               <h4 className="activity-title">TEAM COMPOSITION</h4>
               <div className="activity-list">
                 {[
-                  { label: 'Leaders', role: 'leader', color: '#a38645' },
-                  { label: 'Admins',  role: 'admin',  color: '#211f54' },
-                  { label: 'Members', role: 'member', color: '#2bb5a0' },
+                  { label: 'Leaders', role: 'leader', color: "var(--lx-ink, #a38645)" },
+                  { label: 'Admins',  role: 'admin',  color: "var(--lx-ink, #211f54)" },
+                  { label: 'Members', role: 'member', color: "var(--lx-teal, #2bb5a0)" },
                 ].map(({ label, role, color }) => {
                   const count = members.filter(m => m.role === role).length;
                   return (
@@ -927,9 +927,9 @@ export function TeamDetailContent() {
                       <div style={{ flex: 1 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <div className="activity-text">{label}</div>
-                          <span style={{ fontSize: 12, fontWeight: 700, color: '#333' }}>{count}</span>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: "var(--lx-ink, #333)" }}>{count}</span>
                         </div>
-                        <div style={{ marginTop: 4, height: 4, borderRadius: 4, background: '#f0f1f4', overflow: 'hidden' }}>
+                        <div style={{ marginTop: 4, height: 4, borderRadius: 4, background: "var(--lx-canvas, #f0f1f4)", overflow: 'hidden' }}>
                           <div style={{
                             height: '100%', borderRadius: 4, background: color,
                             width: members.length ? `${(count / members.length) * 100}%` : '0%',
@@ -954,14 +954,14 @@ export function TeamDetailContent() {
           zIndex: 1000,
         }}>
           <div style={{
-            background: '#fff', borderRadius: 16, padding: '32px 28px',
+            background: "var(--lx-surface, #fff)", borderRadius: 16, padding: '32px 28px',
             width: 400, maxWidth: '90vw', boxShadow: '0 20px 60px rgba(0,0,0,0.18)',
           }}>
             <div style={{ fontSize: 36, marginBottom: 12, textAlign: 'center' }}>⚠️</div>
-            <h2 style={{ fontSize: 18, fontWeight: 700, color: '#1a1c20', margin: '0 0 10px', textAlign: 'center' }}>
+            <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--lx-ink, #1a1c20)", margin: '0 0 10px', textAlign: 'center' }}>
               Delete "{team.name}"?
             </h2>
-            <p style={{ fontSize: 13.5, color: '#666', lineHeight: 1.6, margin: '0 0 24px', textAlign: 'center' }}>
+            <p style={{ fontSize: 13.5, color: "var(--lx-muted, #666)", lineHeight: 1.6, margin: '0 0 24px', textAlign: 'center' }}>
               This will permanently remove the team and all its members. This action <strong>cannot be undone</strong>.
             </p>
             <div style={{ display: 'flex', gap: 10 }}>
@@ -969,9 +969,9 @@ export function TeamDetailContent() {
                 onClick={() => setShowDeleteConfirm(false)}
                 disabled={deleting}
                 style={{
-                  flex: 1, padding: '10px', border: '1.5px solid #d4d8e4',
-                  background: '#fff', borderRadius: 9, fontSize: 14,
-                  fontWeight: 600, color: '#444', cursor: 'pointer', fontFamily: 'inherit',
+                  flex: 1, padding: '10px', border: "1.5px solid var(--lx-line, #d4d8e4)",
+                  background: "var(--lx-surface, #fff)", borderRadius: 9, fontSize: 14,
+                  fontWeight: 600, color: "var(--lx-ink, #444)", cursor: 'pointer', fontFamily: 'inherit',
                 }}
               >
                 Cancel

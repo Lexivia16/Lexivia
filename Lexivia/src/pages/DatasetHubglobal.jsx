@@ -171,15 +171,15 @@ function DatasetCard({ dataset, navigate }) {
 
 function EmptyState({ navigate }) {
   return (
-    <div style={{ textAlign: "center", padding: "80px 24px", color: "#94a3b8" }}>
+    <div style={{ textAlign: "center", padding: "80px 24px", color: "var(--lx-muted, #94a3b8)" }}>
       <div
         style={{
           width: 56,
           height: 56,
           margin: "0 auto 16px",
           borderRadius: 14,
-          background: "#eef8f6",
-          color: "#211f54",
+          background: "var(--lx-teal-soft, #eef8f6)",
+          color: "var(--lx-ink, #211f54)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -188,7 +188,7 @@ function EmptyState({ navigate }) {
         <Lock size={24} strokeWidth={2.2} />
       </div>
 
-      <h3 style={{ fontSize: 18, fontWeight: 700, color: "#374151", margin: "0 0 8px" }}>
+      <h3 style={{ fontSize: 18, fontWeight: 700, color: "var(--lx-ink, #374151)", margin: "0 0 8px" }}>
         No datasets published yet
       </h3>
 
@@ -341,8 +341,8 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                   <div
                     key={label}
                     style={{
-                      background: "#fff",
-                      border: "1px solid #e9ecef",
+                      background: "var(--lx-surface, #fff)",
+                      border: "1px solid var(--lx-line, #e9ecef)",
                       borderRadius: 12,
                       padding: "18px 22px",
                       display: "flex",
@@ -355,18 +355,18 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                         width: 38,
                         height: 38,
                         borderRadius: 9,
-                        background: "#eef8f6",
+                        background: "var(--lx-teal-soft, #eef8f6)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        color: "#211f54",
+                        color: "var(--lx-ink, #211f54)",
                       }}
                     >
                       <Icon size={18} strokeWidth={2.3} />
                     </div>
                     <div>
-                      <div style={{ fontSize: 22, fontWeight: 800, color: "#211f54" }}>{value}</div>
-                      <div style={{ fontSize: 12, color: "#94a3b8", fontWeight: 600 }}>{label}</div>
+                      <div style={{ fontSize: 22, fontWeight: 800, color: "var(--lx-ink, #211f54)" }}>{value}</div>
+                      <div style={{ fontSize: 12, color: "var(--lx-muted, #94a3b8)", fontWeight: 600 }}>{label}</div>
                     </div>
                   </div>
                 ))}
@@ -382,7 +382,7 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                     left: 12,
                     top: "50%",
                     transform: "translateY(-50%)",
-                    color: "#94a3b8",
+                    color: "var(--lx-muted, #94a3b8)",
                   }}
                   width="15"
                   height="15"
@@ -401,11 +401,11 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                   style={{
                     width: "100%",
                     padding: "9px 12px 9px 36px",
-                    border: "1px solid #e2e8f0",
+                    border: "1px solid var(--lx-line, #e2e8f0)",
                     borderRadius: 9,
                     fontSize: 13,
                     outline: "none",
-                    background: "#fff",
+                    background: "var(--lx-surface, #fff)",
                     boxSizing: "border-box",
                   }}
                 />
@@ -416,11 +416,11 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                 onChange={(e) => setFilterTask(e.target.value)}
                 style={{
                   padding: "9px 14px",
-                  border: "1px solid #e2e8f0",
+                  border: "1px solid var(--lx-line, #e2e8f0)",
                   borderRadius: 9,
                   fontSize: 13,
-                  background: "#fff",
-                  color: "#374151",
+                  background: "var(--lx-surface, #fff)",
+                  color: "var(--lx-ink, #374151)",
                   outline: "none",
                   cursor: "pointer",
                 }}
@@ -437,11 +437,11 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                 onClick={load}
                 style={{
                   padding: "9px 14px",
-                  border: "1px solid #e2e8f0",
+                  border: "1px solid var(--lx-line, #e2e8f0)",
                   borderRadius: 9,
                   fontSize: 13,
-                  background: "#fff",
-                  color: "#374151",
+                  background: "var(--lx-surface, #fff)",
+                  color: "var(--lx-ink, #374151)",
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
@@ -458,7 +458,7 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
             </div>
 
             {loading && (
-              <div style={{ textAlign: "center", padding: "80px 24px", color: "#94a3b8" }}>
+              <div style={{ textAlign: "center", padding: "80px 24px", color: "var(--lx-muted, #94a3b8)" }}>
                 <svg
                   width="28"
                   height="28"
@@ -477,11 +477,11 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
             {error && !loading && (
               <div
                 style={{
-                  background: "#fef2f2",
-                  border: "1px solid #fecaca",
+                  background: "var(--lx-coral-soft, #fef2f2)",
+                  border: "1px solid var(--lx-line, #fecaca)",
                   borderRadius: 10,
                   padding: "16px 20px",
-                  color: "#dc2626",
+                  color: "var(--lx-coral, #dc2626)",
                   fontSize: 14,
                 }}
               >
@@ -492,7 +492,7 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                     marginLeft: 12,
                     background: "none",
                     border: "none",
-                    color: "#dc2626",
+                    color: "var(--lx-coral, #dc2626)",
                     cursor: "pointer",
                     fontWeight: 700,
                     fontSize: 13,
@@ -506,7 +506,7 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
             {!loading && !error && datasets.length === 0 && <EmptyState navigate={navigate} />}
 
             {!loading && !error && datasets.length > 0 && filtered.length === 0 && (
-              <div style={{ textAlign: "center", padding: "60px 24px", color: "#94a3b8", fontSize: 14 }}>
+              <div style={{ textAlign: "center", padding: "60px 24px", color: "var(--lx-muted, #94a3b8)", fontSize: 14 }}>
                 No datasets match your search.
                 <button
                   onClick={() => {
@@ -517,7 +517,7 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                     marginLeft: 8,
                     background: "none",
                     border: "none",
-                    color: "#211f54",
+                    color: "var(--lx-ink, #211f54)",
                     cursor: "pointer",
                     fontWeight: 700,
                   }}
@@ -529,7 +529,7 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
 
             {!loading && !error && filtered.length > 0 && (
               <>
-                <div style={{ fontSize: 12, color: "#94a3b8", fontWeight: 600, marginBottom: 14 }}>
+                <div style={{ fontSize: 12, color: "var(--lx-muted, #94a3b8)", fontWeight: 600, marginBottom: 14 }}>
                   {filtered.length} dataset{filtered.length !== 1 ? "s" : ""}
                   {filterTask !== "all" || search ? ` (filtered from ${datasets.length})` : ""}
                 </div>

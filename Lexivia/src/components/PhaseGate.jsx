@@ -65,7 +65,7 @@ function LockedScreen({ competitionId, pageKey, access }) {
                 <div className="pg-phase-label">Current phase · {current.order} of {access.phases.length}</div>
                 <div className="pg-phase-name">{current.name}</div>
                 {current.description && <p className="pg-phase-desc">{current.description}</p>}
-                {current.ends_on && <p className="pg-phase-desc" style={{ marginTop: 6, color: "#6b7280" }}>Ends {fmt(current.ends_on)}</p>}
+                {current.ends_on && <p className="pg-phase-desc" style={{ marginTop: 6, color: "var(--lx-muted, #6b7280)" }}>Ends {fmt(current.ends_on)}</p>}
               </div>
             )}
           </>

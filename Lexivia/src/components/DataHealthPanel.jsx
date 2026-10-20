@@ -74,10 +74,10 @@ export default function DataHealthPanel({ health, loading }) {
     const { total = 0, validated = 0, flagged = 0, rejected = 0, pending = 0, alerts = [] } = health;
 
     const statuses = [
-        { label: "Validated", count: validated, color: "#398C92", icon: "✓" },
-        { label: "Pending",   count: pending,   color: "#B49146", icon: "◔" },
-        { label: "Flagged",   count: flagged,   color: "#BB8B51", icon: "△" },
-        { label: "Rejected",  count: rejected,  color: "#B96864", icon: "⊘" },
+        { label: "Validated", count: validated, color: "var(--lx-teal, #398C92)", icon: "✓" },
+        { label: "Pending",   count: pending,   color: "var(--lx-ink, #B49146)", icon: "◔" },
+        { label: "Flagged",   count: flagged,   color: "var(--lx-gold, #BB8B51)", icon: "△" },
+        { label: "Rejected",  count: rejected,  color: "var(--lx-coral, #B96864)", icon: "⊘" },
     ];
 
     return (

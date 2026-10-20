@@ -89,22 +89,22 @@ export default function AuthCallback() {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        background: "#f6f7fb",
+        background: "var(--lx-teal-soft, #f6f7fb)",
         fontFamily: "Inter, Arial, sans-serif",
       }}
     >
       {error ? (
         <div style={{ textAlign: "center", maxWidth: 400 }}>
           <p style={{ fontSize: "32px", marginBottom: 16 }}>⚠</p>
-          <h2 style={{ fontSize: "20px", color: "#0d0e14", marginBottom: 8 }}>
+          <h2 style={{ fontSize: "20px", color: "var(--lx-ink, #0d0e14)", marginBottom: 8 }}>
             Verification failed
           </h2>
-          <p style={{ fontSize: "14px", color: "#8892a4", marginBottom: 24 }}>
+          <p style={{ fontSize: "14px", color: "var(--lx-muted, #8892a4)", marginBottom: 24 }}>
             {error}
           </p>
           <a
             href="/signup"
-            style={{ color: "#1a2fff", fontSize: "14px", fontWeight: 600 }}
+            style={{ color: "var(--lx-teal, #1a2fff)", fontSize: "14px", fontWeight: 600 }}
           >
             Back to Sign Up
           </a>
@@ -115,15 +115,15 @@ export default function AuthCallback() {
             style={{
               width: 40,
               height: 40,
-              border: "3px solid #e8eaf2",
-              borderTop: "3px solid #1a2fff",
+              border: "3px solid var(--lx-line, #e8eaf2)",
+              borderTop: "3px solid var(--lx-line, #1a2fff)",
               borderRadius: "50%",
               animation: "spin 0.8s linear infinite",
               margin: "0 auto 20px",
             }}
           />
           <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-          <p style={{ fontSize: "14px", color: "#8892a4", letterSpacing: "0.3px" }}>
+          <p style={{ fontSize: "14px", color: "var(--lx-muted, #8892a4)", letterSpacing: "0.3px" }}>
             {status}
           </p>
         </div>

@@ -105,9 +105,9 @@ function IconTrophy({ size = 20 }) {
 /** Replaces 🥇🥈🥉 */
 function MedalIcon({ rank }) {
     const map = {
-        1: { color: "#b45309", bg: "rgba(180,83,9,0.10)" },
-        2: { color: "#64748b", bg: "rgba(100,116,139,0.10)" },
-        3: { color: "#92400e", bg: "rgba(146,64,14,0.10)" },
+        1: { color: "var(--lx-gold, #b45309)", bg: "rgba(180,83,9,0.10)" },
+        2: { color: "var(--lx-muted, #64748b)", bg: "rgba(100,116,139,0.10)" },
+        3: { color: "var(--lx-ink, #92400e)", bg: "rgba(146,64,14,0.10)" },
     };
     const c = map[rank];
     if (!c) return null;

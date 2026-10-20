@@ -152,7 +152,7 @@ function SkeletonCard() {
           style={{
             height: i === 0 ? 44 : 14,
             width: i === 0 ? 44 : `${w}%`,
-            background: '#eaeaea',
+            background: "var(--lx-raised, #eaeaea)",
             borderRadius: 8,
             marginBottom: 12,
             animation: 'pulse 1.4s ease-in-out infinite',

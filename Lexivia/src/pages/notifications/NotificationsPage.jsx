@@ -15,20 +15,20 @@ function authHeaders() {
 // ── Shared type config (mirrors popup) ────────────────────────────────────────
 
 const TYPE_CONFIG = {
-  team_invitation: { icon: "👥", color: "#211f54", bg: "#f0eff8", label: "Team Invite" },
-  team_join_request: { icon: "🙋", color: "#398c92", bg: "#edf8f6", label: "Join Request" },
-  team_invitation_accepted: { icon: "✅", color: "#398c92", bg: "#edf8f6", label: "Invite Accepted" },
-  team_invitation_declined: { icon: "❌", color: "#b96864", bg: "#fff0f0", label: "Invite Declined" },
-  team_join_accepted: { icon: "🎉", color: "#398c92", bg: "#edf8f6", label: "Request Accepted" },
-  team_join_declined: { icon: "😔", color: "#b96864", bg: "#fff0f0", label: "Request Declined" },
-  team_member_removed: { icon: "🚪", color: "#ad914f", bg: "#fff4e6", label: "Removed from Team" },
-  competition_invitation: { icon: "🏆", color: "#8a83a9", bg: "#f3edff", label: "Competition Invite" },
-  competition_joined: { icon: "📥", color: "#211f54", bg: "#f0eff8", label: "New Participant" },
-  competition_submission: { icon: "📤", color: "#398c92", bg: "#edf8f6", label: "Submission" },
-  data_sample_flagged: { icon: "🚩", color: "#ad914f", bg: "#fff4e6", label: "Sample Flagged" },
-  data_sample_validated: { icon: "✔️", color: "#398c92", bg: "#edf8f6", label: "Sample Validated" },
-  general: { icon: "📣", color: "#555", bg: "#f7f8fb", label: "Info" },
-  competition_join_request: { icon: "📥", color: "#211f54", bg: "#f0eff8", label: "Competition Join Request" },
+  team_invitation: { icon: "👥", color: "var(--lx-ink, #211f54)", bg: "var(--lx-teal-soft, #f0eff8)", label: "Team Invite" },
+  team_join_request: { icon: "🙋", color: "var(--lx-teal, #398c92)", bg: "var(--lx-teal-soft, #edf8f6)", label: "Join Request" },
+  team_invitation_accepted: { icon: "✅", color: "var(--lx-teal, #398c92)", bg: "var(--lx-teal-soft, #edf8f6)", label: "Invite Accepted" },
+  team_invitation_declined: { icon: "❌", color: "var(--lx-coral, #b96864)", bg: "var(--lx-coral-soft, #fff0f0)", label: "Invite Declined" },
+  team_join_accepted: { icon: "🎉", color: "var(--lx-teal, #398c92)", bg: "var(--lx-teal-soft, #edf8f6)", label: "Request Accepted" },
+  team_join_declined: { icon: "😔", color: "var(--lx-coral, #b96864)", bg: "var(--lx-coral-soft, #fff0f0)", label: "Request Declined" },
+  team_member_removed: { icon: "🚪", color: "var(--lx-ink, #ad914f)", bg: "var(--lx-gold-soft, #fff4e6)", label: "Removed from Team" },
+  competition_invitation: { icon: "🏆", color: "var(--lx-muted, #8a83a9)", bg: "var(--lx-navy-soft, #f3edff)", label: "Competition Invite" },
+  competition_joined: { icon: "📥", color: "var(--lx-ink, #211f54)", bg: "var(--lx-teal-soft, #f0eff8)", label: "New Participant" },
+  competition_submission: { icon: "📤", color: "var(--lx-teal, #398c92)", bg: "var(--lx-teal-soft, #edf8f6)", label: "Submission" },
+  data_sample_flagged: { icon: "🚩", color: "var(--lx-ink, #ad914f)", bg: "var(--lx-gold-soft, #fff4e6)", label: "Sample Flagged" },
+  data_sample_validated: { icon: "✔️", color: "var(--lx-teal, #398c92)", bg: "var(--lx-teal-soft, #edf8f6)", label: "Sample Validated" },
+  general: { icon: "📣", color: "var(--lx-muted, #555)", bg: "var(--lx-teal-soft, #f7f8fb)", label: "Info" },
+  competition_join_request: { icon: "📥", color: "var(--lx-ink, #211f54)", bg: "var(--lx-teal-soft, #f0eff8)", label: "Competition Join Request" },
 };
 
 const ALL_TYPES = [

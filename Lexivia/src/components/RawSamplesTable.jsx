@@ -33,7 +33,7 @@ function ScoreBreakdownPopover({ score, breakdown }) {
     }, [open]);
 
     if (!breakdown || breakdown.length === 0) {
-        if (score == null) return <span style={{ fontSize:12, color:"#9ca3af" }}>—</span>;
+        if (score == null) return <span style={{ fontSize:12, color:"var(--lx-muted, #9ca3af)" }}>—</span>;
         const pct   = Math.round(score * 100);
         const color = pct >= 70 ? "#398C92" : pct >= 40 ? "#B49146" : "#B96864";
         return <span style={{ fontSize:12, fontWeight:500, color }}>{pct}%</span>;
@@ -63,20 +63,20 @@ function ScoreBreakdownPopover({ score, breakdown }) {
                     left: ref.current
                         ? Math.max(12, Math.min(ref.current.getBoundingClientRect().left, window.innerWidth - 430))
                         : 100,
-                    minWidth:"min(320px, calc(100vw - 24px))", maxWidth:"min(420px, calc(100vw - 24px))", background:"#fff",
-                    border:"1.5px solid #e8edf8", borderRadius:12,
+                    minWidth:"min(320px, calc(100vw - 24px))", maxWidth:"min(420px, calc(100vw - 24px))", background:"var(--lx-surface, #fff)",
+                    border:"1.5px solid var(--lx-line, #e8edf8)", borderRadius:12,
                     boxShadow:"0 8px 32px rgba(0,0,0,.18)", zIndex:9999,
                     padding:"14px 16px", maxHeight:"80vh", overflowY:"auto",
                 }}>
                     <div style={{ display:"flex", alignItems:"center",
                         justifyContent:"space-between", marginBottom:10 }}>
                         <p style={{ margin:0, fontSize:11, fontWeight:500,
-                            letterSpacing:".08em", textTransform:"uppercase", color:"#4f586f" }}>
+                            letterSpacing:".08em", textTransform:"uppercase", color:"var(--lx-muted, #4f586f)" }}>
                             Score Breakdown
                         </p>
                         <span style={{ fontSize:18, fontWeight:600, color }}>{pct}%</span>
                     </div>
-                    <div style={{ height:5, background:"#eef3ff", borderRadius:99,
+                    <div style={{ height:5, background:"var(--lx-teal-soft, #eef3ff)", borderRadius:99,
                         overflow:"hidden", marginBottom:12 }}>
                         <div style={{ width:`${pct}%`, height:"100%", background:color, borderRadius:99 }} />
                     </div>
@@ -96,12 +96,12 @@ function ScoreBreakdownPopover({ score, breakdown }) {
                                     <span style={{ fontSize:11, fontWeight:500,
                                         color:sevColor[rule.severity]||"#4f586f" }}>{rule.score_pct}%</span>
                                 </div>
-                                <div style={{ height:3, background:"#eef3ff", borderRadius:99,
+                                <div style={{ height:3, background:"var(--lx-teal-soft, #eef3ff)", borderRadius:99,
                                     overflow:"hidden", marginBottom:5 }}>
                                     <div style={{ width:`${rule.score_pct}%`, height:"100%",
                                         background:sevColor[rule.severity]||"#9ca3af", borderRadius:99 }} />
                                 </div>
-                                <p style={{ margin:0, fontSize:10, color:"#6b7280", lineHeight:1.5 }}>
+                                <p style={{ margin:0, fontSize:10, color:"var(--lx-muted, #6b7280)", lineHeight:1.5 }}>
                                     {(rule.explanation||"").replace(/\s*\[contributes.*?\]/g,"")}
                                 </p>
                             </div>
@@ -154,12 +154,12 @@ function ApprovalProgress({ approvalCount, needed, approvals }) {
                     left: ref.current
                         ? Math.min(ref.current.getBoundingClientRect().left, window.innerWidth - 270)
                         : 100,
-                    minWidth:250, background:"#fff",
-                    border:"1.5px solid #e8edf8", borderRadius:10,
+                    minWidth:250, background:"var(--lx-surface, #fff)",
+                    border:"1.5px solid var(--lx-line, #e8edf8)", borderRadius:10,
                     boxShadow:"0 6px 24px rgba(0,0,0,.15)", zIndex:9999, padding:"12px 14px",
                 }}>
                     <p style={{ margin:"0 0 8px", fontSize:10, fontWeight:500,
-                        letterSpacing:".08em", textTransform:"uppercase", color:"#4f586f" }}>
+                        letterSpacing:".08em", textTransform:"uppercase", color:"var(--lx-muted, #4f586f)" }}>
                         Annotator Actions
                     </p>
                     {approvals.map((a, i) => {
@@ -175,12 +175,12 @@ function ApprovalProgress({ approvalCount, needed, approvals }) {
                                     width:16, flexShrink:0, paddingTop:1 }}>{ai}</span>
                                 <div>
                                     <p style={{ margin:0, fontSize:12, fontWeight:500 }}>{a.name}</p>
-                                    <p style={{ margin:"1px 0 0", fontSize:10, color:"#6b7280" }}>
+                                    <p style={{ margin:"1px 0 0", fontSize:10, color:"var(--lx-muted, #6b7280)" }}>
                                         {a.timestamp ? new Date(a.timestamp).toLocaleString() : ""}
                                     </p>
                                     {a.note && (
                                         <p style={{ margin:"2px 0 0", fontSize:11,
-                                            color:"#4f586f", fontStyle:"italic" }}>"{a.note}"</p>
+                                            color:"var(--lx-muted, #4f586f)", fontStyle:"italic" }}>"{a.note}"</p>
                                     )}
                                 </div>
                             </div>
@@ -205,12 +205,12 @@ function StatusPill({ status, flags, score, approvalCount }) {
     }, [open]);
 
     const palette = {
-        validated:        { bg:"rgba(43,184,191,.13)",  color:"#398C92", label:"Validated" },
-        can_be_validated: { bg:"rgba(33,31,84,.13)",  color:"#211F54", label:"Ready" },
-        scored:           { bg:"rgba(33,31,84,.13)", color:"#777193", label:"Scored" },
-        flagged:          { bg:"rgba(248,179,33,.13)", color:"#BB8B51", label:"Flagged" },
-        rejected:         { bg:"rgba(242,100,97,.13)",  color:"#B96864", label:"Rejected" },
-        pending:          { bg:"rgba(248,179,33,.13)", color:"#B49146", label:"Pending" },
+        validated:        { bg:"rgba(43,184,191,.13)",  color:"var(--lx-teal, #398C92)", label:"Validated" },
+        can_be_validated: { bg:"rgba(33,31,84,.13)",  color:"var(--lx-ink, #211F54)", label:"Ready" },
+        scored:           { bg:"rgba(33,31,84,.13)", color:"var(--lx-muted, #777193)", label:"Scored" },
+        flagged:          { bg:"rgba(248,179,33,.13)", color:"var(--lx-gold, #BB8B51)", label:"Flagged" },
+        rejected:         { bg:"color-mix(in srgb, var(--lx-coral-soft, #f26461) 12.94%, transparent)",  color:"var(--lx-coral, #B96864)", label:"Rejected" },
+        pending:          { bg:"rgba(248,179,33,.13)", color:"var(--lx-ink, #B49146)", label:"Pending" },
     };
     const p = palette[status] || palette.pending;
 
@@ -249,7 +249,7 @@ function StatusPill({ status, flags, score, approvalCount }) {
                     left: ref.current
                         ? Math.max(12, Math.min(ref.current.getBoundingClientRect().left, window.innerWidth - 310))
                         : 200,
-                    minWidth:240, maxWidth:310, background:"#fff",
+                    minWidth:240, maxWidth:310, background:"var(--lx-surface, #fff)",
                     border:`1.5px solid ${p.color}`, borderRadius:10, padding:"12px 14px",
                     boxShadow:"0 8px 32px rgba(0,0,0,.18)", zIndex:9999,
                 }}>
@@ -257,7 +257,7 @@ function StatusPill({ status, flags, score, approvalCount }) {
                         color:p.color, letterSpacing:".05em", textTransform:"uppercase" }}>
                         {msg.title}
                     </p>
-                    <p style={{ margin:0, fontSize:12, color:"#1d2333", lineHeight:1.6 }}>{msg.body}</p>
+                    <p style={{ margin:0, fontSize:12, color:"var(--lx-ink, #1d2333)", lineHeight:1.6 }}>{msg.body}</p>
                 </div>
             )}
         </span>
@@ -283,27 +283,27 @@ function ApproveActions({ sample, onAction, updating }) {
             <div style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
                 <button onClick={() => doAction("approve")} disabled={updating} style={{
                     fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:500,
-                    border:"0.5px solid #398C92", color:"#398C92",
+                    border:"0.5px solid #398C92", color:"var(--lx-teal, #398C92)",
                     background:"rgba(43,184,191,.08)", cursor:"pointer",
                 }}>✓ Approve</button>
                 <button onClick={() => setShowNoteFor(showNoteFor==="flag" ? null : "flag")}
                     disabled={updating} style={{
                     fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:500,
-                    border:"0.5px solid #BB8B51", color:"#BB8B51",
+                    border:"0.5px solid var(--lx-line, #BB8B51)", color:"var(--lx-gold, #BB8B51)",
                     background:"rgba(248,179,33,.08)", cursor:"pointer",
                 }}>△ Flag</button>
                 <button onClick={() => setShowNoteFor(showNoteFor==="reject" ? null : "reject")}
                     disabled={updating} style={{
                     fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:500,
-                    border:"0.5px solid #B96864", color:"#B96864",
-                    background:"rgba(242,100,97,.08)", cursor:"pointer",
+                    border:"0.5px solid var(--lx-line, #B96864)", color:"var(--lx-coral, #B96864)",
+                    background:"color-mix(in srgb, var(--lx-coral-soft, #f26461) 7.84%, transparent)", cursor:"pointer",
                 }}>✕ Reject</button>
             </div>
             {showNoteFor && (
                 <div style={{ display:"flex", gap:4 }}>
                     <input
                         style={{ fontSize:11, padding:"3px 7px", borderRadius:5, flex:1,
-                            border:"1px solid #e8edf8", outline:"none" }}
+                            border:"1px solid var(--lx-line, #e8edf8)", outline:"none" }}
                         placeholder={`Reason for ${showNoteFor}…`}
                         value={note}
                         onChange={e => setNote(e.target.value)}
@@ -312,7 +312,7 @@ function ApproveActions({ sample, onAction, updating }) {
                     />
                     <button onClick={() => doAction(showNoteFor)} style={{
                         fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:500,
-                        border:"1px solid #211F54", color:"#211F54",
+                        border:"1px solid #211F54", color:"var(--lx-ink, #211F54)",
                         background:"rgba(33,31,84,.08)", cursor:"pointer",
                     }}>Send</button>
                 </div>
@@ -348,23 +348,23 @@ function StatusActions({ sample, onStatusChange, updating }) {
                 {btn("✓ Validate", "validated",
                     { border:"#398C92", color:"#fff", bg:"#398C92", solid:true })}
                 {btn("△ Flag", "flagged",
-                    { border:"#BB8B51", color:"#BB8B51", bg:"rgba(248,179,33,.08)" })}
+                    { border:"var(--lx-line, #BB8B51)", color:"var(--lx-gold, #BB8B51)", bg:"rgba(248,179,33,.08)" })}
             </div>
         );
     }
 
     if (status === "validated") {
         return btn("↩ Restore", "pending",
-            { border:"#B49146", color:"#B49146", bg:"rgba(248,179,33,.08)" });
+            { border:"#B49146", color:"var(--lx-ink, #B49146)", bg:"rgba(248,179,33,.08)" });
     }
 
     if (status === "rejected") {
         return (
             <div style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
                 {btn("↩ Restore", "pending",
-                    { border:"#211F54", color:"#211F54", bg:"rgba(33,31,84,.08)" })}
+                    { border:"#211F54", color:"var(--lx-ink, #211F54)", bg:"rgba(33,31,84,.08)" })}
                 {btn("✓ Validate", "validated",
-                    { border:"#398C92", color:"#398C92", bg:"rgba(43,184,191,.08)" })}
+                    { border:"#398C92", color:"var(--lx-teal, #398C92)", bg:"rgba(43,184,191,.08)" })}
             </div>
         );
     }
@@ -373,9 +373,9 @@ function StatusActions({ sample, onStatusChange, updating }) {
         return (
             <div style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
                 {btn("↩ Restore", "pending",
-                    { border:"#211F54", color:"#211F54", bg:"rgba(33,31,84,.08)" })}
+                    { border:"#211F54", color:"var(--lx-ink, #211F54)", bg:"rgba(33,31,84,.08)" })}
                 {btn("⊘ Reject", "rejected",
-                    { border:"#B96864", color:"#B96864", bg:"rgba(242,100,97,.08)" })}
+                    { border:"var(--lx-line, #B96864)", color:"var(--lx-coral, #B96864)", bg:"color-mix(in srgb, var(--lx-coral-soft, #f26461) 7.84%, transparent)" })}
             </div>
         );
     }
@@ -423,8 +423,8 @@ function CellValue({ colKey, sample }) {
             <div style={{ display:"flex", alignItems:"center", gap:7 }}>
                 <div style={{
                     width:26, height:26, borderRadius:"50%", flexShrink:0,
-                    background:"var(--color-background-info,#e6f1fb)",
-                    color:"var(--color-text-info,#185fa5)",
+                    background:"var(--color-background-info,var(--lx-teal-soft, #e6f1fb))",
+                    color:"var(--color-text-info,var(--lx-teal, #185fa5))",
                     display:"flex", alignItems:"center", justifyContent:"center",
                     fontSize:10, fontWeight:500,
                 }}>{sample.annotator?.initials || "?"}</div>
@@ -446,7 +446,7 @@ function CellValue({ colKey, sample }) {
     const display = val != null && val !== "" && val !== "—" ? String(val) : null;
     return display
         ? <span style={{ fontSize:12 }} title={display}>{display.slice(0,60)}{display.length>60?"…":""}</span>
-        : <span style={{ color:"#9ca3af", fontSize:12 }}>—</span>;
+        : <span style={{ color:"var(--lx-muted, #9ca3af)", fontSize:12 }}>—</span>;
 }
 
 // ── Main table ───────────────────────────────────────────────────────────────
@@ -546,7 +546,7 @@ export function RawSamplesTableView({ model, actions }) {
 
     return (
         <div className="raw-samples" style={{
-            background:"var(--color-background-primary,#fff)",
+            background:"var(--color-background-primary,var(--lx-surface, #fff))",
             border:"0.5px solid var(--color-border-tertiary)",
             borderRadius:12, display:"flex", flexDirection:"column",
         }}>
@@ -617,12 +617,12 @@ export function RawSamplesTableView({ model, actions }) {
                 borderBottom:"0.5px solid var(--color-border-tertiary)",
                 background:"var(--color-background-secondary)", flexWrap:"wrap" }}>
                 {[
-                    { s:"pending",          color:"#B49146", t:"Awaiting scoring" },
-                    { s:"scored",           color:"#777193", t:"Ready for approval" },
-                    { s:"can_be_validated", color:"#211F54", t:"2 approvals — click Validate" },
-                    { s:"validated",        color:"#398C92", t:"In dataset" },
-                    { s:"flagged",          color:"#BB8B51", t:"Needs review" },
-                    { s:"rejected",         color:"#B96864", t:"Failed — restorable" },
+                    { s:"pending",          color:"var(--lx-ink, #B49146)", t:"Awaiting scoring" },
+                    { s:"scored",           color:"var(--lx-muted, #777193)", t:"Ready for approval" },
+                    { s:"can_be_validated", color:"var(--lx-ink, #211F54)", t:"2 approvals — click Validate" },
+                    { s:"validated",        color:"var(--lx-teal, #398C92)", t:"In dataset" },
+                    { s:"flagged",          color:"var(--lx-gold, #BB8B51)", t:"Needs review" },
+                    { s:"rejected",         color:"var(--lx-coral, #B96864)", t:"Failed — restorable" },
                 ].map(({ s, color, t }) => (
                     <span key={s} style={{ fontSize:10, display:"flex", alignItems:"center", gap:4 }}>
                         <span style={{ width:7, height:7, borderRadius:"50%",
@@ -637,8 +637,8 @@ export function RawSamplesTableView({ model, actions }) {
 
             {revalMsg && (
                 <div style={{ padding:"8px 18px", fontSize:12,
-                    background:"var(--color-background-success,#eaf3de)",
-                    color:"var(--color-text-success,#3b6d11)",
+                    background:"var(--color-background-success,var(--lx-teal-soft, #eaf3de))",
+                    color:"var(--color-text-success,var(--lx-ink, #3b6d11))",
                     borderBottom:"0.5px solid var(--color-border-tertiary)" }}>
                     {revalMsg}
                 </div>
@@ -673,7 +673,7 @@ export function RawSamplesTableView({ model, actions }) {
                                 No samples found.
                                 {status !== "all" && (
                                     <span>&nbsp;<button onClick={() => setStatus("all")} style={{
-                                        fontSize:12, color:"var(--color-text-info,#185fa5)",
+                                        fontSize:12, color:"var(--color-text-info,var(--lx-teal, #185fa5))",
                                         background:"none", border:"none", cursor:"pointer",
                                         textDecoration:"underline" }}>Clear filter</button></span>
                                 )}

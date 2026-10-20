@@ -67,7 +67,7 @@ function UploadedFileRow({ file, onDelete, token, competitionId }) {
 
   const badge = TYPE_LABELS[file.dataset_type] || {
     label: file.dataset_type,
-    activeStyle: { background: "#f3f4f6", color: "#4b5563", borderColor: "#e5e7eb" },
+    activeStyle: { background: "var(--lx-canvas, #f3f4f6)", color: "var(--lx-muted, #4b5563)", borderColor: "var(--lx-line, #e5e7eb)" },
   };
 
   return (
@@ -239,7 +239,7 @@ export default function DatasetSection({ competitionId }) {
 token exists  : ${!!token}
 API           : ${API}`}
         </pre>
-        <p style={{ fontSize: 12, color: "#9ca3af", margin: 0 }}>
+        <p style={{ fontSize: 12, color: "var(--lx-muted, #9ca3af)", margin: 0 }}>
           Check the browser console (F12) for full error details and share them so we can fix this.
         </p>
       </div>
@@ -264,7 +264,7 @@ API           : ${API}`}
                 className="ds-type-btn"
                 style={selectedType === val
                   ? meta.activeStyle
-                  : { background: "#fff", color: "#6b7280", borderColor: "#e5e7eb" }
+                  : { background: "var(--lx-surface, #fff)", color: "var(--lx-muted, #6b7280)", borderColor: "var(--lx-line, #e5e7eb)" }
                 }>
                 <span className="ds-type-dot" style={{ background: meta.dotColor }} />
                 {meta.label}
@@ -365,14 +365,14 @@ API           : ${API}`}
         <p className="ds-section-label">
           Uploaded Datasets
           {uploads.length > 0 && (
-            <span style={{ marginLeft: 8, fontWeight: 400, textTransform: "none", letterSpacing: 0, color: "#c4c9d4" }}>
+            <span style={{ marginLeft: 8, fontWeight: 400, textTransform: "none", letterSpacing: 0, color: "var(--lx-muted, #c4c9d4)" }}>
               ({uploads.length} file{uploads.length !== 1 ? "s" : ""})
             </span>
           )}
         </p>
 
         {loadingUploads ? (
-          <p style={{ fontSize: 13, color: "#9ca3af", textAlign: "center", padding: "24px 0" }}>Loading…</p>
+          <p style={{ fontSize: 13, color: "var(--lx-muted, #9ca3af)", textAlign: "center", padding: "24px 0" }}>Loading…</p>
         ) : uploads.length === 0 ? (
           <div className="ds-empty">
             <p className="ds-empty-title">No datasets uploaded yet.</p>
