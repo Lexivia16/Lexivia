@@ -5,10 +5,10 @@ import "../styles/Modal.css";
  * Shared modal: overlay + panel + title + close (✕ / Esc / click outside).
  * Used by the join dialog and the organizer dashboard's detail views.
  */
-export default function Modal({ title, subtitle, onClose, wide = false, children, footer = null, className = "" }) {
+export default function Modal({ title, subtitle, onClose, dismissible = true, wide = false, children, footer = null, className = "" }) {
   const panelRef = useRef(null);
   const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  closeRef.current = () => { if (dismissible) onClose(); };
   useEffect(() => {
     const previousFocus = document.activeElement;
     const focusables = () => Array.from(panelRef.current?.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]') || []).filter(el => el.getClientRects().length);
@@ -34,14 +34,14 @@ export default function Modal({ title, subtitle, onClose, wide = false, children
   }, []);
 
   return (
-    <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="modal-overlay" onMouseDown={(e) => e.target === e.currentTarget && closeRef.current()}>
       <div ref={panelRef} tabIndex={-1} className={`modal-panel ${wide ? "modal-wide" : ""} ${className}`} role="dialog" aria-modal="true" aria-label={title}>
         <header className="modal-head">
           <div>
             <h2>{title}</h2>
             {subtitle && <p>{subtitle}</p>}
           </div>
-          <button type="button" className="modal-close" onClick={onClose} aria-label="Close">✕</button>
+          <button type="button" className="modal-close" onClick={onClose} disabled={!dismissible} aria-label="Close">✕</button>
         </header>
         <div className="modal-body">{children}</div>
         {footer && <footer className="modal-foot">{footer}</footer>}

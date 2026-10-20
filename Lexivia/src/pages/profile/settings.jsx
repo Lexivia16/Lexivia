@@ -5,6 +5,7 @@ import Sidebar from "../../components/Sidebar.jsx";
 import Topbar from "../../components/Topbar.jsx";
 import { UserRound, Mail, ShieldCheck, LogOut, ArrowLeft, Check, Sun } from "lucide-react";
 import AppearanceSettings from '../../components/AppearanceSettings.jsx';
+import LogoutDialog from '../../components/LogoutDialog.jsx';
 import { supabase } from "../../config/supabase.js";
 
 const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
@@ -221,8 +222,6 @@ const res = await fetch(`${API}/settings/change-email`, {
   };
 
   const handleLogOut = async () => {
-    if (!window.confirm("Are you sure you want to log out?")) return;
-
     try {
       const token = await getFreshToken();
       await fetch(`${API}/settings/logout`, {
@@ -240,6 +239,7 @@ const res = await fetch(`${API}/settings/change-email`, {
 
 export function SettingsView({ model, actions }) {
   const navigate = useNavigate();
+  const [showLogout, setShowLogout] = useState(false);
   const { fullName, email, originalEmail, passwords, loadingUser, saveStatus, emailStatus, pwStatus, errorMsg, emailErrorMsg, emailSuccessMsg, pwErrorMsg, emailConfirmed } = model;
   const { setFullName, setEmail, setPasswords, setEmailStatus, setEmailSuccessMsg, setEmailErrorMsg, handleSaveChanges, handleChangeEmail, handleUpdatePassword, handleLogOut } = actions;
   return (
@@ -440,7 +440,7 @@ export function SettingsView({ model, actions }) {
           {/* ── Actions ── */}
           <section className="settings-card" id="session">
             <div className="settings-section-head"><span><LogOut size={19}/></span><div><h2 className="settings-card-title">Session</h2><p>Finished for now? Sign out of your account here.</p></div></div>
-            <button className="settings-btn-danger" onClick={handleLogOut}>
+            <button className="settings-btn-danger" onClick={() => setShowLogout(true)}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
                 <polyline points="16 17 21 12 16 7"/>
@@ -456,6 +456,7 @@ export function SettingsView({ model, actions }) {
       </div>
       </main>
       </div>
+      {showLogout && <LogoutDialog onClose={() => setShowLogout(false)} onConfirm={handleLogOut}/>}
     </div>
   );
 }
