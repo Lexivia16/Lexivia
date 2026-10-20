@@ -1,22 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useLocation, useParams } from "react-router-dom";
-import "./CompetitionSidebar.css";
-import "./PhaseGate.css";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useLocation, useParams } from "react-router-dom";
+import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Menu, X, LockKeyhole, Sparkles, Settings, CircleHelp } from "lucide-react";
+import BrandLogo from "./BrandLogo";
+import { workspaceIdentity } from "../utils/workspaceIdentity";
+import s from "../styles/competitionChrome.module.css";
 import { usePhaseAccess, isPageLocked } from "./usePhaseAccess";
 
-const API = "http://127.0.0.1:8000";
-
-function getToken() {
-  return (
-    localStorage.getItem("token") ||
-    localStorage.getItem("access_token") ||
-    localStorage.getItem("jwt")
-  );
-}
-
+const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+function getToken() { return localStorage.getItem("token") || localStorage.getItem("access_token") || localStorage.getItem("jwt"); }
 function CIcon({ children }) {
   return (
-    <span className="csidebar-icon" aria-hidden="true">
+    <span className={s.icon} aria-hidden="true">
       <svg
         width="17"
         height="17"
@@ -135,141 +129,77 @@ const NAV_ITEMS = [
 ];
 
 function CompetitionSidebar({ competitionId: propCompetitionId, competitionTitle }) {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { competitionId: paramCompetitionId, id: paramId } = useParams();
-
-  const competitionId = propCompetitionId || paramCompetitionId || paramId;
+  const params = useParams();
+  const competitionId = propCompetitionId || params.competitionId || params.id;
   const [loadedTitle, setLoadedTitle] = useState("");
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadCompetitionTitle() {
-      if (!competitionId || competitionTitle) return;
-
-      try {
-        const token = getToken();
-
-        const res = await fetch(`${API}/competitions/${competitionId}`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
-
-        if (!res.ok) return;
-
-        const data = await res.json();
-
-        if (!cancelled) {
-          setLoadedTitle(data?.title || "");
-        }
-      } catch (err) {
-        console.warn("Could not load competition title:", err);
-      }
-    }
-
-    loadCompetitionTitle();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [competitionId, competitionTitle]);
-
   const { access } = usePhaseAccess(competitionId);
-  const currentPhase = access?.enabled ? access.current : null;
-
-  const titleToShow = competitionTitle || loadedTitle || "Competition";
-
-  const activeKey = useMemo(() => {
-    const parts = location.pathname.split("/").filter(Boolean);
-    const last = parts[parts.length - 1];
-
-    if (last === competitionId) return "overview";
-
-    return last || "data-collection";
-  }, [location.pathname, competitionId]);
-
-  const goToCompetitionPage = (path) => {
-    if (!competitionId) return;
-    navigate(`/competitions/${competitionId}/${path}`);
-  };
-
-  return (
-    <aside className="csidebar">
-      <button
-        type="button"
-        className="csidebar-back"
-        onClick={() => navigate("/competitions")}
-      >
-        ← BACK TO COMPETITIONS
-      </button>
-
-      <div className="csidebar-identity">
-        <span className="csidebar-brand" title={titleToShow}>
-          {titleToShow}
-        </span>
-      </div>
-
-      {access?.enabled && (currentPhase || access.state === "not_started") && (
-        <div className="csidebar-phase">
-          <b>Current phase</b>
-          <span>{currentPhase ? currentPhase.name : "Not started yet"}</span>
-        </div>
-      )}
-
-      <nav className="csidebar-nav">
-        {NAV_ITEMS.map((item) => {
-          const locked = isPageLocked(access, item.key);
-          return (
-            <button
-              key={item.key}
-              type="button"
-              className={`csidebar-item ${activeKey === item.key ? "active" : ""} ${locked ? "locked" : ""}`}
-              title={locked ? "Locked in the current phase" : undefined}
-              onClick={() => goToCompetitionPage(item.path)}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-              {locked && (
-                <span className="csidebar-lock" aria-label="Locked">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="4" y="11" width="16" height="10" rx="2" />
-                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                  </svg>
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
-
-      <div className="csidebar-bottom">
-        <button
-          type="button"
-          className="csidebar-util"
-          onClick={() => navigate("/profile/settings")}
-        >
-          <CIcon>
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.05.05a2 2 0 1 1-2.83 2.83l-.05-.05a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.04 1.56V22a2 2 0 0 1-4 0v-.08a1.7 1.7 0 0 0-1.04-1.56 1.7 1.7 0 0 0-1.87.34l-.05.05a2 2 0 1 1-2.83-2.83l.05-.05A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.04H3a2 2 0 0 1 0-4h.04A1.7 1.7 0 0 0 4.6 8.4a1.7 1.7 0 0 0-.34-1.87l-.05-.05a2 2 0 1 1 2.83-2.83l.05.05A1.7 1.7 0 0 0 8.96 4.04 1.7 1.7 0 0 0 10 2.48V2a2 2 0 0 1 4 0v.48a1.7 1.7 0 0 0 1.04 1.56 1.7 1.7 0 0 0 1.87-.34l.05-.05a2 2 0 1 1 2.83 2.83l-.05.05A1.7 1.7 0 0 0 19.4 8.4a1.7 1.7 0 0 0 1.56 1.56H21a2 2 0 0 1 0 4h-.04A1.7 1.7 0 0 0 19.4 15z" />
-          </CIcon>
-          Settings
-        </button>
-
-        <button
-          type="button"
-          className="csidebar-util"
-          onClick={() => goToCompetitionPage("support")}
-        >
-          <CIcon>
-            <circle cx="12" cy="12" r="10" />
-            <path d="M9.1 9a3 3 0 1 1 5.8 1c0 2-3 2.5-3 4" />
-            <path d="M12 17h.01" />
-          </CIcon>
-          Support
-        </button>
-      </div>
-    </aside>
-  );
+  useEffect(() => {
+    setLoadedTitle("");
+    if (!competitionId || competitionTitle) return;
+    const controller = new AbortController();
+    const token = getToken();
+    fetch(`${API}/competitions/${competitionId}`, { signal: controller.signal, headers: token ? { Authorization: `Bearer ${token}` } : {} })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => { if (!controller.signal.aborted) setLoadedTitle(data?.title || ""); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [competitionId, competitionTitle]);
+  return <CompetitionSidebarView competitionId={competitionId} competitionTitle={competitionTitle || loadedTitle || "Competition"} access={access} />;
 }
 
+export function CompetitionSidebarView({ competitionId, competitionTitle, access }) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("lexivia.sidebar.collapsed") === "true");
+  const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 760px)").matches);
+  const [open, setOpen] = useState(false);
+  const sidebar = useRef(null), toggleButton = useRef(null);
+  const identity = workspaceIdentity();
+  const basePath = `/competitions/${competitionId}`;
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 760px)");
+    const change = event => { setMobile(event.matches); setOpen(false); };
+    query.addEventListener("change", change);
+    return () => query.removeEventListener("change", change);
+  }, []);
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    toggleButton.current?.focus();
+    const onKey = event => {
+      if (event.key === "Escape") { setOpen(false); toggleButton.current?.focus(); }
+      if (event.key === "Tab") {
+        const controls = [...sidebar.current.querySelectorAll('a[href],button')].filter(el => el.getClientRects().length);
+        const first = controls[0], last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = previousOverflow; };
+  }, [open]);
+  const toggle = () => {
+    if (mobile) setOpen(value => !value);
+    else setCollapsed(value => { localStorage.setItem("lexivia.sidebar.collapsed", String(!value)); return !value; });
+  };
+  const currentPhase = access?.enabled ? access.current : null;
+  const go = to => { setOpen(false); navigate(to); };
+  return <div className={`${s.slot} ${collapsed ? s.collapsed : ""} ${open ? s.open : ""}`}>
+    {open && <button className={s.scrim} aria-label="Close workspace navigation" onClick={() => setOpen(false)} />}
+    <aside ref={sidebar} className={s.sidebar} aria-label="Competition workspace" role={open ? "dialog" : undefined} aria-modal={open ? true : undefined}>
+      <div className={s.brandRow}><Link to="/dashboard" className={s.wordmark} aria-label="Lexivia home"><BrandLogo compact={mobile ? !open : collapsed} /></Link><button ref={toggleButton} className={s.toggle} onClick={toggle} aria-label={mobile ? (open ? "Close workspace navigation" : "Open workspace navigation") : (collapsed ? "Expand workspace sidebar" : "Collapse workspace sidebar")} aria-expanded={mobile ? open : !collapsed}>{mobile ? (open ? <X size={18}/> : <Menu size={18}/>) : (collapsed ? <ChevronRight size={16}/> : <ChevronLeft size={16}/>)}</button></div>
+      <Link to="/competitions" className={s.back} title="All competitions" aria-label="All competitions" onClick={() => setOpen(false)}><ArrowLeft size={16}/><span>All competitions</span></Link>
+      <div className={s.identity}><span>YOUR CHALLENGE</span><strong title={competitionTitle}>{competitionTitle}</strong></div>
+      <Link to={basePath} className={s.overview} title="Competition overview" aria-label="Competition overview" onClick={() => setOpen(false)}><ArrowUpRight size={18}/><span>Challenge overview</span></Link>
+      {access?.enabled && (currentPhase || access.state === "not_started") && <div className={s.phase}><span>Current phase</span><strong>{currentPhase?.name || "Not started yet"}</strong></div>}
+      <nav className={s.nav} aria-label="Competition pages">{NAV_ITEMS.map((item,index) => {
+        const locked = isPageLocked(access,item.key), active = pathname === `${basePath}/${item.path}` || pathname.startsWith(`${basePath}/${item.path}/`);
+        return <div key={item.key}>{(index === 0 || index === 4) && <div className={s.sectionLabel}>{index === 0 ? "DATA LAB" : "MODEL LAB"}</div>}<Link to={`${basePath}/${item.path}`} className={`${s.navItem} ${active ? s.active : ""} ${locked ? s.locked : ""}`} aria-current={active ? "page" : undefined} aria-label={`${item.label}${locked ? " — locked in the current phase" : ""}`} title={`${item.label}${locked ? " · Locked in the current phase" : ""}`} onClick={() => setOpen(false)}>{item.icon}<span className={s.itemLabel}>{item.label}</span>{locked && <LockKeyhole size={12} className={s.lock} aria-hidden="true"/>}</Link></div>;
+      })}</nav>
+      <div className={s.bottom}><div className={s.note}><Sparkles size={17}/><p>One idea can make<br/>a world of difference.</p></div><button className={s.utility} title="Settings" aria-label="Settings" onClick={() => go('/profile/settings')}><Settings size={18}/><span>Settings</span></button><button className={s.utility} title="Competition support" aria-label="Competition support" onClick={() => go(`${basePath}/support`)}><CircleHelp size={18}/><span>Support</span></button><Link to="/profile" className={s.user} aria-label="Your profile" title="Your profile" onClick={() => setOpen(false)}><span className={s.avatar}>{identity.initials}</span><span className={s.userCopy}><strong>{identity.name}</strong><small>Your personal workspace</small></span><ChevronRight size={14}/></Link></div>
+    </aside>
+  </div>;
+}
 export default CompetitionSidebar;

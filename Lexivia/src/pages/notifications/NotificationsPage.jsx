@@ -3,8 +3,10 @@ import { useNavigate } from "react-router-dom";
 import Sidebar from "../../components/Sidebar";
 import Topbar from "../../components/Topbar";
 import "./NotificationsPage.css";
+import "../../styles/notificationsRefresh.css";
+import { Bell, CheckCheck, RefreshCw } from "lucide-react";
 
-const API = "http://127.0.0.1:8000";
+const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 function authHeaders() {
   const token = localStorage.getItem("token");
   return { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
@@ -13,20 +15,20 @@ function authHeaders() {
 // ── Shared type config (mirrors popup) ────────────────────────────────────────
 
 const TYPE_CONFIG = {
-  team_invitation: { icon: "👥", color: "#2d5cf6", bg: "#eef2ff", label: "Team Invite" },
-  team_join_request: { icon: "🙋", color: "#0c8599", bg: "#e3fafc", label: "Join Request" },
-  team_invitation_accepted: { icon: "✅", color: "#1a7a44", bg: "#e6f9ef", label: "Invite Accepted" },
-  team_invitation_declined: { icon: "❌", color: "#c33", bg: "#fff0f0", label: "Invite Declined" },
-  team_join_accepted: { icon: "🎉", color: "#1a7a44", bg: "#e6f9ef", label: "Request Accepted" },
-  team_join_declined: { icon: "😔", color: "#c33", bg: "#fff0f0", label: "Request Declined" },
-  team_member_removed: { icon: "🚪", color: "#b85200", bg: "#fff4e6", label: "Removed from Team" },
-  competition_invitation: { icon: "🏆", color: "#6324c4", bg: "#f3edff", label: "Competition Invite" },
-  competition_joined: { icon: "📥", color: "#2d5cf6", bg: "#eef2ff", label: "New Participant" },
-  competition_submission: { icon: "📤", color: "#0c8599", bg: "#e3fafc", label: "Submission" },
-  data_sample_flagged: { icon: "🚩", color: "#b85200", bg: "#fff4e6", label: "Sample Flagged" },
-  data_sample_validated: { icon: "✔️", color: "#1a7a44", bg: "#e6f9ef", label: "Sample Validated" },
+  team_invitation: { icon: "👥", color: "#211f54", bg: "#f0eff8", label: "Team Invite" },
+  team_join_request: { icon: "🙋", color: "#398c92", bg: "#edf8f6", label: "Join Request" },
+  team_invitation_accepted: { icon: "✅", color: "#398c92", bg: "#edf8f6", label: "Invite Accepted" },
+  team_invitation_declined: { icon: "❌", color: "#b96864", bg: "#fff0f0", label: "Invite Declined" },
+  team_join_accepted: { icon: "🎉", color: "#398c92", bg: "#edf8f6", label: "Request Accepted" },
+  team_join_declined: { icon: "😔", color: "#b96864", bg: "#fff0f0", label: "Request Declined" },
+  team_member_removed: { icon: "🚪", color: "#ad914f", bg: "#fff4e6", label: "Removed from Team" },
+  competition_invitation: { icon: "🏆", color: "#8a83a9", bg: "#f3edff", label: "Competition Invite" },
+  competition_joined: { icon: "📥", color: "#211f54", bg: "#f0eff8", label: "New Participant" },
+  competition_submission: { icon: "📤", color: "#398c92", bg: "#edf8f6", label: "Submission" },
+  data_sample_flagged: { icon: "🚩", color: "#ad914f", bg: "#fff4e6", label: "Sample Flagged" },
+  data_sample_validated: { icon: "✔️", color: "#398c92", bg: "#edf8f6", label: "Sample Validated" },
   general: { icon: "📣", color: "#555", bg: "#f7f8fb", label: "Info" },
-  competition_join_request: { icon: "📥", color: "#2d5cf6", bg: "#eef2ff", label: "Competition Join Request" },
+  competition_join_request: { icon: "📥", color: "#211f54", bg: "#f0eff8", label: "Competition Join Request" },
 };
 
 const ALL_TYPES = [
@@ -115,7 +117,7 @@ function NotifCard({ notif, onRead, onDelete, onAction, selected, onSelect }) {
       <label className="notif-checkbox" onClick={e => e.stopPropagation()}>
         <input
           type="checkbox"
-          checked={selected}
+          aria-label={`Select notification: ${notif.title}`} checked={selected}
           onChange={() => onSelect(notif.id)}
         />
       </label>
@@ -190,8 +192,8 @@ function NotifCard({ notif, onRead, onDelete, onAction, selected, onSelect }) {
           <span
             className="action-taken-badge"
             style={{
-              color: notif.action_taken === "accepted" ? "#1a7a44" : "#c33",
-              background: notif.action_taken === "accepted" ? "#e6f9ef" : "#fff0f0",
+              color: notif.action_taken === "accepted" ? "#398c92" : "#b96864",
+              background: notif.action_taken === "accepted" ? "#edf8f6" : "#fff0f0",
               borderColor: notif.action_taken === "accepted" ? "#b2e4c8" : "#fcc",
             }}
           >
@@ -213,7 +215,7 @@ function NotifCard({ notif, onRead, onDelete, onAction, selected, onSelect }) {
             </svg>
           ) : (
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-              <circle cx="7" cy="7" r="6" fill="#2d5cf6" />
+              <circle cx="7" cy="7" r="6" fill="#211f54" />
               <path d="M4 7l2 2 4-4" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           )}
@@ -262,6 +264,7 @@ export default function NotificationsPage() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+  const [error, setError] = useState("");
 
   const [filter, setFilter] = useState("all");       // type filter
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -269,8 +272,9 @@ export default function NotificationsPage() {
 
   // ── Fetch ────────────────────────────────────────────────────────────────
 
-  const fetchNotifs = useCallback(async () => {
+  const fetchNotifs = useCallback(async (signal) => {
     setLoading(true);
+    setError("");
     try {
       const params = new URLSearchParams({
         page: String(page),
@@ -280,20 +284,32 @@ export default function NotificationsPage() {
       if (filter !== "all") params.append("type_filter", filter);
 
       const res = await fetch(`${API}/notifications?${params}`, {
-        headers: authHeaders(),
+        signal, headers: authHeaders(),
       });
       if (res.status === 401) { navigate("/login"); return; }
-      if (!res.ok) return;
+      if (!res.ok) throw new Error("Could not load your notifications.");
       const data = await res.json();
+      if (signal?.aborted) return;
       setNotifs(data.items || []);
       setTotal(data.total || 0);
       setUnreadCount(data.unread_count || 0);
+    } catch (err) {
+      if (!signal?.aborted) setError(err.message || "Could not load notifications.");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [page, filter, unreadOnly, navigate]);
 
-  //useEffect(() => { fetchNotifs(); }, [fetchNotifs]);
+  useEffect(() => { const controller = new AbortController(); fetchNotifs(controller.signal); return () => controller.abort(); }, [fetchNotifs]);
+
+  async function updateNotification(url, options) {
+    try {
+      const response = await fetch(url, options);
+      if (!response.ok) throw new Error("That change could not be saved. Please try again.");
+      setError("");
+      return true;
+    } catch (err) { setError(err.message || "Could not save notification changes."); return false; }
+  }
 
   // Reset page when filter changes
   useEffect(() => { setPage(1); setSelected(new Set()); }, [filter, unreadOnly]);
@@ -301,20 +317,21 @@ export default function NotificationsPage() {
   // ── Actions ───────────────────────────────────────────────────────────────
 
   async function handleRead(id, isRead) {
-    await fetch(`${API}/notifications/${id}/read`, {
+    if (!await updateNotification(`${API}/notifications/${id}/read`, {
       method: "PATCH",
       headers: authHeaders(),
       body: JSON.stringify({ is_read: isRead }),
-    });
+    })) return;
     setNotifs(prev => prev.map(n => n.id === id ? { ...n, is_read: isRead } : n));
-    setUnreadCount(prev => isRead ? Math.max(0, prev - 1) : prev + 1);
+    const previous = notifs.find(n => n.id === id);
+    if (previous && previous.is_read !== isRead) setUnreadCount(prev => isRead ? Math.max(0, prev - 1) : prev + 1);
   }
 
   async function handleDelete(id) {
-    await fetch(`${API}/notifications/${id}`, {
+    if (!await updateNotification(`${API}/notifications/${id}`, {
       method: "DELETE",
       headers: authHeaders(),
-    });
+    })) return;
     const removed = notifs.find(n => n.id === id);
     setNotifs(prev => prev.filter(n => n.id !== id));
     setTotal(prev => prev - 1);
@@ -323,21 +340,21 @@ export default function NotificationsPage() {
   }
 
   async function handleMarkAllRead() {
-    await fetch(`${API}/notifications/mark-all-read`, {
+    if (!await updateNotification(`${API}/notifications/mark-all-read`, {
       method: "PATCH",
       headers: authHeaders(),
-    });
+    })) return;
     setNotifs(prev => prev.map(n => ({ ...n, is_read: true })));
     setUnreadCount(0);
   }
 
   async function handleBulkDelete() {
     const ids = [...selected];
-    await fetch(`${API}/notifications`, {
+    if (!await updateNotification(`${API}/notifications`, {
       method: "DELETE",
       headers: authHeaders(),
       body: JSON.stringify({ ids }),
-    });
+    })) return;
     const removedUnread = notifs.filter(n => ids.includes(n.id) && !n.is_read).length;
     setNotifs(prev => prev.filter(n => !ids.includes(n.id)));
     setTotal(prev => prev - ids.length);
@@ -347,11 +364,11 @@ export default function NotificationsPage() {
 
   async function handleClearAll() {
     if (!window.confirm("Delete all notifications? This cannot be undone.")) return;
-    await fetch(`${API}/notifications`, {
+    if (!await updateNotification(`${API}/notifications`, {
       method: "DELETE",
       headers: authHeaders(),
       body: JSON.stringify({ all: true }),
-    });
+    })) return;
     setNotifs([]);
     setTotal(0);
     setUnreadCount(0);
@@ -380,25 +397,27 @@ export default function NotificationsPage() {
     }
   }
 
+  return <NotificationsView model={{notifs,total,unreadCount,loading,page,filter,unreadOnly,selected,error}} actions={{handleMarkAllRead,handleClearAll,setFilter,setUnreadOnly,handleRead,handleBulkDelete,setSelected,handleSelectAll,handleDelete,handleAction,handleSelect,setPage,fetchNotifs}}/>;
+}
+
+export function NotificationsView({model,actions}) {
+  const {notifs,total,unreadCount,loading,page,filter,unreadOnly,selected,error}=model;
+  const {handleMarkAllRead,handleClearAll,setFilter,setUnreadOnly,handleRead,handleBulkDelete,setSelected,handleSelectAll,handleDelete,handleAction,handleSelect,setPage,fetchNotifs}=actions;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isFiltered = filter !== "all" || unreadOnly;
 
   return (
-    <div className="notif-layout">
+    <div className="notif-layout notifications-refresh">
       <Sidebar />
       <div className="notif-main">
-        <Topbar
-          title="Notifications"
-          subtitle="Stay up to date with your teams, competitions, and data activity."
-        />
-
+        <Topbar />
         <div className="notif-page-body">
 
           {/* ── Top bar ─────────────────────────────────────────────────── */}
           <div className="notif-page-header">
             <div className="notif-page-title-row">
               <div>
-                <h1 className="notif-page-title">Notifications</h1>
+                <p className="notif-eyebrow"><Bell size={13}/> YOUR COMMUNITY · KEEP IN TOUCH</p><h1 className="notif-page-title">The latest from your world<span>.</span></h1>
                 <p className="notif-page-sub">
                   {unreadCount > 0
                     ? <><strong>{unreadCount}</strong> unread · {total} total</>
@@ -409,7 +428,7 @@ export default function NotificationsPage() {
               <div className="notif-header-actions">
                 {unreadCount > 0 && (
                   <button className="hdr-btn hdr-btn-secondary" onClick={handleMarkAllRead}>
-                    ✓ Mark all read
+                    <CheckCheck size={15}/> Mark all read
                   </button>
                 )}
                 {total > 0 && (
@@ -424,7 +443,7 @@ export default function NotificationsPage() {
             <div className="notif-filters">
               <div className="notif-filter-tabs">
                 <button
-                  className={`filter-tab${filter === "all" ? " active" : ""}`}
+                  aria-pressed={filter === "all"} className={`filter-tab${filter === "all" ? " active" : ""}`}
                   onClick={() => setFilter("all")}
                 >
                   All
@@ -432,7 +451,7 @@ export default function NotificationsPage() {
                 {Object.entries(TYPE_CONFIG).map(([key, cfg]) => (
                   <button
                     key={key}
-                    className={`filter-tab${filter === key ? " active" : ""}`}
+                    aria-pressed={filter === key} className={`filter-tab${filter === key ? " active" : ""}`}
                     onClick={() => setFilter(key)}
                   >
                     {cfg.icon} {cfg.label}
@@ -451,6 +470,7 @@ export default function NotificationsPage() {
             </div>
           </div>
 
+          {error && <div className="notif-request-error" role="alert">{error}<button type="button" onClick={() => fetchNotifs()}><RefreshCw size={14}/> Try again</button></div>}
           {/* ── Bulk action bar ─────────────────────────────────────────── */}
           {selected.size > 0 && (
             <div className="bulk-bar">
@@ -492,7 +512,7 @@ export default function NotificationsPage() {
                   <div key={i} className="notif-skeleton" style={{ animationDelay: `${i * 0.08}s` }} />
                 ))}
               </div>
-            ) : notifs.length === 0 ? (
+            ) : error && notifs.length === 0 ? null : notifs.length === 0 ? (
               <EmptyState filtered={isFiltered} />
             ) : (
               <div className="notif-cards">

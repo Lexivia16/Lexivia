@@ -8,6 +8,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import "../styles/directoryRefresh.css";
 import Sidebar from "../components/Sidebar";
 import Topbar from "../components/Topbar";
 
@@ -110,14 +111,14 @@ function DatasetCard({ dataset, navigate }) {
           <Chip
             key={a.key}
             Icon={a.kind === "audio" ? Headphones : FileText}
-            bg={a.kind === "audio" ? "#e3f2fd" : "#eef3ff"}
-            color={a.kind === "audio" ? "#1565c0" : "#3b5bdb"}
+            bg={a.kind === "audio" ? "#edf8f6" : "#eef8f6"}
+            color={a.kind === "audio" ? "#398c92" : "#398c92"}
           >
             {a.name}
           </Chip>
         ))}
         {shownTasks.map((t) => (
-          <Chip key={t.key} Icon={Tags} bg="#f3f0ff" color="#6d28d9">
+          <Chip key={t.key} Icon={Tags} bg="#fff6df" color="#a38645">
             {taskLabel(t.type, t.label)}
           </Chip>
         ))}
@@ -126,7 +127,7 @@ function DatasetCard({ dataset, navigate }) {
 
       {/* Source */}
       <div
-        className="ds-card-source"
+        className="ds-card-source" role="link" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); navigate(`/competitions/${dataset.source_competition_id}`); } }}
         onClick={(e) => {
           e.stopPropagation();
           navigate(`/competitions/${dataset.source_competition_id}`);
@@ -136,7 +137,7 @@ function DatasetCard({ dataset, navigate }) {
       </div>
 
       {/* Stats */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "10px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "10px" }}>
         {stats.map(({ label, value }) => (
           <div key={label} className="ds-stat">
             <div className="ds-stat-value">{value}</div>
@@ -177,8 +178,8 @@ function EmptyState({ navigate }) {
           height: 56,
           margin: "0 auto 16px",
           borderRadius: 14,
-          background: "#eef3ff",
-          color: "#4f46e5",
+          background: "#eef8f6",
+          color: "#211f54",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -202,7 +203,7 @@ function EmptyState({ navigate }) {
           padding: "10px 20px",
           borderRadius: 8,
           border: "none",
-          background: "#4f46e5",
+          background: "#211f54",
           color: "#fff",
           fontWeight: 700,
           fontSize: 14,
@@ -224,9 +225,6 @@ export default function DatasetHubGlobal() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const [search, setSearch] = useState("");
-  const [filterTask, setFilterTask] = useState("all");
-
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -244,6 +242,13 @@ export default function DatasetHubGlobal() {
     load();
   }, [load]);
 
+  return <DatasetHubGlobalView datasets={datasets} loading={loading} error={error} load={load}/>;
+}
+
+export function DatasetHubGlobalView({datasets, loading=false, error=null, load=()=>{}}) {
+  const navigate = useNavigate();
+  const [search, setSearch] = useState("");
+  const [filterTask, setFilterTask] = useState("all");
   const taskOptions = useMemo(() => {
     const map = new Map();
     datasets.forEach((d) =>
@@ -272,60 +277,58 @@ export default function DatasetHubGlobal() {
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-        .ds-card-enter { animation: fadeIn 0.25s ease both; }
+        .dataset-directory .ds-card-enter { animation: fadeIn 0.25s ease both; }
 
-        .ds-card {
+        .dataset-directory .ds-card {
           background: #fff; border: 1px solid #e9ecef; border-radius: 14px;
           padding: 22px 24px; display: flex; flex-direction: column; gap: 14px;
           cursor: pointer; transition: box-shadow .18s, border-color .18s, transform .18s;
           outline: none;
         }
-        .ds-card:hover, .ds-card:focus-visible {
-          box-shadow: 0 6px 28px rgba(15,23,42,.08); border-color: #a5b4fc; transform: translateY(-1px);
+        .dataset-directory .ds-card:hover, .dataset-directory .ds-card:focus-visible {
+          box-shadow: 0 6px 28px rgba(15,23,42,.08); border-color: #abd8d2; transform: translateY(-1px);
         }
-        .ds-card-icon {
-          width: 40px; height: 40px; border-radius: 10px; background: #eef3ff; color: #4f46e5;
+        .dataset-directory .ds-card-icon {
+          width: 40px; height: 40px; border-radius: 10px; background: #eef8f6; color: #211f54;
           display: flex; align-items: center; justify-content: center; flex-shrink: 0;
         }
-        .ds-card-title { margin: 0; font-size: 15px; font-weight: 700; color: #101827; line-height: 1.3; }
-        .ds-card-desc {
+        .dataset-directory .ds-card-title { margin: 0; font-size: 15px; font-weight: 700; color: #211f54; line-height: 1.3; }
+        .dataset-directory .ds-card-desc {
           margin: 5px 0 0; font-size: 13px; color: #64748b; line-height: 1.5;
           display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
         }
-        .ds-card-source { font-size: 12px; color: #6366f1; font-weight: 600; width: fit-content; }
-        .ds-card-source:hover { text-decoration: underline; }
-        .ds-stat { background: #f8fafc; border-radius: 8px; padding: 10px 12px; text-align: center; }
-        .ds-stat-value { font-size: 17px; font-weight: 800; color: #101827; }
-        .ds-stat-label { font-size: 11px; color: #94a3b8; font-weight: 600; margin-top: 2px; }
-        .ds-progress-head {
+        .dataset-directory .ds-card-source { font-size: 12px; color: #398c92; font-weight: 600; width: fit-content; }
+        .dataset-directory .ds-card-source:hover { text-decoration: underline; }
+        .dataset-directory .ds-stat { background: #f8fafc; border-radius: 8px; padding: 10px 12px; text-align: center; }
+        .dataset-directory .ds-stat-value { font-size: 17px; font-weight: 800; color: #211f54; }
+        .dataset-directory .ds-stat-label { font-size: 11px; color: #94a3b8; font-weight: 600; margin-top: 2px; }
+        .dataset-directory .ds-progress-head {
           display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8;
           font-weight: 600; margin-bottom: 5px;
         }
-        .ds-progress { background: #f1f5f9; border-radius: 4px; height: 5px; overflow: hidden; }
-        .ds-progress > div { height: 100%; background: linear-gradient(90deg, #818cf8, #4f46e5); border-radius: 4px; transition: width .5s ease; }
-        .ds-card-footer {
+        .dataset-directory .ds-progress { background: #f1f5f9; border-radius: 4px; height: 5px; overflow: hidden; }
+        .dataset-directory .ds-progress > div { height: 100%; background: linear-gradient(90deg, #2bb8bf, #211f54); border-radius: 4px; transition: width .5s ease; }
+        .dataset-directory .ds-card-footer {
           display: flex; align-items: center; justify-content: space-between; gap: 8px;
           padding-top: 4px; font-size: 11px; color: #94a3b8; flex-wrap: wrap;
         }
-        .ds-card-open { display: inline-flex; align-items: center; gap: 5px; color: #4f46e5; font-weight: 700; font-size: 12px; }
+        .dataset-directory .ds-card-open { display: inline-flex; align-items: center; gap: 5px; color: #211f54; font-weight: 700; font-size: 12px; }
       `}</style>
 
-      <div style={{ display: "flex", minHeight: "100vh", background: "#f7f8fc" }}>
+      <div className="dataset-directory" style={{ display: "flex", minHeight: "100vh" }}>
         <Sidebar />
 
         <div style={{ flex: 1, minWidth: 0 }}>
-          <Topbar
-            title="Datasets"
-            subtitle="Datasets collected and annotated in closed competitions"
-          />
-
-          <main style={{ padding: "28px 32px", maxWidth: "1280px" }}>
+          <Topbar />
+          <main className="directory-main">
+            <header className="directory-heading"><div><p className="directory-eyebrow">DATASETS · EXPLORE & REUSE</p><h1>Good data. New possibilities<span>.</span></h1><p>Explore the language datasets our community has collected and annotated.</p></div><span className="directory-mark"><Database size={29}/></span></header>
+            <div className="directory-notice"><Lock size={15}/><span>Datasets become available here after their competition closes.</span></div>
             {/* Summary */}
             {!loading && !error && datasets.length > 0 && (
-              <div
+              <div className="directory-summary"
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(3, 1fr)",
+                  gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
                   gap: "14px",
                   marginBottom: "28px",
                 }}
@@ -352,17 +355,17 @@ export default function DatasetHubGlobal() {
                         width: 38,
                         height: 38,
                         borderRadius: 9,
-                        background: "#eef3ff",
+                        background: "#eef8f6",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        color: "#4f46e5",
+                        color: "#211f54",
                       }}
                     >
                       <Icon size={18} strokeWidth={2.3} />
                     </div>
                     <div>
-                      <div style={{ fontSize: 22, fontWeight: 800, color: "#101827" }}>{value}</div>
+                      <div style={{ fontSize: 22, fontWeight: 800, color: "#211f54" }}>{value}</div>
                       <div style={{ fontSize: 12, color: "#94a3b8", fontWeight: 600 }}>{label}</div>
                     </div>
                   </div>
@@ -371,7 +374,7 @@ export default function DatasetHubGlobal() {
             )}
 
             {/* Search + filter */}
-            <div style={{ display: "flex", gap: 10, marginBottom: 22, flexWrap: "wrap" }}>
+            <div className="directory-toolbar" style={{ display: "flex", gap: 10, marginBottom: 22, flexWrap: "wrap" }}>
               <div style={{ position: "relative", flex: 1, minWidth: 200 }}>
                 <svg
                   style={{
@@ -392,7 +395,7 @@ export default function DatasetHubGlobal() {
                   <line x1="21" y1="21" x2="16.65" y2="16.65" />
                 </svg>
                 <input
-                  value={search}
+                  aria-label="Search datasets" value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search datasets…"
                   style={{
@@ -409,7 +412,7 @@ export default function DatasetHubGlobal() {
               </div>
 
               <select
-                value={filterTask}
+                aria-label="Filter annotation task" value={filterTask}
                 onChange={(e) => setFilterTask(e.target.value)}
                 style={{
                   padding: "9px 14px",
@@ -461,7 +464,7 @@ export default function DatasetHubGlobal() {
                   height="28"
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke="#4f46e5"
+                  stroke="#211f54"
                   strokeWidth="2"
                   style={{ animation: "spin 1s linear infinite", marginBottom: 12 }}
                 >
@@ -514,7 +517,7 @@ export default function DatasetHubGlobal() {
                     marginLeft: 8,
                     background: "none",
                     border: "none",
-                    color: "#4f46e5",
+                    color: "#211f54",
                     cursor: "pointer",
                     fontWeight: 700,
                   }}
@@ -534,7 +537,7 @@ export default function DatasetHubGlobal() {
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(auto-fill, minmax(420px, 1fr))",
+                    gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 370px), 1fr))",
                     gap: 16,
                   }}
                 >

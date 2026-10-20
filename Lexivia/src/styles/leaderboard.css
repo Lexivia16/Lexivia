@@ -5,11 +5,7 @@
 ═══════════════════════════════════════════════════════════════════════════════ */
 
 /* ─── Force light background on body/root (overrides Experiments.css dark theme) */
-body,
-#root {
-    background: #f4f6fa !important;
-    color: #111827 !important;
-}
+
 
 /* ─── Tokens (shared with ExperimentRegistry) ────────────────────────────────── */
 :root {
@@ -658,7 +654,7 @@ body,
 
 .lb-main {
     flex: 1 1 auto !important;
-    width: calc(100vw - 205px);
+    width: 0;
     max-width: none !important;
     min-width: 0;
     display: flex;

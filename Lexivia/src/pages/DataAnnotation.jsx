@@ -23,15 +23,18 @@
  * here — they live on the Team Dataset page. Only the annotator's own progress remains.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useId } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import CompetitionSidebar from "../components/CompetitionSidebar";
 import { withPhaseGate } from "../components/PhaseGate";
 import CompetitionTopbar from "../components/CompetitionTopbar";
 import "../styles/DataCollection.css";
 import "../styles/DataAnnotation.css";
+import "../styles/dataCollectionRefresh.css";
+import "../styles/annotationRefresh.css";
+import { ArrowRight, ArrowUpRight, BookOpen, CheckCircle2, CircleHelp, Database, FileText, Lightbulb, ListChecks, PenLine, ShieldCheck, Sparkles } from "lucide-react";
 
-const API = "http://127.0.0.1:8000";
+const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 function authHeader() {
   const t = localStorage.getItem("token");
   return t ? { Authorization: `Bearer ${t}` } : {};
@@ -45,13 +48,13 @@ const STATUS_LABEL = {
   CONFLICT_RESOLUTION: "Conflict resolution",
 };
 
-const PALETTE = ["#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#06b6d4", "#f97316", "#84cc16"];
+const PALETTE = ["#2BB8BF", "#F8B321", "#F26461", "#211F54", "#167985", "#B77C12", "#B94E50", "#7069A2"];
 const colorFor = (labels, label) => PALETTE[Math.max(0, labels.indexOf(label)) % PALETTE.length];
 
 const countWords = (s) => (s || "").trim().split(/\s+/).filter(Boolean).length;
 
 /** Has the annotator filled this task's field (completely)? Mirrors the server. */
-function isAnswered(task, v) {
+export function isAnswered(task, v) {
   if (!v) return false;
   switch (task.answer) {
     case "labels": return (v.labels || []).length > 0;
@@ -68,10 +71,10 @@ function isAnswered(task, v) {
 function CollectedAsset({ asset }) {
   return (
     <div className="da-asset">
-      <p className="dc-field-label">{asset.name.toUpperCase()} · {asset.type}</p>
+      <p className="dc-field-label">{asset.name || asset.key} <span className="da-asset-kind">{asset.type}</span></p>
       {asset.kind === "audio" ? (
         asset.audio_url
-          ? <audio controls src={asset.audio_url} style={{ width: "100%" }} />
+          ? <audio controls aria-label={`Listen to ${asset.name || "audio sample"}`} src={asset.audio_url} style={{ width: "100%" }} />
           : <p className="da-muted">Audio unavailable.</p>
       ) : (
         <div className="da-asset-text">{asset.text}</div>
@@ -98,9 +101,9 @@ function LabelsField({ task, value, onChange }) {
     : "choose one";
   return (
     <>
-      <div className="dc-label-row">
+      <div className="dc-label-row" role="group" aria-label={task.name}>
         {(cfg.labels || []).map((l) => (
-          <button key={l} type="button" className={`dc-label-tag ${selected.includes(l) ? "active" : ""}`} onClick={() => toggle(l)}>
+          <button key={l} type="button" className={`dc-label-tag ${selected.includes(l) ? "active" : ""}`} aria-pressed={selected.includes(l)} onClick={() => toggle(l)}>
             {l}
           </button>
         ))}
@@ -118,7 +121,7 @@ function TextField({ task, value, onChange }) {
   return (
     <>
       <textarea
-        className="dc-textarea" rows={4} value={text}
+        className="dc-textarea" aria-label={task.name} aria-invalid={over} rows={4} value={text}
         placeholder={cfg.language ? `Write here (${cfg.language})…` : "Write here…"}
         onChange={(e) => onChange({ text: e.target.value })}
       />
@@ -133,18 +136,19 @@ function TextField({ task, value, onChange }) {
 }
 
 function QaField({ task, value, onChange }) {
+  const fieldId = useId();
   const cfg = task.config || {};
   const v = value || {};
   const set = (k, x) => onChange({ ...v, [k]: x });
   return (
     <div className="cognitive-row">
       <div className="cognitive-field">
-        <label className="dc-field-label">QUESTION</label>
-        <input className="dc-input" type="text" value={v.question || ""} onChange={(e) => set("question", e.target.value)} />
+        <label htmlFor={`${fieldId}-question`} className="dc-field-label">Question</label>
+        <input id={`${fieldId}-question`} className="dc-input" type="text" value={v.question || ""} onChange={(e) => set("question", e.target.value)} />
       </div>
       <div className="cognitive-field">
-        <label className="dc-field-label">ANSWER{cfg.max_words != null ? ` · max ${cfg.max_words} words` : ""}</label>
-        <input className="dc-input" type="text" value={v.answer || ""} onChange={(e) => set("answer", e.target.value)} />
+        <label htmlFor={`${fieldId}-answer`} className="dc-field-label">Answer{cfg.max_words != null ? ` · max ${cfg.max_words} words` : ""}</label>
+        <input id={`${fieldId}-answer`} className="dc-input" type="text" value={v.answer || ""} onChange={(e) => set("answer", e.target.value)} />
       </div>
     </div>
   );
@@ -223,7 +227,7 @@ function SpansField({ task, value, onChange, targetAsset, targetText }) {
     <>
       <div className="dc-label-row" style={{ marginBottom: 10 }}>
         {labels.map((l) => (
-          <button key={l} type="button" className="dc-label-tag"
+          <button key={l} type="button" className="dc-label-tag" aria-pressed={active === l}
             style={active === l ? { background: `${colorFor(labels, l)}26`, border: `1.5px solid ${colorFor(labels, l)}` } : {}}
             onClick={() => setActive(l)}>
             {l}
@@ -315,14 +319,14 @@ function TaskCard({ task, assets, tasks, values, error, onChange }) {
       <div className="da-task-head">
         <span className="da-task-name">{task.name}</span>
         {task.conflict && <span className="da-badge da-badge-conflict">Conflict</span>}
-        {isAnswered(task, values[task.key]) && <span className="da-badge da-badge-done">✓</span>}
+        {isAnswered(task, values[task.key]) && <span className="da-badge da-badge-done"><CheckCircle2 size={12}/> Filled</span>}
       </div>
       <p className="da-muted" style={{ margin: "0 0 10px" }}>
         {task.type.replace(/_/g, " ").toLowerCase()} · applies to {targetLabel}
       </p>
       {task.instructions && <p className="da-instructions">{task.instructions}</p>}
       {field}
-      {error && <p className="dc-over-limit" style={{ marginTop: 8 }}>{error}</p>}
+      {error && <p role="alert" className="dc-over-limit" style={{ marginTop: 8 }}>{error}</p>}
     </div>
   );
 }
@@ -333,41 +337,25 @@ function TaskCard({ task, assets, tasks, values, error, onChange }) {
 
 function SidePanel({ stats }) {
   const me = stats?.me;
-  const total = stats?.totals?.total || 0;
+  const total = stats?.totals?.total;
   const pct = total ? Math.min(100, Math.round(((me?.annotated || 0) / total) * 100)) : 0;
-  return (
-    <div className="dc-right-panel">
-      {me && (
-        <div className="dc-panel-card">
-          <div className="dc-panel-header"><span className="dc-panel-label">Your progress</span></div>
-          <div className="dc-quota-row">
-            <span className="dc-quota-text">Annotated</span>
-            <span className="dc-quota-nums">{me.annotated} / {total}</span>
-          </div>
-          <div className="dc-progress-bar"><div className="dc-progress-fill" style={{ width: `${pct}%` }} /></div>
-          <div className="da-mini-grid">
-            <span>Completed <b>{me.completed}</b></span>
-            <span>Partial <b>{me.partial}</b></span>
-            <span>Conflicts handled <b>{me.conflicts_handled}</b></span>
-            <span>Conflicts resolved <b>{me.conflicts_resolved}</b></span>
-            <span>Left for you <b>{me.remaining_for_me}</b></span>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+  return <aside className="dc-right-panel" aria-label="Annotation guidance and progress">
+    <section className="dc-panel-card da-progress-card"><div className="dc-panel-header"><span className="dc-panel-label">Your progress</span><Sparkles size={16}/></div>{me ? <><div className="da-progress-summary"><div className="da-progress-ring" style={{'--progress': `${pct}%`}} aria-label={`${me.annotated} of ${total ?? "unknown"} samples annotated`}><span><strong>{me.annotated ?? "—"}</strong><small>annotated</small></span></div><div><strong>{me.remaining_for_me ?? "—"}</strong><span>left for you</span></div></div><div className="da-mini-grid"><span>Completed<b>{me.completed ?? "—"}</b></span><span>Partial<b>{me.partial ?? "—"}</b></span><span>Conflicts handled<b>{me.conflicts_handled ?? "—"}</b></span><span>Conflicts resolved<b>{me.conflicts_resolved ?? "—"}</b></span></div></> : <p className="da-muted">Your progress will appear when it is available.</p>}</section>
+    <section className="dc-guide-card"><span className="dc-guide-icon"><Lightbulb size={20}/></span><h3>A little attention.<br/>A lot more meaning.</h3><ol><li><strong>Start with the source</strong><span>Read the text or listen to the audio before answering.</span></li><li><strong>Follow each task</strong><span>Use the instructions and labels set for this challenge.</span></li><li><strong>Review your choices</strong><span>You can revisit your own answers while the competition is open.</span></li></ol></section>
+    <div className="da-privacy-note"><ShieldCheck size={17}/><span>Your answers are saved separately. The original sample stays unchanged.</span></div>
+  </aside>;
 }
 
 function Toast({ message, onDone }) {
   useEffect(() => { const t = setTimeout(onDone, 3200); return () => clearTimeout(t); }, [onDone]);
-  return <div className="dc-toast">{message}</div>;
+  return <div className="dc-toast" role="status">{message}</div>;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // My answers — revise what I already submitted
 // ─────────────────────────────────────────────────────────────────────────────
 
-function RevisableSample({ item, editable, competitionId, onSaved, notify }) {
+export function RevisableSample({ item, editable, competitionId, onSaved, notify }) {
   const [values, setValues] = useState(item.values || {});
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -384,6 +372,7 @@ function RevisableSample({ item, editable, competitionId, onSaved, notify }) {
   };
 
   const save = async () => {
+    if (saving || !editable || !changed) return;
     setSaving(true);
     try {
       const res = await fetch(`${API}/competitions/${competitionId}/annotation/revise/${item.sample.id}`, {
@@ -410,23 +399,23 @@ function RevisableSample({ item, editable, competitionId, onSaved, notify }) {
     <div className="dc-widget" style={{ marginBottom: 16 }}>
       <div className="dc-widget-header">
         <div className="dc-doc-badge">
-          <span className="dc-doc-icon">✎</span>
-          <span>SAMPLE #{item.sample.number}</span>
+          <span className="dc-doc-icon"><PenLine size={20}/></span>
+          <div><h2>Sample #{item.sample.number}</h2><p>Your saved annotations</p></div>
         </div>
         <span className={`da-status da-status-${item.sample.status}`}>{STATUS_LABEL[item.sample.status]}</span>
       </div>
 
       {conflict && (
         <div className="da-conflict">
-          <p className="da-conflict-title">⚠ This sample is in conflict</p>
+          <p className="da-conflict-title"><CircleHelp size={17}/> This sample is in conflict</p>
           <p>The annotators ended in a tie. Changing your answer can settle it.</p>
         </div>
       )}
 
-      <p className="da-section">COLLECTED DATA</p>
+      <p className="da-section"><BookOpen size={14}/> SOURCE MATERIAL <span>Read only</span></p>
       {assets.map((a) => <CollectedAsset key={a.key} asset={a} />)}
 
-      <p className="da-section">YOUR ANSWERS</p>
+      <p className="da-section"><ListChecks size={14}/> YOUR ANSWERS</p>
       {tasks.map((t) => (
         open && editable ? (
           <TaskCard key={t.key} task={t} tasks={tasks} assets={assets} values={values}
@@ -438,7 +427,7 @@ function RevisableSample({ item, editable, competitionId, onSaved, notify }) {
           </div>
         )
       ))}
-      {errors._form && <p className="dc-over-limit">{errors._form}</p>}
+      {errors._form && <p role="alert" className="dc-over-limit">{errors._form}</p>}
 
       <div className="dc-widget-actions da-actions">
         {!editable && <span className="da-muted">The competition is closed — answers can no longer be changed.</span>}
@@ -574,6 +563,7 @@ function DataAnnotation() {
   };
 
   const submit = async () => {
+    if (submitting || loading || assignment?.state !== "assigned") return;
     setSubmitting(true);
     try {
       const res = await fetch(`${API}/competitions/${competitionId}/annotation/${assignment.assignment_id}/submit`, {
@@ -601,12 +591,18 @@ function DataAnnotation() {
     }
   };
 
+  return <DataAnnotationView model={{ competitionId, title, assignment, loading, stats, values, errors, submitting, toast, view, tasks, assets, answered }} actions={{ navigate, setView, setValue, submit, loadNext, loadStats, notify: setToast, clearToast: () => setToast(null) }} />;
+}
+
+export function DataAnnotationView({ model, actions, sidebar = null, answersPanel = null }) {
+  const { competitionId, title, assignment, loading, stats, values, errors, submitting, toast, view, tasks, assets, answered } = model;
+  const { navigate, setView, setValue, submit, loadNext, loadStats, notify, clearToast } = actions;
   // ── main column ────────────────────────────────────────────────────────────
   const renderMain = () => {
     if (view === "mine") {
-      return <MyAnswers competitionId={competitionId} onChanged={loadStats} notify={setToast} />;
+      return answersPanel || <MyAnswers competitionId={competitionId} onChanged={loadStats} notify={notify} />;
     }
-    if (loading && !assignment) return <div className="dc-widget dc-placeholder">Finding a sample for you…</div>;
+    if (loading && !assignment) return <div role="status" className="dc-widget dc-placeholder da-empty"><ListChecks size={28}/><h2>Finding a sample for you…</h2><p>A fresh perspective is on its way.</p></div>;
     const s = assignment?.state;
 
     if (s === "assigned") {
@@ -615,8 +611,8 @@ function DataAnnotation() {
         <div className="dc-widget">
           <div className="dc-widget-header">
             <div className="dc-doc-badge">
-              <span className="dc-doc-icon">✎</span>
-              <span>SAMPLE #{assignment.sample.number}</span>
+              <span className="dc-doc-icon"><PenLine size={20}/></span>
+              <div><h2>Sample #{assignment.sample.number}</h2><p>Read closely. Add your perspective.</p></div>
             </div>
             <span className={`da-status da-status-${resolving ? "CONFLICT_RESOLUTION" : assignment.sample.status}`}>
               {resolving ? STATUS_LABEL.CONFLICT_RESOLUTION : STATUS_LABEL[assignment.sample.status]}
@@ -625,7 +621,7 @@ function DataAnnotation() {
 
           {resolving && (
             <div className="da-conflict">
-              <p className="da-conflict-title">⚠ Conflict Resolution</p>
+              <p className="da-conflict-title"><CircleHelp size={17}/> Help resolve a disagreement</p>
               <p>This sample has conflicting annotations.</p>
               {assignment.conflicts.map((c) => (
                 <div key={c.task_key} className="da-conflict-task">
@@ -641,10 +637,10 @@ function DataAnnotation() {
             </div>
           )}
 
-          <p className="da-section">COLLECTED DATA</p>
+          <p className="da-section"><BookOpen size={14}/> SOURCE MATERIAL <span>Read only</span></p>
           {assets.map((a) => <CollectedAsset key={a.key} asset={a} />)}
 
-          <p className="da-section">ANNOTATION</p>
+          <p className="da-section"><ListChecks size={14}/> YOUR ANNOTATION</p>
           {assignment.tasks_already_covered > 0 && (
             <p className="da-muted" style={{ marginBottom: 10 }}>
               {assignment.tasks_already_covered} other task{assignment.tasks_already_covered === 1 ? " is" : "s are"} already covered by other annotators.
@@ -654,15 +650,15 @@ function DataAnnotation() {
             <TaskCard key={t.key} task={t} tasks={tasks} assets={assets} values={values}
               error={errors[t.key]} onChange={(v) => setValue(t.key, v)} />
           ))}
-          {errors._form && <p className="dc-over-limit">{errors._form}</p>}
+          {errors._form && <p role="alert" className="dc-over-limit">{errors._form}</p>}
 
           <div className="dc-widget-actions da-actions">
             <span className="da-muted">
               {answered} of {tasks.length} field{tasks.length === 1 ? "" : "s"} completed
               {answered < tasks.length && " — you can still submit; it will be saved as partial."}
             </span>
-            <button type="button" className="dc-commit-btn" disabled={submitting} onClick={submit}>
-              {submitting ? "Submitting…" : "Submit & Next"}
+            <button type="button" className="dc-commit-btn" disabled={submitting || loading} onClick={submit}>
+              {submitting ? "Submitting…" : "Submit & next"}<ArrowRight size={15}/>
             </button>
           </div>
         </div>
@@ -677,7 +673,7 @@ function DataAnnotation() {
     }[s] || ["Nothing to show", ""];
     return (
       <div className="dc-widget dc-placeholder da-empty">
-        <p className="da-empty-title">{messages[0]}</p>
+        <span className="da-empty-icon"><CheckCircle2 size={28}/></span><h2 className="da-empty-title">{messages[0]}</h2>
         <p>{messages[1]}</p>
         {(s === "empty" || s === "error") && (
           <button type="button" className="dc-label-tag active" onClick={loadNext}>Check again</button>
@@ -687,42 +683,23 @@ function DataAnnotation() {
   };
 
   return (
-    <div className="dc-shell">
-      <CompetitionSidebar competitionId={competitionId} competitionTitle={title} />
+    <div className="dc-shell dc-collection da-workspace">
+      {sidebar || <CompetitionSidebar competitionId={competitionId} competitionTitle={title} />}
 
       <div className="dc-main">
         <CompetitionTopbar competitionId={competitionId} competitionTitle={title || "Competition"} status="LAB ACTIVE" showDatasetHub={false} />
 
-        <div className="dc-body">
-          <div className="dc-header">
-            <div>
-              <h1 className="dc-title">Data Annotation</h1>
-              <p className="dc-subtitle">
-                Annotate the sample below. Your answers are stored separately from other annotators'.
-                {assignment?.required_annotators ? ` Each sample is annotated by ${assignment.required_annotators} different team members.` : ""}
-              </p>
-            </div>
-            <div className="dc-header-right">
-              <button type="button" className={`dc-label-tag ${view === "annotate" ? "active" : ""}`} onClick={() => setView("annotate")}>
-                Annotate
-              </button>
-              <button type="button" className={`dc-label-tag ${view === "mine" ? "active" : ""}`} onClick={() => setView("mine")}>
-                My answers
-              </button>
-              <button className="dc-dataset-hub-btn" onClick={() => navigate(`/competitions/${competitionId}/team-dataset`)}>
-                Team Dataset
-              </button>
-            </div>
-          </div>
-
+        <main className="dc-body">
+          <div className="dc-header"><div><span className="dc-eyebrow">DATA LAB / ANNOTATE</span><h1 className="dc-title">Give every sample meaning<span>.</span></h1><p className="dc-subtitle">Read between the lines. Help build a dataset that understands.<br/>{assignment?.required_annotators ? `Each sample brings together ${assignment.required_annotators} independent perspective${assignment.required_annotators === 1 ? "" : "s"}.` : "Your own perspective makes a difference."}</p></div><button type="button" className="dc-dataset-hub-btn" onClick={() => navigate(`/competitions/${competitionId}/team-dataset`)}><Database size={15}/>Team Dataset<ArrowUpRight size={14}/></button></div>
+          <div className="da-view-bar"><nav className="da-view-tabs" aria-label="Annotation views"><button type="button" aria-current={view === "annotate" ? "page" : undefined} className={view === "annotate" ? "active" : ""} onClick={() => setView("annotate")}><PenLine size={14}/>Annotate</button><button type="button" aria-current={view === "mine" ? "page" : undefined} className={view === "mine" ? "active" : ""} onClick={() => setView("mine")}><FileText size={14}/>My answers</button></nav><span className="da-view-hint">{view === "mine" ? "Review and revise your saved answers" : "One sample. Your perspective."}</span></div>
           <div className="dc-content">
             <div className="dc-left">{renderMain()}</div>
             <SidePanel stats={stats?.configured ? stats : null} />
           </div>
-        </div>
+        </main>
       </div>
 
-      {toast && <Toast message={toast} onDone={() => setToast(null)} />}
+      {toast && <Toast message={toast} onDone={clearToast} />}
     </div>
   );
 }

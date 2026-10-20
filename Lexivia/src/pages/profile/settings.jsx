@@ -2,9 +2,11 @@ import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import "../../styles/settings.css";
 import Sidebar from "../../components/Sidebar.jsx";
+import Topbar from "../../components/Topbar.jsx";
+import { UserRound, Mail, ShieldCheck, LogOut, ArrowLeft, Check } from "lucide-react";
 import { supabase } from "../../config/supabase.js";
 
-const API = "http://127.0.0.1:8000";
+const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 // ── Auth helpers ──────────────────────────────────────────────────────────────
 const getToken = () => localStorage.getItem("token");
@@ -232,78 +234,87 @@ const res = await fetch(`${API}/settings/change-email`, {
     navigate("/login");
   };
 
-  if (loadingUser) {
-    return (
-      <div className="settings-page" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <p style={{ color: "#8892a4", fontSize: "14px" }}>Loading your settings…</p>
-      </div>
-    );
-  }
+  return <SettingsView model={{ fullName, email, originalEmail, passwords, loadingUser, saveStatus, emailStatus, pwStatus, errorMsg, emailErrorMsg, emailSuccessMsg, pwErrorMsg, emailConfirmed }} actions={{ setFullName, setEmail, setPasswords, setEmailStatus, setEmailSuccessMsg, setEmailErrorMsg, handleSaveChanges, handleChangeEmail, handleUpdatePassword, handleLogOut }} />;
+}
 
+export function SettingsView({ model, actions }) {
+  const navigate = useNavigate();
+  const { fullName, email, originalEmail, passwords, loadingUser, saveStatus, emailStatus, pwStatus, errorMsg, emailErrorMsg, emailSuccessMsg, pwErrorMsg, emailConfirmed } = model;
+  const { setFullName, setEmail, setPasswords, setEmailStatus, setEmailSuccessMsg, setEmailErrorMsg, handleSaveChanges, handleChangeEmail, handleUpdatePassword, handleLogOut } = actions;
   return (
-    <div className="settings-page">
+    <div className="settings-layout">
+      <Sidebar />
+      <div className="settings-main"><Topbar />
+      <main className="settings-page">
       <div className="settings-container">
 
-        <div className="settings-header">
-          <button className="settings-btn-back" onClick={() => navigate(-1)}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6"/>
-            </svg>
-            Back
-          </button>
-          <h1 className="settings-title">Settings</h1>
-          <p className="settings-subtitle">Manage your account and preferences</p>
-        </div>
-
+        <header className="settings-header">
+          <div><p className="settings-eyebrow">YOUR SPACE, YOUR WAY</p>
+          <h1 className="settings-title">A little more you<span>.</span></h1>
+          <p className="settings-subtitle">Keep your account up to date and your access secure.</p></div>
+          <button className="settings-btn-back" onClick={() => navigate("/dashboard")}><ArrowLeft size={15}/> Back to workspace</button>
+        </header>
+        <div className="settings-grid">
+        <aside className="settings-nav" aria-label="Settings sections">
+          <span>ACCOUNT SETTINGS</span>
+          <a href="#account"><UserRound size={16}/> Your profile</a>
+          <a href="#email"><Mail size={16}/> Email address</a>
+          <a href="#security"><ShieldCheck size={16}/> Password & security</a>
+          <a href="#session"><LogOut size={16}/> Session</a>
+          <div className="settings-note"><ShieldCheck size={22}/><h2>Make yourself at home.</h2><p>Your name helps teammates recognise you. Keep your email current so you can always get back in.</p></div>
+        </aside>
         <div className="settings-content">
 
+          {loadingUser && <p className="settings-loading" role="status">Loading your settings…</p>}
+          <fieldset className="settings-fields" disabled={loadingUser}>
           {/* ── Email confirmed banner (redirected from AuthCallback) ── */}
           {emailConfirmed && (
-            <div style={{ background: "#e6f9f0", color: "#0a7c45", padding: "12px 16px", borderRadius: "8px", fontSize: "13px", marginBottom: "8px" }}>
+            <div className="settings-message settings-message--success" role="status">
               ✓ Your email address has been updated successfully.
             </div>
           )}
 
           {/* ── Account Information ── */}
-          <section className="settings-card">
-            <h2 className="settings-card-title">Account Information</h2>
+          <section className="settings-card" id="account">
+            <div className="settings-section-head"><span><UserRound size={19}/></span><div><h2 className="settings-card-title">Your profile</h2><p>The name your teammates will see around Lexivia.</p></div></div>
 
             <div className="settings-field">
-              <label className="settings-label">Full Name</label>
-              <input
+              <label className="settings-label" htmlFor="settings-name">Full Name</label>
+              <input id="settings-name"
                 className="settings-input"
                 type="text"
-                value={fullName}
+                autoComplete="name" value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Your full name"
               />
             </div>
 
+            <button className="settings-btn-save" onClick={handleSaveChanges} disabled={loadingUser || saveStatus === "saving"}>{saveStatus === "saving" ? "Saving…" : saveStatus === "saved" ? <><Check size={15}/> Name saved</> : "Save name"}</button>
             {errorMsg && (
-              <div style={{ background: "#ffe5e5", color: "#d8000c", padding: "10px 14px", borderRadius: "8px", fontSize: "13px", marginBottom: "8px" }}>
+              <div className="settings-message settings-message--error" role="alert">
                 {errorMsg}
               </div>
             )}
             {saveStatus === "saved" && (
-              <div style={{ background: "#e6f9f0", color: "#0a7c45", padding: "10px 14px", borderRadius: "8px", fontSize: "13px", marginBottom: "8px" }}>
+              <div className="settings-message settings-message--success" role="status">
                 Name updated successfully ✓
               </div>
             )}
           </section>
 
           {/* ── Email ── */}
-          <section className="settings-card">
-            <h2 className="settings-card-title">Email Address</h2>
+          <section className="settings-card" id="email">
+            <div className="settings-section-head"><span><Mail size={19}/></span><div><h2 className="settings-card-title">Email Address</h2><p>Manage the address you use to sign in.</p></div></div>
             <p style={{ fontSize: "13px", color: "#8892a4", marginTop: "-12px", marginBottom: "16px" }}>
               A confirmation link will be sent to the new address. Your email won't change until you click it.
             </p>
 
             <div className="settings-field" style={{ marginBottom: "12px" }}>
-              <label className="settings-label">Email</label>
-              <input
+              <label className="settings-label" htmlFor="settings-email">Email</label>
+              <input id="settings-email"
                 className="settings-input"
                 type="email"
-                value={email}
+                autoComplete="email" value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   setEmailStatus(null);
@@ -317,12 +328,12 @@ const res = await fetch(`${API}/settings/change-email`, {
             </div>
 
             {emailErrorMsg && (
-              <div style={{ background: "#ffe5e5", color: "#d8000c", padding: "10px 14px", borderRadius: "8px", fontSize: "13px", marginBottom: "12px" }}>
+              <div className="settings-message settings-message--error" role="alert">
                 {emailErrorMsg}
               </div>
             )}
             {emailSuccessMsg && (
-              <div style={{ background: "#e6f9f0", color: "#0a7c45", padding: "10px 14px", borderRadius: "8px", fontSize: "13px", marginBottom: "12px" }}>
+              <div className="settings-message settings-message--success" role="status">
                 {emailSuccessMsg}
               </div>
             )}
@@ -365,48 +376,48 @@ const res = await fetch(`${API}/settings/change-email`, {
           </section>
 
           {/* ── Change Password ── */}
-          <section className="settings-card">
-            <h2 className="settings-card-title">Change Password</h2>
+          <section className="settings-card" id="security">
+            <div className="settings-section-head"><span><ShieldCheck size={19}/></span><div><h2 className="settings-card-title">Change Password</h2><p>Choose a strong password to protect your account.</p></div></div>
 
             {pwErrorMsg && (
-              <div style={{ background: "#ffe5e5", color: "#d8000c", padding: "10px 14px", borderRadius: "8px", fontSize: "13px", marginBottom: "16px" }}>
+              <div className="settings-message settings-message--error" role="alert">
                 {pwErrorMsg}
               </div>
             )}
             {pwStatus === "saved" && (
-              <div style={{ background: "#e6f9f0", color: "#0a7c45", padding: "10px 14px", borderRadius: "8px", fontSize: "13px", marginBottom: "16px" }}>
+              <div className="settings-message settings-message--success" role="status">
                 Password updated successfully ✓
               </div>
             )}
 
             <div className="settings-field">
-              <label className="settings-label">Current Password</label>
-              <input
+              <label className="settings-label" htmlFor="settings-current">Current Password</label>
+              <input id="settings-current"
                 className="settings-input"
                 type="password"
-                name="current"
+                autoComplete="current-password" name="current"
                 placeholder="Enter current password"
                 value={passwords.current}
                 onChange={(e) => setPasswords(p => ({ ...p, current: e.target.value }))}
               />
             </div>
             <div className="settings-field">
-              <label className="settings-label">New Password</label>
-              <input
+              <label className="settings-label" htmlFor="settings-new">New Password</label>
+              <input id="settings-new"
                 className="settings-input"
                 type="password"
-                name="newPassword"
+                autoComplete="new-password" name="newPassword"
                 placeholder="Enter new password"
                 value={passwords.newPassword}
                 onChange={(e) => setPasswords(p => ({ ...p, newPassword: e.target.value }))}
               />
             </div>
             <div className="settings-field">
-              <label className="settings-label">Confirm New Password</label>
-              <input
+              <label className="settings-label" htmlFor="settings-confirm">Confirm New Password</label>
+              <input id="settings-confirm"
                 className="settings-input"
                 type="password"
-                name="confirm"
+                autoComplete="new-password" name="confirm"
                 placeholder="Confirm new password"
                 value={passwords.confirm}
                 onChange={(e) => setPasswords(p => ({ ...p, confirm: e.target.value }))}
@@ -423,8 +434,8 @@ const res = await fetch(`${API}/settings/change-email`, {
           </section>
 
           {/* ── Actions ── */}
-          <section className="settings-card">
-            <h2 className="settings-card-title">Actions</h2>
+          <section className="settings-card" id="session">
+            <div className="settings-section-head"><span><LogOut size={19}/></span><div><h2 className="settings-card-title">Session</h2><p>Finished for now? Sign out of your account here.</p></div></div>
             <button className="settings-btn-danger" onClick={handleLogOut}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
@@ -435,26 +446,11 @@ const res = await fetch(`${API}/settings/change-email`, {
             </button>
           </section>
 
+          </fieldset>
         </div>
-
-        {/* ── Footer save bar ── */}
-        <div className="settings-footer">
-          <button className="settings-btn-cancel" onClick={() => navigate(-1)}>
-            Cancel
-          </button>
-          <button
-            className={`settings-btn-save ${saveStatus === "saving" ? "loading" : ""} ${saveStatus === "saved" ? "saved" : ""}`}
-            onClick={handleSaveChanges}
-            disabled={saveStatus === "saving"}
-          >
-            {saveStatus === "saving"
-              ? "Saving…"
-              : saveStatus === "saved"
-              ? "Saved ✓"
-              : "Save Changes"}
-          </button>
-        </div>
-
+      </div>
+      </div>
+      </main>
       </div>
     </div>
   );

@@ -17,9 +17,12 @@ import CompetitionTopbar from "../components/CompetitionTopbar";
 import DataHealthPanel from "../components/DataHealthPanel";
 import RawSamplesTable from "../components/RawSamplesTable";
 import "../styles/DatasetHub.css";
+import "../styles/validationRefresh.css";
+import Modal from "../components/Modal";
+import { ArrowRight, Download, Layers3, Lightbulb, Pencil, Pin, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { withPhaseGate } from "../components/PhaseGate";
 
-const API = "http://127.0.0.1:8000";
+const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 function authHeader() {
     const token = localStorage.getItem("token");
     return token ? { Authorization: `Bearer ${token}` } : {};
@@ -50,7 +53,7 @@ function DiffBadge({ value, label }) {
 // ─── Label mini-bars ───────────────────────────────────────────────────────────
 function VersionLabelBars({ distribution, total }) {
     if (!distribution || !total) return null;
-    const COLORS = ["#1359db", "#22c47a", "#f97316", "#8b5cf6", "#ec4899"];
+    const COLORS = ["#2BB8BF", "#F8B321", "#F26461", "#211F54", "#7BB9B2"];
     return (
         <div className="dh-ver-label-bars">
             {Object.entries(distribution).slice(0, 5).map(([lbl, cnt], i) => (
@@ -82,7 +85,7 @@ function VersionCard({ version, isActive, isLast, onSelect, onEdit, onDelete, on
         version.is_pinned ? "is-pinned" : "",
     ].filter(Boolean).join(" ");
 
-    const statColors = { validated: "#22c47a", flagged: "#f97316", rejected: "#ef4444", pending: "#f59e0b" };
+    const statColors = { validated: "#398C92", flagged: "#BA8C42", rejected: "#B96B65", pending: "#9A91AD" };
 
     return (
         <div className="dh-ver-spine">
@@ -92,15 +95,15 @@ function VersionCard({ version, isActive, isLast, onSelect, onEdit, onDelete, on
             </div>
 
             <div className="dh-ver-spine-card">
-                <div className={cardClass} onClick={() => onSelect(version.tag)}>
+                <div className={cardClass}>
 
                     {/* Head */}
                     <div className="dh-ver-card-head">
                         <div style={{ minWidth: 0, flex: 1 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                                <span className="dh-ver-tag">{version.tag}</span>
+                                <button type="button" className="dh-ver-tag dh-ver-select" aria-pressed={isActive} aria-label={`View version ${version.tag}`} onClick={() => onSelect(version.tag)}>{version.tag}<ArrowRight size={12}/></button>
                                 {version.is_current && <span className="dh-ver-badge-latest">Latest</span>}
-                                {version.is_pinned && <span className="dh-ver-badge-pinned">📌 In Use</span>}
+                                {version.is_pinned && <span className="dh-ver-badge-pinned">In use</span>}
                                 {isActive && !version.is_current && <span className="dh-ver-badge-viewing">Viewing</span>}
                             </div>
                             {version.label && <p className="dh-ver-label">{version.label}</p>}
@@ -113,13 +116,13 @@ function VersionCard({ version, isActive, isLast, onSelect, onEdit, onDelete, on
                                 title={version.is_pinned ? "Unpin" : "Pin for experiments"}
                                 onClick={() => onPin(version.tag)}
                                 disabled={pinning}
-                            >{version.is_pinned ? "📌" : "📍"}</button>
+                             aria-label={version.is_pinned ? `Unpin ${version.tag}` : `Pin ${version.tag} for experiments`} aria-pressed={!!version.is_pinned}><Pin size={13}/></button>
                             <button className="dh-ver-edit-btn" title="Edit label/notes"
-                                onClick={() => onEdit(version)}>✎</button>
+                                onClick={() => onEdit(version)} aria-label={`Edit ${version.tag}`}><Pencil size={13}/></button>
                             {/* All members can delete (except the latest version) */}
                             {!version.is_current && (
                                 <button className="dh-ver-del-btn" title="Delete version"
-                                    onClick={() => onDelete(version.tag)}>✕</button>
+                                    onClick={() => onDelete(version.tag)} aria-label={`Delete ${version.tag}`}><X size={13}/></button>
                             )}
                         </div>
                     </div>
@@ -148,7 +151,7 @@ function VersionCard({ version, isActive, isLast, onSelect, onEdit, onDelete, on
                     )}
 
                     {/* Expand toggle */}
-                    <button className="dh-ver-toggle"
+                    <button type="button" aria-expanded={expanded} className="dh-ver-toggle"
                         onClick={e => { e.stopPropagation(); setExpanded(x => !x); }}>
                         {expanded ? "▾ Hide" : "▸ Show"} changelog & labels
                     </button>
@@ -191,41 +194,23 @@ function EditVersionModal({ version, onSave, onClose }) {
     const [label, setLabel] = useState(version.label || "");
     const [notes, setNotes] = useState(version.notes || "");
     const [saving, setSaving] = useState(false);
-
+    const [error, setError] = useState("");
     const handleSave = async () => {
-        setSaving(true);
-        await onSave(version.tag, { label, notes });
-        setSaving(false);
-        onClose();
+        if (saving) return;
+        setSaving(true); setError("");
+        try { const err = await onSave(version.tag, { label, notes }); if (err) setError(err); else onClose(); }
+        catch (err) { setError(err.message || "Could not save changes."); }
+        finally { setSaving(false); }
     };
-
-    return (
-        <div className="dh-modal-backdrop" onClick={onClose}>
-            <div className="dh-modal" onClick={e => e.stopPropagation()}>
-                <h3 className="dh-modal-title">Edit {version.tag}</h3>
-                <p className="dh-modal-sub">Update label or notes. Stats are immutable.</p>
-                <label className="dh-modal-label">LABEL</label>
-                <input className="dh-modal-input" value={label}
-                    onChange={e => setLabel(e.target.value)}
-                    placeholder="e.g. Pre-launch freeze" />
-                <label className="dh-modal-label" style={{ marginTop: 10 }}>NOTES</label>
-                <textarea className="dh-modal-input" value={notes} rows={3}
-                    onChange={e => setNotes(e.target.value)}
-                    placeholder="What changed in this version?"
-                    style={{ resize: "vertical", minHeight: 64, fontFamily: "inherit" }} />
-                <div className="dh-modal-actions">
-                    <button className="dh-modal-cancel" onClick={onClose}>Cancel</button>
-                    <button className="dh-modal-confirm" onClick={handleSave} disabled={saving}>
-                        {saving ? "Saving…" : "Save Changes"}
-                    </button>
-                </div>
-            </div>
-        </div>
-    );
+    return <Modal className="dh-dialog" title={`Edit ${version.tag}`} subtitle="Give this snapshot a label and notes. Its samples and counts stay fixed." onClose={() => !saving && onClose()} footer={<><button type="button" className="dh-modal-cancel" disabled={saving} onClick={onClose}>Cancel</button><button type="button" className="dh-modal-confirm" disabled={saving} onClick={handleSave}>{saving ? "Saving…" : "Save changes"}</button></>}>
+      {error && <p className="dh-modal-error" role="alert">{error}</p>}
+      <label htmlFor="edit-version-label" className="dh-modal-label">Label</label><input id="edit-version-label" className="dh-modal-input" value={label} onChange={e => setLabel(e.target.value)} placeholder="e.g. Pre-launch freeze"/>
+      <label htmlFor="edit-version-notes" className="dh-modal-label">Notes</label><textarea id="edit-version-notes" className="dh-modal-input" value={notes} onChange={e => setNotes(e.target.value)} rows={4} placeholder="What changed in this version?"/>
+    </Modal>;
 }
 
 // ─── Version Control panel ─────────────────────────────────────────────────────
-function VersionControl({ versions, loading, onCreateVersion, onUpdateVersion, onDeleteVersion,
+export function VersionControl({ versions, loading, onCreateVersion, onUpdateVersion, onDeleteVersion,
     onSelectVersion, activeVersion, onRefresh, pinnedTag, onPin, pinning }) {
 
     const [showModal, setShowModal] = useState(false);
@@ -237,6 +222,7 @@ function VersionControl({ versions, loading, onCreateVersion, onUpdateVersion, o
     const [error, setError] = useState(null);
 
     const handleCreate = async () => {
+        if (creating) return;
         setCreating(true);
         setError(null);
         const err = await onCreateVersion({ tag, label, notes });
@@ -256,14 +242,14 @@ function VersionControl({ versions, loading, onCreateVersion, onUpdateVersion, o
         <div className="dh-version-panel">
             {/* Header */}
             <div className="dh-version-header">
-                <span className="dh-version-title">VERSION CONTROL</span>
+                <span className="dh-version-title"><Layers3 size={17}/>Dataset versions</span>
                 <div style={{ display: "flex", gap: 6 }}>
                     {activeVersion && (
                         <button className="dh-ver-clear-btn" onClick={() => onSelectVersion(null)}>
                             ✕ Clear filter
                         </button>
                     )}
-                    <button className="dh-version-icon-btn" onClick={onRefresh} title="Refresh">
+                    <button className="dh-version-icon-btn" onClick={onRefresh} title="Refresh" aria-label="Refresh dataset versions">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                             <polyline points="1 4 1 10 7 10" />
                             <polyline points="23 20 23 14 17 14" />
@@ -277,7 +263,7 @@ function VersionControl({ versions, loading, onCreateVersion, onUpdateVersion, o
             {pinnedTag && (
                 <div className="dh-ver-pinned-bar">
                     <div className="dh-ver-pinned-info">
-                        <span className="dh-ver-pinned-icon">📌</span>
+                        <span className="dh-ver-pinned-icon"><Pin size={17}/></span>
                         <div>
                             <p className="dh-ver-pinned-label">PINNED FOR EXPERIMENTS</p>
                             <p className="dh-ver-pinned-tag">{pinnedTag}</p>
@@ -293,7 +279,7 @@ function VersionControl({ versions, loading, onCreateVersion, onUpdateVersion, o
             {/* Active filter banner */}
             {activeVersion && (
                 <div className="dh-ver-filter-banner">
-                    <span>🔍 Viewing {activeVersion} — table filtered</span>
+                    <span>Viewing {activeVersion} · Samples filtered</span>
                     <button className="dh-ver-clear-btn" onClick={() => onSelectVersion(null)}>
                         Show all
                     </button>
@@ -307,8 +293,8 @@ function VersionControl({ versions, loading, onCreateVersion, onUpdateVersion, o
                 <div className="dh-ver-empty">
                     <p className="dh-ver-empty-title">No snapshots yet</p>
                     <p className="dh-ver-empty-sub">
-                        Click <strong>"+ Snapshot Dataset"</strong> to freeze your validated
-                        samples into a versioned, reproducible snapshot stored in the database.
+                        Click <strong>"Snapshot dataset"</strong> to save your validated
+                        samples as a fixed version for future experiments.
                     </p>
                 </div>
             ) : (
@@ -331,50 +317,16 @@ function VersionControl({ versions, loading, onCreateVersion, onUpdateVersion, o
 
             {/* Snapshot button — ALL members can create snapshots */}
             <button className="dh-snapshot-btn" onClick={() => setShowModal(true)}>
-                + Snapshot Dataset
+                Snapshot dataset
             </button>
 
             {/* Create modal */}
-            {showModal && (
-                <div className="dh-modal-backdrop"
-                    onClick={() => { setShowModal(false); setError(null); }}>
-                    <div className="dh-modal" onClick={e => e.stopPropagation()}>
-                        <h3 className="dh-modal-title">Create Dataset Snapshot</h3>
-                        <p className="dh-modal-sub">
-                            Freezes all currently-validated samples into an immutable snapshot
-                            saved to the database. Future submissions won't affect this version.
-                        </p>
-                        {error && <div className="dh-modal-error">{error}</div>}
-                        <label className="dh-modal-label">VERSION TAG</label>
-                        <input className="dh-modal-input" value={tag}
-                            onChange={e => setTag(e.target.value)}
-                            placeholder="e.g. v1.3  (auto-generated if blank)" />
-                        <label className="dh-modal-label" style={{ marginTop: 10 }}>
-                            LABEL (optional)
-                        </label>
-                        <input className="dh-modal-input" value={label}
-                            onChange={e => setLabel(e.target.value)}
-                            placeholder="e.g. Pre-launch validation freeze" />
-                        <label className="dh-modal-label" style={{ marginTop: 10 }}>
-                            NOTES (optional)
-                        </label>
-                        <textarea className="dh-modal-input" value={notes} rows={3}
-                            onChange={e => setNotes(e.target.value)}
-                            placeholder="Describe what changed in this version…"
-                            style={{ resize: "vertical", minHeight: 60, fontFamily: "inherit" }} />
-                        <div className="dh-modal-actions">
-                            <button className="dh-modal-cancel"
-                                onClick={() => { setShowModal(false); setError(null); }}>
-                                Cancel
-                            </button>
-                            <button className="dh-modal-confirm"
-                                onClick={handleCreate} disabled={creating}>
-                                {creating ? "Creating…" : "Create Snapshot"}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            {showModal && <Modal className="dh-dialog" title="Capture a dataset snapshot" subtitle="Save the currently validated samples as a fixed version. New submissions won’t change it." onClose={() => { if (!creating) { setShowModal(false); setError(null); } }} footer={<><button type="button" className="dh-modal-cancel" disabled={creating} onClick={() => {setShowModal(false); setError(null);}}>Cancel</button><button type="button" className="dh-modal-confirm" onClick={handleCreate} disabled={creating}>{creating ? "Creating…" : "Create snapshot"}</button></>}>
+              {error && <div className="dh-modal-error" role="alert">{error}</div>}
+              <label htmlFor="snapshot-tag" className="dh-modal-label">Version tag <span>(optional)</span></label><input id="snapshot-tag" className="dh-modal-input" value={tag} onChange={e => setTag(e.target.value)} placeholder="e.g. v1.3 — leave blank to generate"/>
+              <label htmlFor="snapshot-label" className="dh-modal-label">Label <span>(optional)</span></label><input id="snapshot-label" className="dh-modal-input" value={label} onChange={e => setLabel(e.target.value)} placeholder="e.g. First training dataset"/>
+              <label htmlFor="snapshot-notes" className="dh-modal-label">Notes <span>(optional)</span></label><textarea id="snapshot-notes" className="dh-modal-input" value={notes} onChange={e => setNotes(e.target.value)} rows={4} placeholder="What should your team know about this version?"/>
+            </Modal>}
 
             {/* Edit modal */}
             {editingVersion && (
@@ -388,19 +340,8 @@ function VersionControl({ versions, loading, onCreateVersion, onUpdateVersion, o
     );
 }
 
-// ─── Embedding visualiser ──────────────────────────────────────────────────────
-function EmbeddingVisualizer() {
-    return (
-        <div className="dh-embed-panel">
-            <div className="dh-embed-header">
-                <span className="dh-embed-title">EMBEDDING SPACE</span>
-                <span className="dh-embed-sub">t-SNE · 2D · BERT-base</span>
-            </div>
-            <div className="dh-embed-canvas">
-                <p className="dh-embed-placeholder">Visualisation loads after 100+ samples</p>
-            </div>
-        </div>
-    );
+function SnapshotGuidance() {
+    return <aside className="dh-guidance"><span><Lightbulb size={20}/></span><h3>A version worth keeping.</h3><p>Capture a snapshot when your validated data is ready. Pin a version to keep your experiments working with the same dataset.</p><div><ShieldCheck size={15}/>A snapshot keeps its samples fixed.</div></aside>;
 }
 
 // ─── Main DatasetHub page ───────────────────────────────────────────────────────
@@ -418,6 +359,8 @@ function DatasetHub() {
     const [pinning, setPinning] = useState(false);
     const [downloadFormat, setDownloadFormat] = useState("csv");
     const [downloading, setDownloading] = useState(false);
+    const [healthError, setHealthError] = useState("");
+    const [versionsError, setVersionsError] = useState("");
 
     // Competition detail
     useEffect(() => {
@@ -438,9 +381,9 @@ function DatasetHub() {
         const load = () => {
             setHealthLoading(true);
             fetch(`${API}/competitions/${competitionId}/data-health`, { headers: authHeader() })
-                .then(r => r.ok ? r.json() : null)
-                .then(d => { if (d) setHealth(d); })
-                .catch(console.error)
+                .then(r => { if (!r.ok) throw new Error("Could not refresh dataset health."); return r.json(); })
+                .then(d => { setHealth(d); setHealthError(""); })
+                .catch(e => setHealthError(e.message))
                 .finally(() => setHealthLoading(false));
         };
         load();
@@ -452,14 +395,15 @@ function DatasetHub() {
     const loadVersions = useCallback(() => {
         setVersionsLoading(true);
         fetch(`${API}/competitions/${competitionId}/versions`, { headers: authHeader() })
-            .then(r => r.ok ? r.json() : [])
+            .then(r => { if (!r.ok) throw new Error("Could not load dataset versions."); return r.json(); })
             .then(d => {
+                setVersionsError("");
                 const list = Array.isArray(d) ? d : [];
                 setVersions(list);
                 const pinned = list.find(v => v.is_pinned);
                 setPinnedTag(pinned ? pinned.tag : null);
             })
-            .catch(() => setVersions([]))
+            .catch(e => setVersionsError(e.message))
             .finally(() => setVersionsLoading(false));
     }, [competitionId]);
 
@@ -483,13 +427,15 @@ function DatasetHub() {
     // Edit label / notes
     const handleUpdateVersion = async (tag, body) => {
         try {
-            await fetch(`${API}/competitions/${competitionId}/versions/${tag}`, {
+            const res = await fetch(`${API}/competitions/${competitionId}/versions/${tag}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json", ...authHeader() },
                 body: JSON.stringify(body),
             });
+            if (!res.ok) return "Could not save changes. Please try again.";
             loadVersions();
-        } catch (err) { console.error(err); }
+            return null;
+        } catch (err) { return err.message || "Could not save changes."; }
     };
 
     // Soft-delete — open to all members
@@ -545,17 +491,15 @@ function DatasetHub() {
         finally { setDownloading(false); }
     };
 
-    const total = health?.total || 0;
-    const avgLen = health?.avg_text_length || 0;
-    const vocabSize = total > 0 ? `${Math.round(total * 10.2 / 1000 * 10) / 10}k` : "—";
+    return <DatasetHubView model={{competitionId, competition, health, healthLoading, healthError, versions, versionsLoading, versionsError, isOrganizer, activeVersion, pinnedTag, pinning, downloadFormat, downloading}} actions={{handleDownload, setDownloadFormat, handleCreateVersion, handleUpdateVersion, handleDeleteVersion, setActiveVersion, loadVersions, handlePin}}/>;
+}
 
+export function DatasetHubView({model, actions, sidebar = null, samplesPanel = null}) {
+    const {competitionId, competition, health, healthLoading, healthError, versions, versionsLoading, versionsError, isOrganizer, activeVersion, pinnedTag, pinning, downloadFormat, downloading} = model;
+    const {handleDownload, setDownloadFormat, handleCreateVersion, handleUpdateVersion, handleDeleteVersion, setActiveVersion, loadVersions, handlePin} = actions;
     return (
-        <div className="dh-shell">
-            <CompetitionSidebar
-                competitionId={competitionId}
-                competitionTitle={competition?.title}
-                taskType={competition?.task_type}
-            />
+        <div className="dh-shell dh-refresh">
+            {sidebar || <CompetitionSidebar competitionId={competitionId} competitionTitle={competition?.title}/>}
 
             <div className="dh-main">
                 <CompetitionTopbar
@@ -565,19 +509,19 @@ function DatasetHub() {
     showDatasetHub={false}
 />
 
-                <div className="dh-body">
+                <main className="dh-body">
                     {/* Page header */}
                     <div className="dh-page-header">
                         <div className="dh-page-header-left">
                             <div className="dh-breadcrumb">
-                                <span className="dh-crumb-tag">RESEARCH CORE</span>
+                                <span className="dh-crumb-tag">DATA LAB / VALIDATE</span>
                             </div>
-                            <h1 className="dh-page-title">{competition?.title || "Dataset Hub"}</h1>
-                            <p className="dh-page-desc">{competition?.description || ""}</p>
+                            <h1 className="dh-page-title">A stronger dataset starts here<span>.</span></h1>
+                            <p className="dh-page-desc">Review quality, keep the versions that matter, and take your data into the next experiment.</p>
                         </div>
                         <div className="dh-page-header-right">
                             <div className="dh-download-group">
-                                <select className="dh-format-select" value={downloadFormat}
+                                <select aria-label="Download format" className="dh-format-select" value={downloadFormat}
                                     onChange={e => setDownloadFormat(e.target.value)}>
                                     <option value="csv">CSV</option>
                                     <option value="json">JSON</option>
@@ -585,7 +529,7 @@ function DatasetHub() {
                                 </select>
                                 <button className="dh-download-btn" onClick={handleDownload}
                                     disabled={downloading}>
-                                    {downloading ? "Downloading…"
+                                    <Download size={15}/>{downloading ? "Downloading…"
                                         : activeVersion ? `Download ${activeVersion}` : "Download"}
                                 </button>
                             </div>
@@ -593,22 +537,13 @@ function DatasetHub() {
                     </div>
 
                     {/* Stats + Health */}
-                    <div className="dh-stats-health-row">
-                        <div className="dh-stats-row">
-                            <StatCard label="TOTAL SAMPLES" value={total.toLocaleString()} accent="#1359db" />
-                            <StatCard label="AVG TEXT LENGTH" value={avgLen || "—"}
-                                sub={avgLen ? "tokens" : undefined} />
-                            <StatCard label="VOCAB SIZE" value={total > 0 ? vocabSize : "—"} />
-                            <StatCard label="LABEL DIST."
-                                value={Object.keys(health?.label_distribution || {}).length || "—"}
-                                sub="categories" />
-                        </div>
-                        <DataHealthPanel health={health} loading={healthLoading} />
-                    </div>
+                    {(healthError || versionsError) && <div className="dh-request-error" role="alert">{healthError && <p>{healthError}{health ? " Showing the last loaded counts." : ""}</p>}{versionsError && <p>{versionsError} <button type="button" onClick={loadVersions}>Try again</button></p>}</div>}
+                    <div className="dh-stats-row"><StatCard label="Samples collected" value={health?.total?.toLocaleString() ?? "—"}/><StatCard label="Validated samples" value={health?.validated?.toLocaleString() ?? "—"} accent="#398C92"/><StatCard label="Average text length" value={health?.avg_text_length ?? "—"} sub={health ? "words per sample" : undefined}/><StatCard label="Label categories" value={health ? Object.keys(health.label_distribution || {}).length : "—"}/></div>
 
                     {/* Two-column layout */}
                     <div className="dh-content-area">
                         <div className="dh-left-col">
+                            <DataHealthPanel health={health} loading={healthLoading && !health} />
                             <VersionControl
                                 versions={versions}
                                 loading={versionsLoading}
@@ -622,20 +557,20 @@ function DatasetHub() {
                                 onPin={handlePin}
                                 pinning={pinning}
                             />
-                            <EmbeddingVisualizer />
+                            <SnapshotGuidance />
                         </div>
 
                         <div className="dh-right-col">
                             {/* isOrganizer still passed for informational display in RawSamplesTable
                                 but no longer gates any action buttons */}
-                            <RawSamplesTable
+                            {samplesPanel || <RawSamplesTable
                                 competitionId={competitionId}
                                 isOrganizer={isOrganizer}
                                 version={activeVersion}
-                            />
+                            />}
                         </div>
                     </div>
-                </div>
+                </main>
             </div>
         </div>
     );

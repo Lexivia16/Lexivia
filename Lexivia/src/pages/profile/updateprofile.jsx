@@ -11,9 +11,11 @@ import React, { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import Sidebar from '../../components/Sidebar'
+import Topbar from '../../components/Topbar'
+import '../../styles/profileEditRefresh.css'
 import '../../styles/updateprofile.css'
 import { supabase } from '../../config/supabase'
-const API = 'http://localhost:8000'
+const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 
 
@@ -315,9 +317,17 @@ export default function UpdateProfilePage() {
     }
   }
 
+  return <UpdateProfileView model={{authReady,loading,saving,successMsg,errorMsg,picturePreview,institution,websiteUrl,bio,linkedinUrl,githubUrl,skills,skillInput,skillDropdown,suggestions,experiences,showExpForm,editingExpId,expError,expForm,expSaving,organizedComps,participatedComps}} actions={{handlePictureFile,setInstitution,setWebsite,setBio,setLinkedin,setGithub,removeSkill,setSkillInput,setSkillDropdown,addSkill,startEditExp,removeExp,setShowExpForm,setExpForm,submitExp,cancelExp,handleSave}} refs={{fileRef,skillRef}}/>;
+}
+
+export function UpdateProfileView({model,actions,refs}) {
+  const navigate = useNavigate();
+  const {authReady,loading,saving,successMsg,errorMsg,picturePreview,institution,websiteUrl,bio,linkedinUrl,githubUrl,skills,skillInput,skillDropdown,suggestions,experiences,showExpForm,editingExpId,expError,expForm,expSaving,organizedComps,participatedComps}=model;
+  const {handlePictureFile,setInstitution,setWebsite,setBio,setLinkedin,setGithub,removeSkill,setSkillInput,setSkillDropdown,addSkill,startEditExp,removeExp,setShowExpForm,setExpForm,submitExp,cancelExp,handleSave}=actions;
+  const {fileRef,skillRef}=refs;
   // ── Render ───────────────────────────────────────────────────────────────────
   if (!authReady || loading) return (
-    <div className="p-shell">
+    <div className="p-shell profile-edit-refresh">
       <Sidebar />
       <div className="p-content p-center">
         <div className="p-spinner" />
@@ -327,16 +337,16 @@ export default function UpdateProfilePage() {
   )
 
   return (
-    <div className="p-shell">
+    <div className="p-shell profile-edit-refresh">
       <Sidebar />
 
-      <div className="p-content">
+      <div className="p-content"><Topbar/><main className="profile-edit-body">
 
         {/* ── Page header ── */}
         <div className="p-page-header">
           <div>
-            <h1 className="p-page-title">Update Profile</h1>
-            <p className="p-page-subtitle">Update your public profile information.</p>
+            <p className="profile-edit-eyebrow">YOUR PROFILE · MAKE IT YOURS</p><h1 className="p-page-title">A little more of your story<span>.</span></h1>
+            <p className="p-page-subtitle">Share your perspective, your skills, and the experiences that brought you here.</p>
           </div>
           <button
             className="p-btn p-btn--ghost p-btn--with-icon"
@@ -358,7 +368,7 @@ export default function UpdateProfilePage() {
                 <img src={picturePreview} alt="profile" className="p-avatar p-avatar--xl" />
               ) : (
                 <div className="p-avatar p-avatar--xl p-avatar--ph">
-                  {'?'}
+                  <CameraIcon/>
                 </div>
               )}
               <button
@@ -454,7 +464,7 @@ export default function UpdateProfilePage() {
                   <span key={s} className="p-tag p-tag--editable">
                     {s}
                     <button
-                      className="p-tag-remove"
+                      aria-label={`Remove ${s}`} className="p-tag-remove"
                       onClick={() => removeSkill(s)}
                       type="button"
                     >
@@ -468,7 +478,7 @@ export default function UpdateProfilePage() {
               <input
                 type="text"
                 className="p-input"
-                placeholder="Add a skill (e.g. PyTorch) or type custom…"
+                aria-label="Add a skill" placeholder="Add a skill (e.g. PyTorch) or type custom…"
                 value={skillInput}
                 onChange={e => { setSkillInput(e.target.value); setSkillDropdown(true) }}
                 onFocus={() => setSkillDropdown(true)}
@@ -480,15 +490,10 @@ export default function UpdateProfilePage() {
               {skillDropdown && (suggestions.length > 0 || skillInput.trim()) && (
                 <ul className="ps-skill-dropdown">
                   {skillInput.trim() && !PREDEFINED_SKILLS.includes(skillInput.trim()) && (
-                    <li
-                      className="ps-skill-opt ps-skill-opt--custom"
-                      onClick={() => addSkill(skillInput)}
-                    >
-                      Add "{skillInput.trim()}"
-                    </li>
+                    <li><button type="button" className="ps-skill-opt ps-skill-opt--custom" onClick={() => addSkill(skillInput)}>Add "{skillInput.trim()}"</button></li>
                   )}
                   {suggestions.map(s => (
-                    <li key={s} className="ps-skill-opt" onClick={() => addSkill(s)}>{s}</li>
+                    <li key={s}><button type="button" className="ps-skill-opt" onClick={() => addSkill(s)}>{s}</button></li>
                   ))}
                 </ul>
               )}
@@ -553,7 +558,7 @@ export default function UpdateProfilePage() {
               <h4 className="ps-exp-form-title">
                 {editingExpId ? 'Edit Experience' : 'Add Experience'}
               </h4>
-              {expError && <p className="p-msg p-msg--error">{expError}</p>}
+              {expError && <p role="alert" className="p-msg p-msg--error">{expError}</p>}
 
               <label className="p-label">
                 Job Title *
@@ -685,8 +690,8 @@ export default function UpdateProfilePage() {
 
         {/* ── Save row ── */}
         <div className="ps-save-row">
-          {successMsg && <p className="p-msg p-msg--success">{successMsg}</p>}
-          {errorMsg   && <p className="p-msg p-msg--error">{errorMsg}</p>}
+          {successMsg && <p role="status" className="p-msg p-msg--success">{successMsg}</p>}
+          {errorMsg   && <p role="alert" className="p-msg p-msg--error">{errorMsg}</p>}
           <button
             className="p-btn p-btn--primary"
             onClick={handleSave}
@@ -697,6 +702,7 @@ export default function UpdateProfilePage() {
           </button>
         </div>
 
+      </main>
       </div>
     </div>
   )

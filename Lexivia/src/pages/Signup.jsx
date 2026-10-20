@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import Navbar from "../components/Navbar"
+import { AuthLayout, AuthSocialButtons, AuthField } from "../components/AuthLayout"
+import { ArrowUpRight, AlertCircle, MailCheck, LoaderCircle } from "lucide-react"
+import s from "../styles/auth.module.css"
 import { signUp, signInWithGoogle, signInWithGithub } from "../lib/auth"
 import { syncProfile } from "../lib/syncProfile"
 
@@ -12,6 +14,7 @@ export default function Signup() {
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
   const [loading, setLoading] = useState(false)
+  const [oauthLoading, setOauthLoading] = useState("")
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 
@@ -84,187 +87,34 @@ export default function Signup() {
     }
   }
 
-  // ── OAuth handlers ──────────────────────────────────────────────────────────
-  // signInWithGoogle / signInWithGithub must pass redirectTo so Supabase
-  // sends the user to /auth/callback after OAuth completes.
-  // Your lib/auth.js should call:
-  //   supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: REDIRECT_URL } })
-  const handleGoogleLogin = async () => {
+  const handleOAuth = async (provider) => {
     setError("")
+    setOauthLoading(provider)
     try {
-      await signInWithGoogle(REDIRECT_URL)
+      await (provider === "google" ? signInWithGoogle : signInWithGithub)(REDIRECT_URL)
     } catch (err) {
-      setError(err.message || "Google sign-in failed")
+      setError(err.message || "Sign-in failed. Please try again.")
+      setOauthLoading("")
     }
   }
 
-  const handleGithubLogin = async () => {
-    setError("")
-    try {
-      await signInWithGithub(REDIRECT_URL)
-    } catch (err) {
-      setError(err.message || "GitHub sign-in failed")
-    }
-  }
+  const busy = loading || Boolean(oauthLoading) || Boolean(success)
 
-  // ── Styles ──────────────────────────────────────────────────────────────────
-  const inputStyle = {
-    width: "100%", padding: "10px 36px", borderRadius: "8px",
-    border: "1px solid #d6dae8", fontSize: "14px", color: "#0d0e14",
-    background: "#fff", outline: "none", boxSizing: "border-box",
-  }
-  const labelStyle = {
-    fontSize: "11px", letterSpacing: "1px", color: "#8892a4",
-    display: "block", marginBottom: "6px",
-  }
-
-  return (
-    <div style={{ minHeight: "100vh", background: "#f6f7fb", fontFamily: "Inter, Arial, sans-serif", display: "flex", flexDirection: "column" }}>
-      <Navbar />
-
-      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "60px 20px" }}>
-        <div style={{ background: "#f6f7fb", borderRadius: "16px", padding: "48px", width: "100%", maxWidth: "460px", border: "1px solid #e8eaf2" }}>
-
-          <div style={{ textAlign: "center", marginBottom: "32px" }}>
-            <p style={{ fontSize: "10px", letterSpacing: "2px", color: "#1a2fff", background: "#eef0ff", display: "inline-block", padding: "4px 12px", borderRadius: "4px", marginBottom: "12px" }}>
-              REGISTRATION TERMINAL
-            </p>
-            <h1 style={{ fontSize: "28px", fontWeight: 700, color: "#0d0e14", margin: "0 0 4px", letterSpacing: "-0.5px" }}>Create Account</h1>
-            <p style={{ fontSize: "13px", color: "#8892a4", margin: 0 }}>Initialize your precision workspace environment.</p>
-          </div>
-
-          <div style={{ background: "#fff", borderRadius: "12px", padding: "28px", border: "1px solid #e8eaf2", marginBottom: "20px" }}>
-
-            {error && (
-              <div style={{ background: "#ffe5e5", color: "#d8000c", padding: "10px", borderRadius: "6px", marginBottom: "16px", fontSize: "13px", textAlign: "center" }}>
-                {error}
-              </div>
-            )}
-
-            {success && (
-              <div style={{ background: "#e6f9f0", color: "#0a7c45", padding: "10px", borderRadius: "6px", marginBottom: "16px", fontSize: "13px", textAlign: "center" }}>
-                {success}
-              </div>
-            )}
-
-            {/* Full name — controlled input */}
-            <div style={{ marginBottom: "16px" }}>
-              <label style={labelStyle}>FULL NAME</label>
-              <div style={{ position: "relative" }}>
-                <span style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "#b0b8cc" }}>⚙</span>
-                <input
-                  name="full_name"
-                  placeholder="Your Name"
-                  value={form.full_name}
-                  onChange={handleChange}
-                  style={inputStyle}
-                />
-              </div>
-            </div>
-
-            {/* Email — controlled input */}
-            <div style={{ marginBottom: "16px" }}>
-              <label style={labelStyle}>EMAIL ADDRESS</label>
-              <div style={{ position: "relative" }}>
-                <span style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "#b0b8cc" }}>◈</span>
-                <input
-                  name="email"
-                  type="email"
-                  placeholder="researcher@lab.precision.ai"
-                  value={form.email}
-                  onChange={handleChange}
-                  style={inputStyle}
-                />
-              </div>
-            </div>
-
-            {/* Password fields */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "24px" }}>
-              <div>
-                <label style={labelStyle}>PASSWORD</label>
-                <div style={{ position: "relative" }}>
-                  <span style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "#b0b8cc" }}>⬡</span>
-                  <input
-                    name="password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={form.password}
-                    onChange={handleChange}
-                    style={inputStyle}
-                  />
-                </div>
-              </div>
-              <div>
-                <label style={labelStyle}>CONFIRM</label>
-                <div style={{ position: "relative" }}>
-                  <span style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "#b0b8cc" }}>⬡</span>
-                  <input
-                    name="confirm"
-                    type="password"
-                    placeholder="••••••••"
-                    value={form.confirm}
-                    onChange={handleChange}
-                    style={inputStyle}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={handleSignup}
-              disabled={loading || !!success}
-              style={{
-                width: "100%", padding: "13px",
-                background: loading ? "#8899ff" : "#1a2fff",
-                color: "#fff", border: "none", borderRadius: "8px",
-                fontSize: "14px", fontWeight: 600,
-                cursor: (loading || !!success) ? "not-allowed" : "pointer",
-                letterSpacing: "0.3px", marginBottom: "20px",
-                opacity: success ? 0.6 : 1,
-                transition: "background 0.2s",
-              }}
-            >
-              {loading ? "Creating Account…" : "Join the Laboratory ↗"}
-            </button>
-
-            <div style={{ textAlign: "center", marginBottom: "16px" }}>
-              <span style={{ fontSize: "11px", letterSpacing: "1px", color: "#8892a4" }}>SYSTEM AUTH</span>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-              <button
-                onClick={handleGoogleLogin}
-                style={{ padding: "10px", background: "#f6f7fb", border: "1px solid #d6dae8", borderRadius: "8px", fontSize: "13px", color: "#1d2333", cursor: "pointer", fontWeight: 500 }}
-              >
-                ⊞ Google
-              </button>
-              <button
-                onClick={handleGithubLogin}
-                style={{ padding: "10px", background: "#f6f7fb", border: "1px solid #d6dae8", borderRadius: "8px", fontSize: "13px", color: "#1d2333", cursor: "pointer", fontWeight: 500 }}
-              >
-                ⊙ GitHub
-              </button>
-            </div>
-          </div>
-
-          <p style={{ textAlign: "center", fontSize: "13px", color: "#8892a4" }}>
-            Already part of the network?{" "}
-            <Link to="/login" style={{ color: "#1a2fff", fontWeight: 500, textDecoration: "none" }}>Login to Terminal</Link>
-          </p>
-        </div>
+  return <AuthLayout mode="signup">
+    <AuthSocialButtons loading={oauthLoading} disabled={busy} onGoogle={() => handleOAuth("google")} onGithub={() => handleOAuth("github")} />
+    <div className={s.divider}>or sign up with email</div>
+    <form className={s.form} onSubmit={handleSignup} aria-busy={loading || Boolean(oauthLoading)}>
+      {error && <div className={s.error} role="alert"><AlertCircle size={16} /><span>{error}</span></div>}
+      {success && <div className={s.success} role="status"><MailCheck size={18} /><span>{success}</span></div>}
+      <AuthField label="Full name" name="full_name" autoComplete="name" placeholder="Your full name" value={form.full_name} onChange={handleChange} disabled={busy} required />
+      <AuthField label="Email address" name="email" type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={handleChange} disabled={busy} required />
+      <div className={s.passwordPair}>
+        <AuthField label="Password" name="password" type="password" autoComplete="new-password" placeholder="Create a password" value={form.password} onChange={handleChange} disabled={busy} required />
+        <AuthField label="Confirm password" name="confirm" type="password" autoComplete="new-password" placeholder="Repeat password" value={form.confirm} onChange={handleChange} disabled={busy} required />
       </div>
-
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 60px", borderTop: "1px solid #e8eaf2", background: "#fff" }}>
-        <span style={{ fontSize: "12px", color: "#8892a4" }}>© 2024 Precision Architect NLP. All rights reserved.</span>
-        <div style={{ display: "flex", gap: "20px" }}>
-          {["Privacy Policy", "Terms of Service", "Security"].map(link => (
-            <a key={link} href="#" style={{ fontSize: "12px", color: "#8892a4", textDecoration: "none" }}>{link}</a>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
+      <p className={s.passwordHint}>Use at least 6 characters for your password.</p>
+      <button type="submit" className={s.submit} disabled={busy}>{loading ? <><LoaderCircle size={17} className={s.spinner} /> Creating your account…</> : success ? 'Check your inbox' : <>Create account <ArrowUpRight size={17} /></>}</button>
+    </form>
+    <p className={s.switchPrompt}>Already have an account? <Link to="/login">Log in</Link></p>
+  </AuthLayout>
 }
-
-// ── Helper: sync profile to your backend ───────────────────────────────────────
-// Exported so AuthCallback.jsx can reuse it

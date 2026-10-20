@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import Modal from '../../components/Modal';
 
 const API = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
@@ -124,6 +125,7 @@ export default function CreateTeamModal({ isOpen, onClose, onCreated }) {
   }
 
   async function handleCreate() {
+    if (saving) return;
     const cleanName = name.trim();
     const cleanDescription = description.trim();
 
@@ -170,18 +172,7 @@ export default function CreateTeamModal({ isOpen, onClose, onCreated }) {
   }
 
   return (
-    <div className="create-team-overlay" onMouseDown={onClose}>
-      <div className="create-team-modal" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="create-team-header">
-          <div>
-            <h2>Create Team</h2>
-            <p>You can add a picture now, or keep the default and change it later.</p>
-          </div>
-          <button className="create-team-close" onClick={onClose} type="button" aria-label="Close">
-            ×
-          </button>
-        </div>
-
+    <Modal className="team-create-dialog" title="Start something together" subtitle="Give your team a name, a shared purpose, and a place to begin." onClose={() => {if (!saving) onClose();}}>
         <div className="create-logo-row">
           <div className="create-logo-preview">
             {previewUrl ? (
@@ -215,9 +206,9 @@ export default function CreateTeamModal({ isOpen, onClose, onCreated }) {
         </div>
 
         <div className="create-field">
-          <label>TEAM NAME</label>
+          <label htmlFor="team-create-name">Team name</label>
           <input
-            autoFocus
+            id="team-create-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Enter team name"
@@ -228,15 +219,15 @@ export default function CreateTeamModal({ isOpen, onClose, onCreated }) {
         </div>
 
         <div className="create-field">
-          <label>DESCRIPTION</label>
-          <textarea
+          <label htmlFor="team-create-description">Description</label>
+          <textarea id="team-create-description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Describe your team..."
           />
         </div>
 
-        {error && <div className="create-error">{error}</div>}
+        {error && <div className="create-error" role="alert">{error}</div>}
 
         <div className="create-actions">
           <button className="create-cancel" type="button" onClick={onClose} disabled={saving}>
@@ -246,7 +237,6 @@ export default function CreateTeamModal({ isOpen, onClose, onCreated }) {
             {saving ? 'Creating…' : 'Create'}
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

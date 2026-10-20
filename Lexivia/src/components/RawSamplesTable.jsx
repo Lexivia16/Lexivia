@@ -12,7 +12,7 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 
-const API      = "http://127.0.0.1:8000";
+const API      = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 const REQUIRED = 2;   // must match backend REQUIRED_APPROVALS
 
 function authHeader() {
@@ -35,13 +35,13 @@ function ScoreBreakdownPopover({ score, breakdown }) {
     if (!breakdown || breakdown.length === 0) {
         if (score == null) return <span style={{ fontSize:12, color:"#9ca3af" }}>—</span>;
         const pct   = Math.round(score * 100);
-        const color = pct >= 70 ? "#16a34a" : pct >= 40 ? "#d97706" : "#dc2626";
-        return <span style={{ fontSize:12, fontWeight:800, color }}>{pct}%</span>;
+        const color = pct >= 70 ? "#398C92" : pct >= 40 ? "#B49146" : "#B96864";
+        return <span style={{ fontSize:12, fontWeight:500, color }}>{pct}%</span>;
     }
 
     const pct   = Math.round((score || 0) * 100);
-    const color = pct >= 70 ? "#16a34a" : pct >= 40 ? "#d97706" : "#dc2626";
-    const sevColor = { ok:"#16a34a", warn:"#d97706", error:"#dc2626", info:"#6b7280" };
+    const color = pct >= 70 ? "#398C92" : pct >= 40 ? "#B49146" : "#B96864";
+    const sevColor = { ok:"#398C92", warn:"#B49146", error:"#B96864", info:"#6b7280" };
 
     return (
         <span ref={ref} style={{ position:"relative", display:"inline-flex", alignItems:"center", gap:4 }}>
@@ -49,8 +49,8 @@ function ScoreBreakdownPopover({ score, breakdown }) {
                 background:"none", border:"none", cursor:"pointer", padding:0,
                 display:"flex", alignItems:"center", gap:4,
             }}>
-                <span style={{ fontSize:12, fontWeight:800, color }}>{pct}%</span>
-                <span style={{ fontSize:9, fontWeight:700, color:"#fff", background:color,
+                <span style={{ fontSize:12, fontWeight:500, color }}>{pct}%</span>
+                <span style={{ fontSize:9, fontWeight:500, color:"#fff", background:color,
                     borderRadius:99, padding:"1px 5px" }}>WHY?</span>
             </button>
             {open && (
@@ -61,20 +61,20 @@ function ScoreBreakdownPopover({ score, breakdown }) {
                         return window.innerHeight - r.bottom > 400 ? r.bottom + 6 : Math.max(10, r.top - 406);
                     })() : 200,
                     left: ref.current
-                        ? Math.min(ref.current.getBoundingClientRect().left, window.innerWidth - 430)
+                        ? Math.max(12, Math.min(ref.current.getBoundingClientRect().left, window.innerWidth - 430))
                         : 100,
-                    minWidth:320, maxWidth:420, background:"#fff",
+                    minWidth:"min(320px, calc(100vw - 24px))", maxWidth:"min(420px, calc(100vw - 24px))", background:"#fff",
                     border:"1.5px solid #e8edf8", borderRadius:12,
                     boxShadow:"0 8px 32px rgba(0,0,0,.18)", zIndex:9999,
                     padding:"14px 16px", maxHeight:"80vh", overflowY:"auto",
                 }}>
                     <div style={{ display:"flex", alignItems:"center",
                         justifyContent:"space-between", marginBottom:10 }}>
-                        <p style={{ margin:0, fontSize:11, fontWeight:800,
+                        <p style={{ margin:0, fontSize:11, fontWeight:500,
                             letterSpacing:".08em", textTransform:"uppercase", color:"#4f586f" }}>
                             Score Breakdown
                         </p>
-                        <span style={{ fontSize:18, fontWeight:900, color }}>{pct}%</span>
+                        <span style={{ fontSize:18, fontWeight:600, color }}>{pct}%</span>
                     </div>
                     <div style={{ height:5, background:"#eef3ff", borderRadius:99,
                         overflow:"hidden", marginBottom:12 }}>
@@ -83,17 +83,17 @@ function ScoreBreakdownPopover({ score, breakdown }) {
                     <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
                         {breakdown.map((rule, i) => (
                             <div key={i} style={{
-                                background: rule.passed ? "rgba(34,197,94,.04)" : "rgba(239,68,68,.04)",
-                                border:`1px solid ${rule.passed ? "rgba(34,197,94,.15)" : "rgba(239,68,68,.15)"}`,
+                                background: rule.passed ? "rgba(43,184,191,.04)" : "rgba(242,100,97,.04)",
+                                border:`1px solid ${rule.passed ? "rgba(43,184,191,.15)" : "rgba(242,100,97,.15)"}`,
                                 borderRadius:8, padding:"8px 10px",
                             }}>
                                 <div style={{ display:"flex", alignItems:"center",
                                     justifyContent:"space-between", marginBottom:3 }}>
-                                    <span style={{ fontSize:11, fontWeight:700,
+                                    <span style={{ fontSize:11, fontWeight:500,
                                         color:sevColor[rule.severity]||"#4f586f" }}>
                                         {rule.passed ? "✓" : "✗"} {rule.label}
                                     </span>
-                                    <span style={{ fontSize:11, fontWeight:800,
+                                    <span style={{ fontSize:11, fontWeight:500,
                                         color:sevColor[rule.severity]||"#4f586f" }}>{rule.score_pct}%</span>
                                 </div>
                                 <div style={{ height:3, background:"#eef3ff", borderRadius:99,
@@ -126,7 +126,7 @@ function ApprovalProgress({ approvalCount, needed, approvals }) {
     }, [open]);
 
     const done  = approvalCount || 0;
-    const color = done >= REQUIRED ? "#16a34a" : "#d97706";
+    const color = done >= REQUIRED ? "#398C92" : "#B49146";
 
     return (
         <span ref={ref} style={{ position:"relative", display:"inline-flex", alignItems:"center", gap:4 }}>
@@ -141,7 +141,7 @@ function ApprovalProgress({ approvalCount, needed, approvals }) {
                         border:`1px solid ${i < done ? color : "#d1d5db"}`,
                     }} />
                 ))}
-                <span style={{ fontSize:10, fontWeight:700, color }}>{done}/{REQUIRED}</span>
+                <span style={{ fontSize:10, fontWeight:500, color }}>{done}/{REQUIRED}</span>
             </button>
 
             {open && approvals && approvals.length > 0 && (
@@ -158,12 +158,12 @@ function ApprovalProgress({ approvalCount, needed, approvals }) {
                     border:"1.5px solid #e8edf8", borderRadius:10,
                     boxShadow:"0 6px 24px rgba(0,0,0,.15)", zIndex:9999, padding:"12px 14px",
                 }}>
-                    <p style={{ margin:"0 0 8px", fontSize:10, fontWeight:800,
+                    <p style={{ margin:"0 0 8px", fontSize:10, fontWeight:500,
                         letterSpacing:".08em", textTransform:"uppercase", color:"#4f586f" }}>
                         Annotator Actions
                     </p>
                     {approvals.map((a, i) => {
-                        const ac = a.action==="approve" ? "#16a34a" : a.action==="reject" ? "#dc2626" : "#d97706";
+                        const ac = a.action==="approve" ? "#398C92" : a.action==="reject" ? "#B96864" : "#B49146";
                         const ai = a.action==="approve" ? "✓" : a.action==="reject" ? "✗" : "△";
                         return (
                             <div key={i} style={{
@@ -171,10 +171,10 @@ function ApprovalProgress({ approvalCount, needed, approvals }) {
                                 paddingBottom:6, marginBottom: i < approvals.length-1 ? 6 : 0,
                                 borderBottom: i < approvals.length-1 ? "1px solid #f0f3fb" : "none",
                             }}>
-                                <span style={{ fontSize:12, color:ac, fontWeight:700,
+                                <span style={{ fontSize:12, color:ac, fontWeight:500,
                                     width:16, flexShrink:0, paddingTop:1 }}>{ai}</span>
                                 <div>
-                                    <p style={{ margin:0, fontSize:12, fontWeight:700 }}>{a.name}</p>
+                                    <p style={{ margin:0, fontSize:12, fontWeight:500 }}>{a.name}</p>
                                     <p style={{ margin:"1px 0 0", fontSize:10, color:"#6b7280" }}>
                                         {a.timestamp ? new Date(a.timestamp).toLocaleString() : ""}
                                     </p>
@@ -205,12 +205,12 @@ function StatusPill({ status, flags, score, approvalCount }) {
     }, [open]);
 
     const palette = {
-        validated:        { bg:"rgba(34,197,94,.13)",  color:"#16a34a", label:"Validated" },
-        can_be_validated: { bg:"rgba(19,89,219,.13)",  color:"#1359db", label:"Ready" },
-        scored:           { bg:"rgba(139,92,246,.13)", color:"#7c3aed", label:"Scored" },
-        flagged:          { bg:"rgba(249,115,22,.13)", color:"#ea580c", label:"Flagged" },
-        rejected:         { bg:"rgba(239,68,68,.13)",  color:"#dc2626", label:"Rejected" },
-        pending:          { bg:"rgba(245,158,11,.13)", color:"#d97706", label:"Pending" },
+        validated:        { bg:"rgba(43,184,191,.13)",  color:"#398C92", label:"Validated" },
+        can_be_validated: { bg:"rgba(33,31,84,.13)",  color:"#211F54", label:"Ready" },
+        scored:           { bg:"rgba(33,31,84,.13)", color:"#777193", label:"Scored" },
+        flagged:          { bg:"rgba(248,179,33,.13)", color:"#BB8B51", label:"Flagged" },
+        rejected:         { bg:"rgba(242,100,97,.13)",  color:"#B96864", label:"Rejected" },
+        pending:          { bg:"rgba(248,179,33,.13)", color:"#B49146", label:"Pending" },
     };
     const p = palette[status] || palette.pending;
 
@@ -232,10 +232,10 @@ function StatusPill({ status, flags, score, approvalCount }) {
 
     return (
         <span ref={ref} style={{ position:"relative", display:"inline-flex", alignItems:"center", gap:3 }}>
-            <span style={{ ...p, fontSize:11, fontWeight:700, padding:"3px 10px",
+            <span style={{ ...p, fontSize:11, fontWeight:500, padding:"3px 10px",
                 borderRadius:99, whiteSpace:"nowrap", letterSpacing:".02em" }}>{p.label}</span>
             <button onClick={() => setOpen(o => !o)} style={{
-                fontSize:9, fontWeight:700, padding:"1px 5px", borderRadius:99,
+                fontSize:9, fontWeight:500, padding:"1px 5px", borderRadius:99,
                 border:`1px solid ${p.color}`, background:"transparent",
                 cursor:"pointer", color:p.color, lineHeight:1.4, flexShrink:0,
             }}>?</button>
@@ -247,13 +247,13 @@ function StatusPill({ status, flags, score, approvalCount }) {
                         return window.innerHeight - r.bottom > 160 ? r.bottom + 6 : r.top - 146;
                     })() : 200,
                     left: ref.current
-                        ? Math.min(ref.current.getBoundingClientRect().left, window.innerWidth - 310)
+                        ? Math.max(12, Math.min(ref.current.getBoundingClientRect().left, window.innerWidth - 310))
                         : 200,
                     minWidth:240, maxWidth:310, background:"#fff",
                     border:`1.5px solid ${p.color}`, borderRadius:10, padding:"12px 14px",
                     boxShadow:"0 8px 32px rgba(0,0,0,.18)", zIndex:9999,
                 }}>
-                    <p style={{ margin:"0 0 6px", fontSize:11, fontWeight:800,
+                    <p style={{ margin:"0 0 6px", fontSize:11, fontWeight:500,
                         color:p.color, letterSpacing:".05em", textTransform:"uppercase" }}>
                         {msg.title}
                     </p>
@@ -282,21 +282,21 @@ function ApproveActions({ sample, onAction, updating }) {
         <div style={{ display:"flex", flexDirection:"column", gap:4 }}>
             <div style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
                 <button onClick={() => doAction("approve")} disabled={updating} style={{
-                    fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:700,
-                    border:"0.5px solid #16a34a", color:"#16a34a",
-                    background:"rgba(34,197,94,.08)", cursor:"pointer",
+                    fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:500,
+                    border:"0.5px solid #398C92", color:"#398C92",
+                    background:"rgba(43,184,191,.08)", cursor:"pointer",
                 }}>✓ Approve</button>
                 <button onClick={() => setShowNoteFor(showNoteFor==="flag" ? null : "flag")}
                     disabled={updating} style={{
-                    fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:700,
-                    border:"0.5px solid #ea580c", color:"#ea580c",
-                    background:"rgba(249,115,22,.08)", cursor:"pointer",
+                    fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:500,
+                    border:"0.5px solid #BB8B51", color:"#BB8B51",
+                    background:"rgba(248,179,33,.08)", cursor:"pointer",
                 }}>△ Flag</button>
                 <button onClick={() => setShowNoteFor(showNoteFor==="reject" ? null : "reject")}
                     disabled={updating} style={{
-                    fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:700,
-                    border:"0.5px solid #dc2626", color:"#dc2626",
-                    background:"rgba(239,68,68,.08)", cursor:"pointer",
+                    fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:500,
+                    border:"0.5px solid #B96864", color:"#B96864",
+                    background:"rgba(242,100,97,.08)", cursor:"pointer",
                 }}>✕ Reject</button>
             </div>
             {showNoteFor && (
@@ -311,9 +311,9 @@ function ApproveActions({ sample, onAction, updating }) {
                         autoFocus
                     />
                     <button onClick={() => doAction(showNoteFor)} style={{
-                        fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:700,
-                        border:"1px solid #1359db", color:"#1359db",
-                        background:"rgba(19,89,219,.08)", cursor:"pointer",
+                        fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:500,
+                        border:"1px solid #211F54", color:"#211F54",
+                        background:"rgba(33,31,84,.08)", cursor:"pointer",
                     }}>Send</button>
                 </div>
             )}
@@ -332,7 +332,7 @@ function StatusActions({ sample, onStatusChange, updating }) {
             onClick={() => onStatusChange(sample.id, newStatus)}
             disabled={updating}
             style={{
-                fontSize:10, padding:"3px 9px", borderRadius:5, fontWeight:700,
+                fontSize:10, padding:"3px 9px", borderRadius:5, fontWeight:500,
                 border:`0.5px solid ${opts.border || "#6b7280"}`,
                 color: opts.color || "#6b7280",
                 background: opts.bg || "rgba(107,114,128,.07)",
@@ -346,25 +346,25 @@ function StatusActions({ sample, onStatusChange, updating }) {
         return (
             <div style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
                 {btn("✓ Validate", "validated",
-                    { border:"#16a34a", color:"#fff", bg:"#16a34a", solid:true })}
+                    { border:"#398C92", color:"#fff", bg:"#398C92", solid:true })}
                 {btn("△ Flag", "flagged",
-                    { border:"#ea580c", color:"#ea580c", bg:"rgba(249,115,22,.08)" })}
+                    { border:"#BB8B51", color:"#BB8B51", bg:"rgba(248,179,33,.08)" })}
             </div>
         );
     }
 
     if (status === "validated") {
         return btn("↩ Restore", "pending",
-            { border:"#d97706", color:"#d97706", bg:"rgba(245,158,11,.08)" });
+            { border:"#B49146", color:"#B49146", bg:"rgba(248,179,33,.08)" });
     }
 
     if (status === "rejected") {
         return (
             <div style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
                 {btn("↩ Restore", "pending",
-                    { border:"#1359db", color:"#1359db", bg:"rgba(19,89,219,.08)" })}
+                    { border:"#211F54", color:"#211F54", bg:"rgba(33,31,84,.08)" })}
                 {btn("✓ Validate", "validated",
-                    { border:"#16a34a", color:"#16a34a", bg:"rgba(34,197,94,.08)" })}
+                    { border:"#398C92", color:"#398C92", bg:"rgba(43,184,191,.08)" })}
             </div>
         );
     }
@@ -373,9 +373,9 @@ function StatusActions({ sample, onStatusChange, updating }) {
         return (
             <div style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
                 {btn("↩ Restore", "pending",
-                    { border:"#1359db", color:"#1359db", bg:"rgba(19,89,219,.08)" })}
+                    { border:"#211F54", color:"#211F54", bg:"rgba(33,31,84,.08)" })}
                 {btn("⊘ Reject", "rejected",
-                    { border:"#dc2626", color:"#dc2626", bg:"rgba(239,68,68,.08)" })}
+                    { border:"#B96864", color:"#B96864", bg:"rgba(242,100,97,.08)" })}
             </div>
         );
     }
@@ -426,7 +426,7 @@ function CellValue({ colKey, sample }) {
                     background:"var(--color-background-info,#e6f1fb)",
                     color:"var(--color-text-info,#185fa5)",
                     display:"flex", alignItems:"center", justifyContent:"center",
-                    fontSize:10, fontWeight:700,
+                    fontSize:10, fontWeight:500,
                 }}>{sample.annotator?.initials || "?"}</div>
                 <span style={{ fontSize:12, overflow:"hidden",
                     textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
@@ -463,6 +463,7 @@ export default function RawSamplesTable({ competitionId, isOrganizer, version })
     const [updating,     setUpdating]     = useState(null);
     const [revalidating, setRevalidating] = useState(false);
     const [revalMsg,     setRevalMsg]     = useState(null);
+    const [error, setError] = useState("");
 
     const load = useCallback(() => {
         setLoading(true);
@@ -472,15 +473,16 @@ export default function RawSamplesTable({ competitionId, isOrganizer, version })
         if (version)          params.set("version", version);
 
         fetch(`${API}/competitions/${competitionId}/samples?${params}`, { headers: authHeader() })
-            .then(r => r.json())
+            .then(r => { if (!r.ok) throw new Error("Could not load samples. Please try again."); return r.json(); })
             .then(d => {
+                setError("");
                 setSamples(d.items || []);
                 setTotal(d.total || 0);
                 setPageCount(d.pages || 1);
                 if (d.columns)   setColumns(d.columns);
                 if (d.task_type) setTaskType(d.task_type);
             })
-            .catch(console.error)
+            .catch(e => setError(e.message))
             .finally(() => setLoading(false));
     }, [competitionId, page, status, search, version]);
 
@@ -533,11 +535,17 @@ export default function RawSamplesTable({ competitionId, isOrganizer, version })
         } finally { setRevalidating(false); }
     };
 
+    return <RawSamplesTableView model={{ samples, columns, taskType, total, page, pageCount, status, search, loading, updating, revalidating, revalMsg, error }} actions={{ setSearch, setStatus, setPage, triggerRevalidate, handleApprove, handleStatusChange, load }} />;
+}
+
+export function RawSamplesTableView({ model, actions }) {
+    const { samples, columns, taskType, total, page, pageCount, status, search, loading, updating, revalidating, revalMsg, error } = model;
+    const { setSearch, setStatus, setPage, triggerRevalidate, handleApprove, handleStatusChange, load } = actions;
     const visibleCols = columns.filter(c => c.key !== "actions");
     const hasActions  = true; // always show actions column — no organizer gate
 
     return (
-        <div style={{
+        <div className="raw-samples" style={{
             background:"var(--color-background-primary,#fff)",
             border:"0.5px solid var(--color-border-tertiary)",
             borderRadius:12, display:"flex", flexDirection:"column",
@@ -547,11 +555,11 @@ export default function RawSamplesTable({ competitionId, isOrganizer, version })
                 flexWrap:"wrap", gap:10, padding:"14px 18px",
                 borderBottom:"0.5px solid var(--color-border-tertiary)" }}>
                 <div style={{ display:"flex", alignItems:"center", gap:8 }}>
-                    <span style={{ fontSize:11, fontWeight:700, letterSpacing:".08em",
+                    <span style={{ fontSize:11, fontWeight:500, letterSpacing:".08em",
                         textTransform:"uppercase", color:"var(--color-text-secondary)" }}>
                         {taskType.replace(/_/g," ")} Samples
                     </span>
-                    <span style={{ fontSize:11, fontWeight:700, padding:"1px 8px",
+                    <span style={{ fontSize:11, fontWeight:500, padding:"1px 8px",
                         background:"var(--color-background-secondary)",
                         border:"0.5px solid var(--color-border-tertiary)",
                         borderRadius:99, color:"var(--color-text-secondary)" }}>
@@ -565,11 +573,11 @@ export default function RawSamplesTable({ competitionId, isOrganizer, version })
                             border:"0.5px solid var(--color-border-tertiary)",
                             background:"var(--color-background-secondary)",
                             color:"var(--color-text-primary)", width:170, outline:"none" }}
-                        placeholder="Search…"
+                        aria-label="Search samples" placeholder="Search samples…"
                         value={search}
                         onChange={e => { setSearch(e.target.value); setPage(1); }}
                     />
-                    <select
+                    <select aria-label="Filter sample status"
                         style={{ fontSize:13, padding:"5px 10px", borderRadius:7,
                             border:"0.5px solid var(--color-border-tertiary)",
                             background:"var(--color-background-secondary)",
@@ -597,7 +605,7 @@ export default function RawSamplesTable({ competitionId, isOrganizer, version })
                             ? "var(--color-text-secondary)"
                             : "var(--color-text-info,#185fa5)",
                         cursor: revalidating ? "not-allowed" : "pointer",
-                        fontWeight:700, whiteSpace:"nowrap",
+                        fontWeight:500, whiteSpace:"nowrap",
                     }}>
                         {revalidating ? "Running…" : "⟳ Re-score All"}
                     </button>
@@ -609,12 +617,12 @@ export default function RawSamplesTable({ competitionId, isOrganizer, version })
                 borderBottom:"0.5px solid var(--color-border-tertiary)",
                 background:"var(--color-background-secondary)", flexWrap:"wrap" }}>
                 {[
-                    { s:"pending",          color:"#d97706", t:"Awaiting scoring" },
-                    { s:"scored",           color:"#7c3aed", t:"Ready for approval" },
-                    { s:"can_be_validated", color:"#1359db", t:"2 approvals — click Validate" },
-                    { s:"validated",        color:"#16a34a", t:"In dataset" },
-                    { s:"flagged",          color:"#ea580c", t:"Needs review" },
-                    { s:"rejected",         color:"#dc2626", t:"Failed — restorable" },
+                    { s:"pending",          color:"#B49146", t:"Awaiting scoring" },
+                    { s:"scored",           color:"#777193", t:"Ready for approval" },
+                    { s:"can_be_validated", color:"#211F54", t:"2 approvals — click Validate" },
+                    { s:"validated",        color:"#398C92", t:"In dataset" },
+                    { s:"flagged",          color:"#BB8B51", t:"Needs review" },
+                    { s:"rejected",         color:"#B96864", t:"Failed — restorable" },
                 ].map(({ s, color, t }) => (
                     <span key={s} style={{ fontSize:10, display:"flex", alignItems:"center", gap:4 }}>
                         <span style={{ width:7, height:7, borderRadius:"50%",
@@ -637,24 +645,24 @@ export default function RawSamplesTable({ competitionId, isOrganizer, version })
             )}
 
             {/* Table */}
-            <div style={{ overflowX:"auto" }}>
-                <table style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
+            <div className="raw-table-scroll" role="region" aria-label="Validation samples table" tabIndex={0} style={{ overflowX:"auto" }}>
+                <table aria-label="Validation samples" style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
                     <thead>
                         <tr style={{ borderBottom:"0.5px solid var(--color-border-tertiary)" }}>
                             {visibleCols.map(c => (
                                 <th key={c.key} style={{ padding:"10px 14px", textAlign:"left",
-                                    fontSize:10, fontWeight:700, letterSpacing:".07em",
+                                    fontSize:10, fontWeight:500, letterSpacing:".07em",
                                     color:"var(--color-text-secondary)", textTransform:"uppercase",
                                     whiteSpace:"nowrap" }}>{c.label}</th>
                             ))}
                             <th style={{ padding:"10px 14px", textAlign:"left",
-                                fontSize:10, fontWeight:700, letterSpacing:".07em",
+                                fontSize:10, fontWeight:500, letterSpacing:".07em",
                                 color:"var(--color-text-secondary)", textTransform:"uppercase",
                                 whiteSpace:"nowrap", minWidth:200 }}>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {loading ? (
+                        {error && !loading ? <tr><td colSpan={visibleCols.length+1} role="alert" style={{padding:25}}>{error} <button type="button" onClick={load}>Try again</button></td></tr> : loading ? (
                             <tr><td colSpan={visibleCols.length + 1}
                                 style={{ padding:"32px 0", textAlign:"center",
                                     color:"var(--color-text-secondary)" }}>Loading…</td></tr>
@@ -713,7 +721,7 @@ export default function RawSamplesTable({ competitionId, isOrganizer, version })
             {/* Pagination */}
             <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between",
                 padding:"12px 18px", borderTop:"0.5px solid var(--color-border-tertiary)" }}>
-                <button disabled={page<=1} onClick={() => setPage(p => p-1)} style={{
+                <button disabled={page<=1 || loading} onClick={() => setPage(p => p-1)} style={{
                     fontSize:13, padding:"5px 14px", borderRadius:7,
                     border:"0.5px solid var(--color-border-tertiary)",
                     background:"var(--color-background-secondary)",
@@ -723,7 +731,7 @@ export default function RawSamplesTable({ competitionId, isOrganizer, version })
                 <span style={{ fontSize:12, color:"var(--color-text-secondary)" }}>
                     Page {page} / {pageCount}
                 </span>
-                <button disabled={page>=pageCount} onClick={() => setPage(p => p+1)} style={{
+                <button disabled={page>=pageCount || loading} onClick={() => setPage(p => p+1)} style={{
                     fontSize:13, padding:"5px 14px", borderRadius:7,
                     border:"0.5px solid var(--color-border-tertiary)",
                     background:"var(--color-background-secondary)",

@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import './TeamDetailPage.css';
+import '../../styles/directoryRefresh.css';
+import Sidebar from '../../components/Sidebar';
+import Topbar from '../../components/Topbar';
 
 const API = 'http://127.0.0.1:8000';
 const API_ORIGIN = API.replace(/\/$/, '');
@@ -16,8 +19,8 @@ function authUploadHeaders() {
 }
 
 const ROLE_STYLES = {
-  leader: { bg: '#fef0e6', fg: '#b85200' },
-  admin:  { bg: '#e8edfb', fg: '#2547c0' },
+  leader: { bg: '#fef0e6', fg: '#a38645' },
+  admin:  { bg: '#edf8f6', fg: '#398c92' },
   member: { bg: '#f2f3f5', fg: '#555' },
 };
 
@@ -183,7 +186,7 @@ function RemoveMemberBtn({ teamId, userId, username, onRemoved }) {
         <button
           onClick={handleRemove}
           disabled={loading}
-          style={{ padding: '4px 10px', fontSize: 11.5, fontWeight: 600, background: '#c33', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer' }}
+          style={{ padding: '4px 10px', fontSize: 11.5, fontWeight: 600, background: '#b96864', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer' }}
         >
           {loading ? '…' : 'Confirm'}
         </button>
@@ -202,7 +205,7 @@ function RemoveMemberBtn({ teamId, userId, username, onRemoved }) {
       className="action-dots"
       title={`Remove ${username}`}
       onClick={() => setConfirming(true)}
-      style={{ fontSize: 13, color: '#e55' }}
+      style={{ fontSize: 13, color: '#b96864' }}
     >
       Remove
     </button>
@@ -270,7 +273,7 @@ function JoinRequestPanel({ teamId }) {
         <div style={{
           padding: '9px 12px', borderRadius: 7, fontSize: 12.5, marginBottom: 10,
           background: result.type === 'success' ? '#e6f9ef' : '#fff0f0',
-          color: result.type === 'success' ? '#1a7a44' : '#c33',
+          color: result.type === 'success' ? '#1a7a44' : '#b96864',
           border: `1px solid ${result.type === 'success' ? '#b2e4c8' : '#fcc'}`,
         }}>
           {result.text}
@@ -362,7 +365,7 @@ function InvitePanel({ teamId, onInvited }) {
         <div style={{
           padding: '9px 12px', borderRadius: 7, fontSize: 12.5, marginBottom: 10,
           background: inviteMsg.type === 'success' ? '#e6f9ef' : '#fff0f0',
-          color: inviteMsg.type === 'success' ? '#1a7a44' : '#c33',
+          color: inviteMsg.type === 'success' ? '#1a7a44' : '#b96864',
           border: `1px solid ${inviteMsg.type === 'success' ? '#b2e4c8' : '#fcc'}`,
         }}>
           {inviteMsg.text}
@@ -383,6 +386,10 @@ function InvitePanel({ teamId, onInvited }) {
 // ── Main component ─────────────────────────────────────────────────────────────
 
 export default function TeamDetailPage() {
+  return <div className="team-detail-refresh"><Sidebar/><div className="team-detail-main"><Topbar/><TeamDetailContent/></div></div>;
+}
+
+export function TeamDetailContent() {
   const { teamId } = useParams();
   const navigate   = useNavigate();
 
@@ -611,8 +618,8 @@ export default function TeamDetailPage() {
         </header>
         <div className="detail-body" style={{ textAlign: 'center', paddingTop: 80 }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>⚠️</div>
-          <div style={{ fontSize: 16, color: '#c33', fontWeight: 600 }}>{error || 'Team not found.'}</div>
-          <Link to="/teams" style={{ display: 'inline-block', marginTop: 20, color: '#2d5cf6', fontWeight: 600 }}>
+          <div style={{ fontSize: 16, color: '#b96864', fontWeight: 600 }}>{error || 'Team not found.'}</div>
+          <Link to="/teams" style={{ display: 'inline-block', marginTop: 20, color: '#211f54', fontWeight: 600 }}>
             ← Return to Teams
           </Link>
         </div>
@@ -636,9 +643,9 @@ export default function TeamDetailPage() {
           </Link>
         </div>
         <nav className="detail-topnav">
-          <a href="#" className="topnav-link">DOCS</a>
-          <a href="#" className="topnav-link">API</a>
-          <a href="#" className="topnav-link">SUPPORT</a>
+          <Link to="/resources" className="topnav-link">Guides</Link>
+
+
         </nav>
         <div className="detail-topbar-right">
           <div className="user-avatar-sm">
@@ -670,13 +677,13 @@ export default function TeamDetailPage() {
               {isLeader && (
                 <>
                   <span className="tag-sep">•</span>
-                  <span className="tag-chip" style={{ background: '#fff0e6', color: '#b85200' }}>LEADER</span>
+                  <span className="tag-chip" style={{ background: '#fff6df', color: '#a38645' }}>LEADER</span>
                 </>
               )}
               {isAdmin && (
                 <>
                   <span className="tag-sep">•</span>
-                  <span className="tag-chip" style={{ background: '#e8edfb', color: '#2547c0' }}>ADMIN</span>
+                  <span className="tag-chip" style={{ background: '#edf8f6', color: '#398c92' }}>ADMIN</span>
                 </>
               )}
             </div>
@@ -729,12 +736,12 @@ export default function TeamDetailPage() {
                       borderRadius: 9,
                       fontSize: 13.5,
                       fontWeight: 600,
-                      color: '#c33',
+                      color: '#b96864',
                       cursor: 'pointer',
                       fontFamily: 'inherit',
                       transition: 'background 0.15s, border-color 0.15s',
                     }}
-                    onMouseOver={e => { e.currentTarget.style.background = '#ffe4e4'; e.currentTarget.style.borderColor = '#e55'; }}
+                    onMouseOver={e => { e.currentTarget.style.background = '#ffe4e4'; e.currentTarget.style.borderColor = '#b96864'; }}
                     onMouseOut={e => { e.currentTarget.style.background = '#fff0f0'; e.currentTarget.style.borderColor = '#fcc'; }}
                   >
                     Delete Team
@@ -844,7 +851,7 @@ export default function TeamDetailPage() {
                                   <div className="member-n">
                                     {m.username}
                                     {m.userId === currentUserId && (
-                                      <span style={{ fontSize: 10, fontWeight: 700, background: '#eef2fe', color: '#2547c0', borderRadius: 4, padding: '1px 6px', marginLeft: 6 }}>
+                                      <span style={{ fontSize: 10, fontWeight: 700, background: '#edf8f6', color: '#398c92', borderRadius: 4, padding: '1px 6px', marginLeft: 6 }}>
                                         YOU
                                       </span>
                                     )}
@@ -909,8 +916,8 @@ export default function TeamDetailPage() {
               <h4 className="activity-title">TEAM COMPOSITION</h4>
               <div className="activity-list">
                 {[
-                  { label: 'Leaders', role: 'leader', color: '#b85200' },
-                  { label: 'Admins',  role: 'admin',  color: '#2d5cf6' },
+                  { label: 'Leaders', role: 'leader', color: '#a38645' },
+                  { label: 'Admins',  role: 'admin',  color: '#211f54' },
                   { label: 'Members', role: 'member', color: '#2bb5a0' },
                 ].map(({ label, role, color }) => {
                   const count = members.filter(m => m.role === role).length;
@@ -974,7 +981,7 @@ export default function TeamDetailPage() {
                 disabled={deleting}
                 style={{
                   flex: 1, padding: '10px', border: 'none',
-                  background: '#c33', borderRadius: 9, fontSize: 14,
+                  background: '#b96864', borderRadius: 9, fontSize: 14,
                   fontWeight: 600, color: '#fff', cursor: deleting ? 'not-allowed' : 'pointer',
                   fontFamily: 'inherit', opacity: deleting ? 0.7 : 1,
                   transition: 'background 0.15s',

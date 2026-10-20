@@ -6,12 +6,15 @@
  */
 
 import React, { useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
 
 import Sidebar from '../../components/Sidebar'
-import '../../styles/profilePage.css'
+import Topbar from '../../components/Topbar'
+import { ArrowUpRight, BriefcaseBusiness, Flag, LoaderCircle, Sparkles, Trophy, UserRound } from 'lucide-react'
+import '../../styles/ProfilePage.css'
+import '../../styles/profileOverviewRefresh.css'
 
-const API = 'http://localhost:8000'
+const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 // Initialise Supabase client  (replace with your actual project values)
 import { supabase } from '../../config/supabase'
@@ -58,8 +61,9 @@ export default function ProfilePage() {
 
   // Profile data
   const [profileData, setProfileData]         = useState(null)
-  const [organizedComps, setOrganizedComps]   = useState([])
-  const [participatedComps, setParticipatedComps] = useState([])
+  const [organizedComps, setOrganizedComps]   = useState(null)
+  const [participatedComps, setParticipatedComps] = useState(null)
+  const [competitionErrors, setCompetitionErrors] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState(null)
 
@@ -94,6 +98,9 @@ export default function ProfilePage() {
     async function loadProfile() {
       setLoading(true)
       setError(null)
+      setOrganizedComps(null)
+      setParticipatedComps(null)
+      setCompetitionErrors({})
       try {
         // For own profile we use /profile/me (sends auth token)
         // For other profiles we use /profile/:id (public, no token needed)
@@ -116,16 +123,13 @@ export default function ProfilePage() {
         const data = await res.json()
         setProfileData(data)
 
-        // Competitions (public endpoints, no auth needed)
-        fetch(`${API}/competitions/organizer/${viewingUserId}`)
-  .then(res => res.ok ? res.json() : [])
-  .then(data => setOrganizedComps(data))
-  .catch(() => setOrganizedComps([]))
-
-fetch(`${API}/competitions/participant/${viewingUserId}`)
-  .then(res => res.ok ? res.json() : [])
-  .then(data => setParticipatedComps(data))
-  .catch(() => setParticipatedComps([]))
+        // Load each history independently so a history error never hides the profile.
+        const loadHistory = (kind, setter) => fetch(`${API}/competitions/${kind}/${viewingUserId}`)
+          .then(res => { if (!res.ok) throw new Error('History unavailable'); return res.json() })
+          .then(data => setter(Array.isArray(data) ? data : []))
+          .catch(() => { setter([]); setCompetitionErrors(previous => ({...previous, [kind]: true})) })
+        loadHistory('organizer', setOrganizedComps)
+        loadHistory('participant', setParticipatedComps)
       } catch (err) {
         setError('Failed to load profile.')
         console.error('[ProfilePage] load error:', err)
@@ -137,158 +141,46 @@ fetch(`${API}/competitions/participant/${viewingUserId}`)
     loadProfile()
   }, [authReady, authUser, paramUserId, navigate])
 
-  if (!authReady || loading) return <div>Loading…</div>
-  if (error || !profileData)  return <div>{error ?? 'Profile not found.'}</div>
+  return <ProfilePageView profileData={profileData} organizedComps={organizedComps} participatedComps={participatedComps} competitionErrors={competitionErrors} isOwnProfile={!paramUserId} loading={!authReady || loading} error={error}/>;
+}
 
-  const isOwnProfile = !paramUserId   // viewing own profile when there's no URL param
+function ProfileFrame({children}) {
+  return <div className="p-shell p-refresh"><Sidebar/><div className="p-content"><Topbar/><main className="p-body">{children}</main></div></div>
+}
 
-  const {
-    full_name,
-    name,
-    username,
-    profile_picture,   // ← was avatar_url
-    institution,
-    bio,
-    skills,
-    experiences,
-    linkedin_url,
-    github_url,
-    website_url,
-  } = profileData
+function CompetitionHistory({title, Icon, items, error, own}) {
+  return <section className="p-card"><div className="p-section-heading"><span className="p-section-icon"><Icon size={19}/></span><div><h2 className="p-card-title">{title}</h2><p>{title === 'Organized competitions' ? 'Challenges brought to life.' : 'Questions explored with the community.'}</p></div>{Array.isArray(items) && !error && <span className="p-section-count">{items.length}</span>}</div>
+    {error ? <p className="p-empty" role="status">Competition history is unavailable right now.</p> : items === null ? <p className="p-empty" role="status">Loading competition history…</p> : items.length ? <ul className="p-competition-list">{items.map(comp=><li key={comp.id}><Link to={`/competitions/${comp.id}`}><span><strong>{comp.title}</strong>{comp.date && <small>{comp.date}</small>}</span><ArrowUpRight size={16}/></Link></li>)}</ul> : <div className="p-empty-block"><p>{title === 'Organized competitions' ? 'No competitions organized yet.' : 'No competitions joined yet.'}</p>{own && <Link to={title === 'Organized competitions' ? '/create-competition' : '/competitions'}>{title === 'Organized competitions' ? 'Create your first challenge' : 'Find your next challenge'} <ArrowUpRight size={13}/></Link>}</div>}
+  </section>
+}
 
-  const displayName = full_name || name
-
+export function ProfilePageView({profileData, organizedComps=null, participatedComps=null, competitionErrors={}, isOwnProfile=false, loading=false, error=null}) {
+  if (loading) return <ProfileFrame><div className="p-state" role="status"><LoaderCircle size={26} className="p-loading-icon"/><h1>Gathering your story…</h1><p>Your profile will be here in a moment.</p></div></ProfileFrame>
+  if (error || !profileData) return <ProfileFrame><div className="p-state" role="alert"><UserRound size={28}/><h1>Profile unavailable.</h1><p>{error || 'This profile could not be found.'}</p><Link className="p-profile-button" to="/dashboard">Back to workspace <ArrowUpRight size={15}/></Link></div></ProfileFrame>
+  const {full_name, name, username, profile_picture, institution, bio, skills, experiences, linkedin_url, github_url, website_url} = profileData
+  const displayName = full_name || name || username || 'Lexivia member'
   const links = [
-    { url: linkedin_url, label: 'LinkedIn', icon: <LinkedInIcon /> },
-    { url: github_url,   label: 'GitHub',   icon: <GitHubIcon /> },
-    { url: website_url,  label: 'Website',  icon: <WebIcon /> },
-  ].filter(l => l.url)
-
-  return (
-    <div className="p-shell">
-      <Sidebar />
-
-      <div className="p-content">
-
-        <div className="p-page-header">
-          <h1 className="p-page-title">Profile Overview</h1>
-          {isOwnProfile && (
-            <button
-              className="p-btn p-btn--secondary"
-              onClick={() => navigate('/profile/update')}
-            >
-              <EditIcon /> Edit Profile
-            </button>
-          )}
-        </div>
-
-        <div className="p-overview">
-
-          {/* ── LEFT SIDEBAR ── */}
-          <aside className="p-sidebar-card">
-            {profile_picture ? (
-              <img src={profile_picture} alt={displayName} className="p-avatar p-avatar--xl" />
-            ) : (
-              <div className="p-avatar p-avatar--xl p-avatar--ph">
-                {displayName?.charAt(0).toUpperCase() || '?'}
-              </div>
-            )}
-
-            <h2 className="p-sidebar-name">{displayName || username}</h2>
-
-            <div className="p-sidebar-meta">
-              {institution && (
-                <span className="p-meta-item">
-                  <BuildingIcon /> {institution}
-                </span>
-              )}
-            </div>
-
-            <div className="p-sidebar-section">
-              <h3 className="p-card-title">Biography</h3>
-              <p className="p-bio">{bio || 'No bio added yet.'}</p>
-            </div>
-
-            {links.length > 0 && (
-              <div className="p-sidebar-links">
-                {links.map(l => (
-                  <a key={l.label} href={l.url} className="p-ext-link">
-                    {l.icon} {l.label}
-                  </a>
-                ))}
-              </div>
-            )}
-          </aside>
-
-          {/* ── RIGHT SIDE ── */}
-          <main className="p-main">
-
-            <section className="p-card">
-              <h3 className="p-card-title">Technical Proficiency</h3>
-              {skills?.length > 0 ? (
-                <div className="p-tags">
-                  {skills.map(s => <span key={s} className="p-tag">{s}</span>)}
-                </div>
-              ) : <p className="p-empty">No skills added yet.</p>}
-            </section>
-
-            <section className="p-card">
-              <h3 className="p-card-title">Experience</h3>
-              {experiences?.length > 0 ? (
-                <ul className="p-exp-list">
-                  {experiences.map(exp => (
-                    <li key={exp.id} className="p-exp-item">
-                      <div className="p-exp-header">
-                        <div>
-                          <p className="p-exp-title">{exp.title}</p>
-                          {exp.organization && (
-                            <p className="p-exp-org">{exp.organization}</p>
-                          )}
-                        </div>
-                        <span className="p-exp-years">
-                          {exp.start_year} – {exp.end_year ?? 'Present'}
-                        </span>
-                      </div>
-                      {exp.description && (
-                        <p className="p-exp-desc">{exp.description}</p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="p-empty">No experience added yet.</p>}
-            </section>
-
-            <section className="p-card">
-              <h3 className="p-card-title">Organized Competitions</h3>
-              {organizedComps.length > 0 ? (
-                <ul className="p-exp-list">
-                  {organizedComps.map(comp => (
-                    <li key={comp.id} className="p-exp-item">
-                      <p className="p-exp-title">{comp.title}</p>
-                      {comp.date && <p className="p-exp-org">{comp.date}</p>}
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="p-empty">No competitions organized yet.</p>}
-            </section>
-
-            <section className="p-card">
-              <h3 className="p-card-title">Participated Competitions</h3>
-              {participatedComps.length > 0 ? (
-                <ul className="p-exp-list">
-                  {participatedComps.map(comp => (
-                    <li key={comp.id} className="p-exp-item">
-                      <p className="p-exp-title">{comp.title}</p>
-                      {comp.date && <p className="p-exp-org">{comp.date}</p>}
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="p-empty">No competitions participated in yet.</p>}
-            </section>
-
-          </main>
-        </div>
+    {url:linkedin_url,label:'LinkedIn',icon:<LinkedInIcon/>},
+    {url:github_url,label:'GitHub',icon:<GitHubIcon/>},
+    {url:website_url,label:'Website',icon:<WebIcon/>},
+  ].filter(link=>link.url)
+  return <ProfileFrame>
+    <header className="p-page-header"><div><p className="p-eyebrow">{isOwnProfile ? 'YOUR PROFILE · YOUR PERSPECTIVE' : 'COMMUNITY · MEMBER PROFILE'}</p><h1 className="p-page-title">{isOwnProfile ? 'Your story, still unfolding' : 'Meet '+displayName}<span>.</span></h1><p className="p-page-subtitle">The skills, experiences, and shared discoveries that make a profile yours.</p></div>{isOwnProfile && <Link className="p-profile-button" to="/profile/update"><EditIcon/> Edit profile</Link>}</header>
+    <div className="p-overview">
+      <aside className="p-sidebar-card">
+        <div className="p-profile-cover" aria-hidden="true"><span/><i/></div>
+        {profile_picture ? <img src={profile_picture} alt={displayName} className="p-avatar p-avatar--xl"/> : <div className="p-avatar p-avatar--xl p-avatar--ph" aria-label={`${displayName} profile picture`}>{displayName.charAt(0).toUpperCase()}</div>}
+        <span className="p-member-label">LEXIVIA COMMUNITY</span><h2 className="p-sidebar-name">{displayName}</h2>
+        {institution && <div className="p-sidebar-meta"><span className="p-meta-item"><BuildingIcon/>{institution}</span></div>}
+        <div className="p-sidebar-section"><h3 className="p-card-title">A little about {isOwnProfile ? 'you' : displayName}</h3><p className="p-bio">{bio || (isOwnProfile ? 'Share what you’re curious about, what you’re building, or what brings you here.' : 'No biography shared yet.')}</p>{!bio && isOwnProfile && <Link className="p-inline-link" to="/profile/update">Add a biography <ArrowUpRight size={13}/></Link>}</div>
+        {links.length > 0 && <div className="p-sidebar-links">{links.map(link=><a key={link.label} href={link.url} className="p-ext-link">{link.icon}{link.label}<ArrowUpRight size={12}/></a>)}</div>}
+      </aside>
+      <div className="p-main">
+        <section className="p-card"><div className="p-section-heading"><span className="p-section-icon"><Sparkles size={19}/></span><div><h2 className="p-card-title">Skills & expertise</h2><p>The tools and ideas you bring to the table.</p></div></div>{skills?.length ? <div className="p-tags">{skills.map(skill=><span key={skill} className="p-tag">{skill}</span>)}</div> : <div className="p-empty-block"><p>No skills added yet.</p>{isOwnProfile && <Link to="/profile/update">Add your skills <ArrowUpRight size={13}/></Link>}</div>}</section>
+        <section className="p-card"><div className="p-section-heading"><span className="p-section-icon"><BriefcaseBusiness size={19}/></span><div><h2 className="p-card-title">Experience</h2><p>The chapters that shaped your perspective.</p></div></div>{experiences?.length ? <ul className="p-exp-list">{experiences.map(exp=><li key={exp.id} className="p-exp-item"><div className="p-exp-header"><div><p className="p-exp-title">{exp.title}</p>{exp.organization && <p className="p-exp-org">{exp.organization}</p>}</div><span className="p-exp-years">{exp.start_year} – {exp.end_year ?? 'Present'}</span></div>{exp.description && <p className="p-exp-desc">{exp.description}</p>}</li>)}</ul> : <div className="p-empty-block"><p>No experience added yet.</p>{isOwnProfile && <Link to="/profile/update">Share your experience <ArrowUpRight size={13}/></Link>}</div>}</section>
+        <CompetitionHistory title="Organized competitions" Icon={Flag} items={organizedComps} error={competitionErrors.organizer} own={isOwnProfile}/>
+        <CompetitionHistory title="Participated competitions" Icon={Trophy} items={participatedComps} error={competitionErrors.participant} own={isOwnProfile}/>
       </div>
     </div>
-  )
+  </ProfileFrame>
 }

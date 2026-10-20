@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import Sidebar from '../../components/Sidebar';
 import Topbar from '../../components/Topbar';
 import './TeamsPage.css';
+import '../../styles/directoryRefresh.css';
+import { Search, Users, ArrowUpRight } from 'lucide-react';
 import CreateTeamModal from './CreateTeamModal';
 import { authFetch } from '../../utils/authFetch';
 
@@ -10,19 +12,7 @@ const PAGE_SIZE = 6;
 const API_ORIGIN = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
 function deriveStatus(team) {
-  if (team.is_my_team) return { label: 'ACTIVE', color: 'active' };
-
-  const createdAt = team.created_at ? new Date(team.created_at).getTime() : Date.now();
-  const age = Date.now() - createdAt;
-  const days = age / (1000 * 60 * 60 * 24);
-
-  if (days < 30) return { label: 'RISING', color: 'rising' };
-
-  const count = team.member_count ?? 0;
-  if (count > 20) return { label: 'ELITE', color: 'elite' };
-  if (count > 10) return { label: 'PREMIUM', color: 'premium' };
-
-  return { label: 'ACTIVE', color: 'active' };
+  return team.is_my_team ? {label:'YOUR TEAM', color:'active'} : {label:'COMMUNITY', color:'rising'};
 }
 
 function resolveTeamLogo(team) {
@@ -94,13 +84,13 @@ function TeamAvatar({ team }) {
 function MemberAvatars({ count }) {
   const visible = Math.min(count, 3);
   const extra = count - visible;
-  const colors = ['#4a6cf7', '#6d4fc7', '#2bb5a0'];
+  const colors = ['#9bcac5', '#d7bd7b', '#b7b1d1'];
 
   return (
     <div className="member-avatars">
       {Array.from({ length: visible }).map((_, i) => (
         <div key={i} className="avatar" style={{ background: colors[i], zIndex: visible - i }}>
-          {String.fromCharCode(65 + i)}
+          <Users size={10} aria-hidden="true"/>
         </div>
       ))}
       {extra > 0 && <div className="avatar avatar-extra">+{extra}</div>}
@@ -113,7 +103,7 @@ function TeamCard({ team, onClick }) {
   const { label, color } = deriveStatus(team);
 
   return (
-    <div className="team-card" onClick={onClick}>
+    <div className="team-card">
       <div className="team-card-header">
         <TeamAvatar team={team} />
         <span className={`status-badge status-${color}`}>{label}</span>
@@ -146,7 +136,7 @@ function TeamCard({ team, onClick }) {
             onClick();
           }}
         >
-          View Team
+          View Team <ArrowUpRight size={14}/>
         </button>
       </div>
     </div>
@@ -218,6 +208,13 @@ export default function TeamsPage() {
     setPage(1);
   }, [activeTab, searchQuery]);
 
+  return <TeamsPageView model={{activeTab, searchQuery, teams, loading, error, page, total, showCreateModal}} actions={{setActiveTab,setSearchQuery,setPage,setShowCreateModal,fetchTeams}}/>;
+}
+
+export function TeamsPageView({model,actions}) {
+  const navigate = useNavigate();
+  const {activeTab, searchQuery, teams, loading, error, page, total, showCreateModal} = model;
+  const {setActiveTab,setSearchQuery,setPage,setShowCreateModal,fetchTeams} = actions;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const visiblePages = () => {
@@ -239,30 +236,26 @@ export default function TeamsPage() {
   };
 
   return (
-    <div className="app-layout">
+    <div className="app-layout teams-directory">
       <Sidebar />
       <div className="main-content">
-        <Topbar
-          title="Teams"
-          subtitle="Connect with elite NLP research collectives and collaborate on high-density language modeling competitions."
-          showBrowseButton={false}
-        />
-
-        <div className="page-body">
-          <div className="page-title-row">
+        <Topbar />
+        <main className="page-body directory-main">
+          <header className="page-title-row directory-heading">
+            <div><p className="directory-eyebrow">TEAMS · CONNECT & COLLABORATE</p><h1>Better questions. Together<span>.</span></h1><p>Find your people, share your skills, and build something worth exploring.</p></div>
             <button className="create-btn" onClick={() => setShowCreateModal(true)}>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                 <path d="M7 1v12M1 7h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               </svg>
               Create Team
             </button>
-          </div>
-
-          <div className="tabs">
+          </header>
+          <div className="teams-search"><Search size={17}/><input type="search" aria-label="Search teams" placeholder="Search teams by name…" value={searchQuery} onChange={e=>{setSearchQuery(e.target.value);setPage(1);}}/></div>
+          <div className="tabs" role="group" aria-label="Team membership filter">
             {['all', 'mine'].map((t) => (
               <button
                 key={t}
-                className={`tab${activeTab === t ? ' active' : ''}`}
+                aria-pressed={activeTab === t} className={`tab${activeTab === t ? ' active' : ''}`}
                 onClick={() => setActiveTab(t)}
               >
                 {t === 'all' ? 'All Teams' : 'My Teams'}
@@ -271,17 +264,17 @@ export default function TeamsPage() {
           </div>
 
           {error && (
-            <div className="teams-error">
-              {error}
+            <div className="teams-error" role="alert">
+              {error} <button onClick={fetchTeams}>Try again</button>
             </div>
           )}
 
-          <div className="teams-grid">
+          <div className="teams-grid" aria-busy={loading}>
             {loading ? (
               Array.from({ length: PAGE_SIZE }).map((_, i) => <SkeletonCard key={i} />)
-            ) : teams.length === 0 ? (
+            ) : error ? null : teams.length === 0 ? (
               <div className="teams-empty-state">
-                <div className="teams-empty-icon">⌕</div>
+                <div className="teams-empty-icon"><Users size={25}/></div>
                 <div className="teams-empty-title">
                   {activeTab === 'mine' ? "You haven't joined any teams yet." : 'No teams found.'}
                 </div>
@@ -303,7 +296,7 @@ export default function TeamsPage() {
                 Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total} Teams
               </span>
               <div className="pagination-controls">
-                <button className="page-btn" disabled={page === 1} onClick={() => setPage(p => p - 1)}>‹</button>
+                <button className="page-btn" disabled={page === 1} onClick={() => setPage(p => p - 1)} aria-label="Previous page">‹</button>
                 {visiblePages().map((p, i) =>
                   p === '...' ? (
                     <span key={`ellipsis-${i}`} className="page-ellipsis">...</span>
@@ -317,11 +310,11 @@ export default function TeamsPage() {
                     </button>
                   )
                 )}
-                <button className="page-btn" disabled={page === totalPages} onClick={() => setPage(p => p + 1)}>›</button>
+                <button className="page-btn" disabled={page === totalPages} onClick={() => setPage(p => p + 1)} aria-label="Next page">›</button>
               </div>
             </div>
           )}
-        </div>
+        </main>
       </div>
 
       <CreateTeamModal

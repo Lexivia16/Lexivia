@@ -14,7 +14,8 @@ import { supabase } from "../config/supabase.js";
 import CompetitionSidebar from "../components/CompetitionSidebar";
 import { withPhaseGate } from "../components/PhaseGate";
 import CompetitionTopbar from "../components/CompetitionTopbar";
-import "../Styles/leaderboard.css";
+import "../styles/modelWorkflowRefresh.css";
+import "../styles/leaderboard.css";
 
 const API = "http://127.0.0.1:8000";
 
@@ -222,18 +223,6 @@ function Leaderboard() {
     const [lastUpdated, setLastUpdated] = useState(null);
     const timerRef = useRef(null);
 
-    // Force light background
-    useEffect(() => {
-        document.body.style.background = "#f4f6fa";
-        document.body.style.color = "#111827";
-        const root = document.getElementById("root");
-        if (root) root.style.background = "#f4f6fa";
-        return () => {
-            document.body.style.background = "";
-            document.body.style.color = "";
-            if (root) root.style.background = "";
-        };
-    }, []);
 
     // ── Fetch ─────────────────────────────────────────────────────────────────
 
@@ -352,12 +341,17 @@ function Leaderboard() {
         return s > max ? s : max;
     }, 0);
 
+    return <LeaderboardView bindings={{competitionId, competitionTitle, primaryMetric, higherIsBetter, navigate, fetchLeaderboard, myRank, entries, lastUpdated, maxScore}}/>;
+}
+
+export function LeaderboardView({bindings, sidebar=null}) {
+    const {competitionId, competitionTitle, primaryMetric, higherIsBetter, navigate, fetchLeaderboard, myRank, entries, lastUpdated, maxScore} = bindings;
     return (
         <div className="lb-root">
-            <CompetitionSidebar
+            {sidebar || <CompetitionSidebar
                 competitionId={competitionId}
                 competitionTitle={competitionTitle || "Competition"}
-            />
+            />}
 
             <div className="lb-main">
                 <CompetitionTopbar

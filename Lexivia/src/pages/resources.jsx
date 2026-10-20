@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronRight,
@@ -7,7 +7,8 @@ import {
 } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import Topbar from "../components/Topbar";
-import "../styles/Resources.css";
+import "../styles/resources.css";
+import "../styles/directoryRefresh.css";
 
 const CATEGORIES = [
   { id: "all", label: "All guides" },
@@ -132,6 +133,13 @@ export default function Resources() {
   const [category, setCategory] = useState("all");
   const [selectedId, setSelectedId] = useState(null);
   const [openFaq, setOpenFaq] = useState(-1);
+  const articleHeading = useRef(null);
+  useEffect(() => {
+    if (selectedId) {
+      articleHeading.current?.focus({preventScroll:true});
+      articleHeading.current?.scrollIntoView({block:"start"});
+    }
+  }, [selectedId]);
   const selected = GUIDES.find((guide) => guide.id === selectedId);
   const normalizedQuery = query.trim().toLocaleLowerCase();
   // Searching spans ALL guides. Category chips filter only when search is cleared.
@@ -151,7 +159,7 @@ export default function Resources() {
 
 
   return (
-    <div className="res-shell">
+    <div className="res-shell resources-refresh">
       <Sidebar />
       <div className="res-page">
         <Topbar />
@@ -161,7 +169,7 @@ export default function Resources() {
               <button type="button" className="res-back" onClick={() => setSelectedId(null)}><ArrowLeft size={17} /> All resources</button>
               <article className="res-article">
                 <div className="res-article-top"><span className="res-eyebrow">{CATEGORY_LABELS[selected.category]}</span><span className="res-meta">{selected.minutes} min read · {selected.audience}</span></div>
-                <h1>{selected.title}</h1>
+                <h1 ref={articleHeading} tabIndex={-1}>{selected.title}</h1>
                 <p className="res-article-lede">{selected.description}</p>
                 <div className="res-article-steps">
                   {selected.steps.map((step, idx) => <section key={step.title} className="res-step"><span className="res-step-number">{idx + 1}</span><div><h2>{step.title}</h2><p>{step.body}</p></div></section>)}
@@ -172,7 +180,7 @@ export default function Resources() {
           ) : (
             <>
               <header className="res-header">
-                <div><div className="res-eyebrow"><Sparkles size={14} /> LEXIVIA HELP CENTER</div><h1>Resources &amp; Guides</h1><p>Practical guidance for competitions, teams, data collection, and annotation.</p></div>
+                <div><div className="res-eyebrow"><Sparkles size={14} /> LEXIVIA HELP CENTER</div><h1>A little guidance. A lot of possibility<span>.</span></h1><p>Find your next step with practical guides to learning, building, and collaborating on Lexivia.</p></div>
                 <div className="res-header-mark" aria-hidden="true"><BookOpen size={34} /></div>
               </header>
               <div className="res-search-wrap"><Search size={20} aria-hidden="true" /><input type="search" aria-label="Search resources" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search all guides and FAQs…" />{query && <button type="button" aria-label="Clear resource search" onClick={() => setQuery("")}><X size={18} /></button>}</div>

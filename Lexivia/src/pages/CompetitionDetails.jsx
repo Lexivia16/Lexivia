@@ -5,11 +5,12 @@ import Topbar from "../components/Topbar";
 import Sidebar from "../components/Sidebar";
 import JoinCompetitionModal from "../components/JoinCompetitionModal";
 
-const API = "http://127.0.0.1:8000";
+const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function safeJson(value, fallback = []) {
     try {
         if (!value) return fallback;
+        if (Array.isArray(value)) return value;
         const parsed = JSON.parse(value);
         return Array.isArray(parsed) ? parsed : fallback;
     } catch {
@@ -248,16 +249,6 @@ function CompetitionDetails() {
             .finally(() => setTracksLoading(false));
     }, [competitionId, competition?.tracks_enabled]);
 
-    const taskConfig = useMemo(() => competition?.task_config || {}, [competition]);
-    const phases = useMemo(() => taskConfig.phases || [], [taskConfig]);
-    const dataCollectionCfg = useMemo(() => taskConfig.data_collection || {}, [taskConfig]);
-    const licenseCfg = useMemo(() => taskConfig.license || {}, [taskConfig]);
-    const evaluationCfg = useMemo(() => taskConfig.evaluation_scoring || {}, [taskConfig]);
-
-    const requiredSkills = useMemo(() => {
-        return safeJson(competition?.required_skills, []);
-    }, [competition]);
-
     // One join flow: the dialog lets the user join individually or as a team (eligible teams only),
     // choose a track when the competition has tracks, and agree to the rules.
     const handleJoined = (result) => {
@@ -270,7 +261,23 @@ function CompetitionDetails() {
         navigate(`/competitions/${competitionId}/${competition?.data_collection_enabled ? "data-collection" : "experiments"}`);
     };
 
-    if (loading) return <div className="details-loading">Loading competition...</div>;
+    return <CompetitionDetailsView model={{ competitionId, competition, loading, activeTab, monitoring, isJoined, showJoin, joinRules, hasPendingRequest, datasets, datasetsLoading, leaderboard, leaderboardLoading, tracks, tracksLoading }} actions={{ navigate, setActiveTab, setShowJoin, handleJoined }} />;
+}
+
+export function CompetitionDetailsView({ model, actions, joinDialog = null }) {
+    const { competitionId, competition, loading, activeTab, monitoring, isJoined, showJoin, joinRules, hasPendingRequest, datasets, datasetsLoading, leaderboard, leaderboardLoading, tracks, tracksLoading } = model;
+    const { navigate, setActiveTab, setShowJoin, handleJoined } = actions;
+    const taskConfig = useMemo(() => competition?.task_config || {}, [competition]);
+    const phases = useMemo(() => taskConfig.phases || [], [taskConfig]);
+    const dataCollectionCfg = useMemo(() => taskConfig.data_collection || {}, [taskConfig]);
+    const licenseCfg = useMemo(() => taskConfig.license || {}, [taskConfig]);
+    const evaluationCfg = useMemo(() => taskConfig.evaluation_scoring || {}, [taskConfig]);
+
+    const requiredSkills = useMemo(() => {
+        return safeJson(competition?.required_skills, []);
+    }, [competition]);
+
+    if (loading) return <div className="details-shell"><Sidebar /><div className="details-page"><Topbar /><main className="details-main"><div className="details-loading" role="status">Getting your next challenge ready…</div></main></div></div>;
     if (!competition) return null;
 
     const hasPrize = competition.prize_pool !== null && competition.prize_pool !== undefined && competition.prize_pool !== "";
@@ -316,7 +323,7 @@ function CompetitionDetails() {
                         </button>
 
                         <div>
-                            <div className="details-meta">
+                            <div className="details-meta"><span className="details-eyebrow">THE CHALLENGE</span>
                                 <span className="requirement-badge">
                                     {normalizedStatus}
                                 </span>
@@ -325,6 +332,7 @@ function CompetitionDetails() {
                             </div>
 
                             <h1>{competition.title}</h1>
+                            <p className="details-intro">Explore the challenge. Find your team. Build something that matters.</p>
 
                             <div className="details-dates">
                                 {competition.start_date && <span>Starts {competition.start_date}</span>}
@@ -349,14 +357,14 @@ function CompetitionDetails() {
                                     className="organizer-badge clickable"
                                     onClick={() => navigate(`/competitions/${competitionId}/organizer`)}
                                 >
-                                    Check Dashboard →
+                                    Organizer dashboard →
                                 </button>
                             ) : userIsParticipant && isOpen ? (
                                 <button
                                     className="organizer-badge clickable"
                                     onClick={() => navigate(`/competitions/${competitionId}/${competition.data_collection_enabled ? "data-collection" : "experiments"}`)}
                                 >
-                                    Check Competition →
+                                    Open workspace →
                                 </button>
                             ) : userIsParticipant && !isOpen ? (
                                 <button
@@ -366,7 +374,7 @@ function CompetitionDetails() {
                                     style={{
                                         opacity: 0.75,
                                         cursor: "not-allowed",
-                                        background: "#6b7280",
+                                        background: "#e7e9ed", color: "#62677a",
                                     }}
                                 >
                                     Competition {normalizedStatus}
@@ -379,7 +387,7 @@ function CompetitionDetails() {
                                     style={{
                                         opacity: 0.7,
                                         cursor: "not-allowed",
-                                        background: "#f59e0b",
+                                        background: "#f7e7be", color: "#655019",
                                     }}
                                 >
                                     ⏳ Request Pending…
@@ -392,7 +400,7 @@ function CompetitionDetails() {
                                     style={{
                                         opacity: 0.75,
                                         cursor: "not-allowed",
-                                        background: "#6b7280",
+                                        background: "#e7e9ed", color: "#62677a",
                                     }}
                                 >
                                     Competition {normalizedStatus}
@@ -405,37 +413,37 @@ function CompetitionDetails() {
                         </div>
                     </section>
 
-                    <nav className="details-tabs">
+                    <nav className="details-tabs" aria-label="Competition sections">
                         <button
-                            className={activeTab === "overview" ? "active" : ""}
+                            aria-current={activeTab === "overview" ? "page" : undefined} className={activeTab === "overview" ? "active" : ""}
                             onClick={() => setActiveTab("overview")}
                         >
                             Overview
                         </button>
 
                         <button
-                            className={activeTab === "rules" ? "active" : ""}
+                            aria-current={activeTab === "rules" ? "page" : undefined} className={activeTab === "rules" ? "active" : ""}
                             onClick={() => setActiveTab("rules")}
                         >
                             Rules
                         </button>
 
                         <button
-                            className={activeTab === "datasets" ? "active" : ""}
+                            aria-current={activeTab === "datasets" ? "page" : undefined} className={activeTab === "datasets" ? "active" : ""}
                             onClick={() => setActiveTab("datasets")}
                         >
                             Datasets
                         </button>
 
                         <button
-                            className={activeTab === "leaderboard" ? "active" : ""}
+                            aria-current={activeTab === "leaderboard" ? "page" : undefined} className={activeTab === "leaderboard" ? "active" : ""}
                             onClick={() => setActiveTab("leaderboard")}
                         >
                             Leaderboard
                         </button>
 
                         <button
-                            className={activeTab === "teams" ? "active" : ""}
+                            aria-current={activeTab === "teams" ? "page" : undefined} className={activeTab === "teams" ? "active" : ""}
                             onClick={() => setActiveTab("teams")}
                         >
                             Teams
@@ -455,7 +463,7 @@ function CompetitionDetails() {
                         <div className="details-layout">
                             <div className="details-left">
                                 <section className="overview-card">
-                                    <h2>▣ Overview</h2>
+                                    <h2>About this challenge</h2>
                                     <p className="overview-text">{competition.description}</p>
 
                                     <div className="info-grid">
@@ -487,7 +495,7 @@ function CompetitionDetails() {
                                                                 t.target?.type === "SAMPLE" ? "the whole sample"
                                                                 : t.target?.type === "TASK_OUTPUT"
                                                                     ? `the output of “${(competition.tasks.find((x) => x.key === t.target.ref) || {}).name || t.target.ref}”`
-                                                                    : (competition.assets.find((a) => a.key === t.target?.ref) || {}).name || "an asset";
+                                                                    : ((competition.assets || []).find((a) => a.key === t.target?.ref) || {}).name || "an asset";
                                                             return (
                                                                 <li key={t.key}>
                                                                     <b>{t.name}</b>
@@ -632,7 +640,7 @@ function CompetitionDetails() {
 
                     {activeTab === "rules" && (
                         <section className="overview-card">
-                            <h2>▣ Rules</h2>
+                            <h2>The ground rules</h2>
                             <p className="overview-text">
                                 {competition.additional_rules || "Competition participation and submission requirements are listed below."}
                             </p>
@@ -712,7 +720,7 @@ function CompetitionDetails() {
                     {activeTab === "datasets" && (
                         <section className="datasets-card">
                             <div className="datasets-head">
-                                <h2>▣ Available Datasets</h2>
+                                <h2>Explore the datasets</h2>
 
                                 {userIsOrganizer && <button
                                     type="button"
@@ -757,7 +765,7 @@ function CompetitionDetails() {
 
                     {activeTab === "leaderboard" && (
                         <section className="overview-card">
-                            <h2>▣ Leaderboard</h2>
+                            <h2>On the leaderboard</h2>
 
                             {leaderboardLoading ? (
                                 <p className="overview-text">Loading leaderboard…</p>
@@ -788,9 +796,9 @@ function CompetitionDetails() {
 
                     {activeTab === "teams" && (
                         <section className="overview-card">
-                            <h2>▣ Teams</h2>
+                            <h2>Better together</h2>
                             <p className="overview-text">Places: {competition.max_teams || "Unlimited"}</p>
-                            <p className="overview-text">Teams: {monitoring?.teams_count ?? 0} · Solo participants: {monitoring?.solo_participants_count ?? 0} · Total participants: {monitoring?.participants_count ?? 0}</p>
+                            <p className="overview-text">Teams: {monitoring?.teams_count ?? "—"} · Solo participants: {monitoring?.solo_participants_count ?? "—"} · Total participants: {monitoring?.participants_count ?? "—"}</p>
 
                             <div className="info-box" style={{ marginTop: 20 }}>
                                 <h3>WHO CAN JOIN</h3>
@@ -823,7 +831,7 @@ function CompetitionDetails() {
                 </main>
             </div>
 
-            {showJoin && (
+            {showJoin && (joinDialog ||
                 <JoinCompetitionModal
                     competitionId={competitionId}
                     competitionTitle={competition.title}

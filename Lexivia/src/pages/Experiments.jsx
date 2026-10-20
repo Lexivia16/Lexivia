@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "../config/supabase.js";
+import Modal from "../components/Modal";
 import CompetitionSidebar from "../components/CompetitionSidebar";
 import { withPhaseGate } from "../components/PhaseGate";
 import "../styles/Experiments.css";
 import CompetitionTopbar from "../components/CompetitionTopbar";
+import "../styles/modelWorkflowRefresh.css";
 
 const API = "http://127.0.0.1:8000";
 
@@ -146,7 +148,7 @@ print('Model saved to model.pkl')
 `;
 
 function ResBar({ label, value, pct }) {
-    const color = pct > 75 ? "#f59e0b" : "#22c55e";
+    const color = pct > 75 ? "#ad914f" : "#398c92";
 
     return (
         <div className="ws-resbar">
@@ -162,7 +164,7 @@ function ResBar({ label, value, pct }) {
     );
 }
 
-function SaveModal({ saving, onClose, onSave }) {
+export function SaveModal({ saving, onClose, onSave }) {
     const [form, setForm] = useState({
         name: "",
         notes: "",
@@ -176,34 +178,26 @@ function SaveModal({ saving, onClose, onSave }) {
         setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
     return (
-        <div className="ws-modal-overlay" onClick={onClose}>
-            <div className="ws-modal" onClick={(e) => e.stopPropagation()}>
-                <div className="ws-modal-header">
-                    <span>Save Model</span>
-                    <button className="ws-modal-close" onClick={onClose}>
-                        ×
-                    </button>
-                </div>
-
+        <Modal className="ws-modal" title="Keep a model worth exploring" subtitle="Save this run and its training details to your experiment registry." onClose={() => { if (!saving) onClose(); }}>
                 <div className="ws-modal-body">
-                    <label className="ws-modal-label">Model Name *</label>
-                    <input
+                    <label className="ws-modal-label" htmlFor="run-name">Model Name *</label>
+                    <input id="run-name"
                         className="ws-modal-input"
                         value={form.name}
                         onChange={update("name")}
                         placeholder="bert-classifier-v1"
                     />
 
-                    <label className="ws-modal-label">Model File</label>
-                    <input
+                    <label className="ws-modal-label" htmlFor="run-file">Model File</label>
+                    <input id="run-file"
                         className="ws-modal-input"
                         value={form.model_filename}
                         onChange={update("model_filename")}
                         placeholder="model.pkl"
                     />
 
-                    <label className="ws-modal-label">Notes</label>
-                    <textarea
+                    <label className="ws-modal-label" htmlFor="run-notes">Notes</label>
+                    <textarea id="run-notes"
                         className="ws-modal-input ws-modal-textarea"
                         value={form.notes}
                         onChange={update("notes")}
@@ -212,8 +206,8 @@ function SaveModal({ saving, onClose, onSave }) {
 
                     <div className="ws-modal-row3">
                         <div>
-                            <label className="ws-modal-label">LR</label>
-                            <input
+                            <label className="ws-modal-label" htmlFor="run-lr">LR</label>
+                            <input id="run-lr"
                                 className="ws-modal-input"
                                 value={form.learning_rate}
                                 onChange={update("learning_rate")}
@@ -221,8 +215,8 @@ function SaveModal({ saving, onClose, onSave }) {
                         </div>
 
                         <div>
-                            <label className="ws-modal-label">Batch</label>
-                            <input
+                            <label className="ws-modal-label" htmlFor="run-batch">Batch</label>
+                            <input id="run-batch"
                                 className="ws-modal-input"
                                 value={form.batch_size}
                                 onChange={update("batch_size")}
@@ -230,8 +224,8 @@ function SaveModal({ saving, onClose, onSave }) {
                         </div>
 
                         <div>
-                            <label className="ws-modal-label">Epochs</label>
-                            <input
+                            <label className="ws-modal-label" htmlFor="run-epochs">Epochs</label>
+                            <input id="run-epochs"
                                 className="ws-modal-input"
                                 value={form.epochs}
                                 onChange={update("epochs")}
@@ -247,8 +241,7 @@ function SaveModal({ saving, onClose, onSave }) {
                         {saving ? "Saving..." : "Save Model"}
                     </button>
                 </div>
-            </div>
-        </div>
+        </Modal>
     );
 }
 
@@ -837,13 +830,18 @@ function Experiments() {
         );
     }
 
+    return <WorkspaceView bindings={{competitionId, competition, workspace, resourceTier, displayCpu, tier, displayRam, displayGpu, displayDisk, isRunning, setResourceTier, openJupyter, stopWorkspace, launching, launchWorkspace, openTabs, activeFile, loadFile, closeTab, createNewFile, loadPage, datasetInfo, files, experiments, running, runCurrentFile, fileInputRef, downloadCurrentFile, uploadWorkspaceFile, setRunOutput, setStdinByFile, savingFile, saveCurrentFile, loadingDataset, loadDatasetIntoWorkspace, savingRun, setShowSaveModal, fileContent, setFileContent, activeStdin, runOutput, kernelStatus, fmtUptime, uptime, gitHash, pushChanges, showSaveModal, saveExperiment, toast}}/>;
+}
+
+export function WorkspaceView({bindings, sidebar=null}) {
+    const {competitionId, competition, workspace, resourceTier, displayCpu, tier, displayRam, displayGpu, displayDisk, isRunning, setResourceTier, openJupyter, stopWorkspace, launching, launchWorkspace, openTabs, activeFile, loadFile, closeTab, createNewFile, loadPage, datasetInfo, files, experiments, running, runCurrentFile, fileInputRef, downloadCurrentFile, uploadWorkspaceFile, setRunOutput, setStdinByFile, savingFile, saveCurrentFile, loadingDataset, loadDatasetIntoWorkspace, savingRun, setShowSaveModal, fileContent, setFileContent, activeStdin, runOutput, kernelStatus, fmtUptime, uptime, gitHash, pushChanges, showSaveModal, saveExperiment, toast} = bindings;
     return (
         <div className="ws-shell">
-            <CompetitionSidebar
+            {sidebar || <CompetitionSidebar
                 competitionId={competitionId}
                 competitionTitle={competition?.title}
                 taskType={competition?.task_type}
-            />
+            />}
 
             <div className="ws-ide">
                 <CompetitionTopbar
@@ -881,7 +879,7 @@ function Experiments() {
                         <div className="ws-tier-wrap">
                             <span className="ws-tier-label">Resource Tier</span>
                             <select
-                                className="ws-tier-select"
+                                aria-label="Resource tier" className="ws-tier-select"
                                 value={resourceTier}
                                 disabled={isRunning}
                                 onChange={(e) => setResourceTier(e.target.value)}
@@ -1116,7 +1114,7 @@ function Experiments() {
                                 </div>
 
                                 <textarea
-                                    className="ws-code-textarea ws-code-textarea--main"
+                                    aria-label="Code editor" className="ws-code-textarea ws-code-textarea--main"
                                     value={fileContent}
                                     onChange={(e) => setFileContent(e.target.value)}
                                     spellCheck="false"
@@ -1129,7 +1127,7 @@ function Experiments() {
                                 </div>
 
                                 <textarea
-                                    className="ws-code-textarea ws-code-textarea--stdin"
+                                    aria-label="Program input" className="ws-code-textarea ws-code-textarea--stdin"
                                     value={activeStdin}
                                     onChange={(e) =>
                                         setStdinByFile((prev) => ({

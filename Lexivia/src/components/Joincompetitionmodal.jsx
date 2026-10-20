@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Modal from "./Modal";
+import "../styles/joinCompetition.css";
 
-const API = "http://127.0.0.1:8000";
+const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function authHeader() {
   const t = localStorage.getItem("token") || localStorage.getItem("access_token") || localStorage.getItem("jwt");
@@ -58,9 +59,11 @@ export default function JoinCompetitionModal({ competitionId, competitionTitle, 
     opts?.can_join &&
     (!needsTrack || trackId) &&
     acceptRules &&
-    ((mode === "individual" && opts.individual.eligible) || (mode === "team" && teamId));
+    ((mode === "individual" && opts.individual.available && opts.individual.eligible) ||
+      (mode === "team" && opts.team.available && eligibleTeams.some(t => String(t.id) === String(teamId))));
 
   const submit = async () => {
+    if (!canSubmit) return;
     setSubmitting(true);
     setError("");
     try {
@@ -82,10 +85,18 @@ export default function JoinCompetitionModal({ competitionId, competitionTitle, 
     }
   };
 
-  const rules = opts?.rules;
+  return <JoinCompetitionDialog model={{ opts, loadError, mode, teamId, trackId, message, submitting, error, showIneligible, acceptRules, manual, needsTrack, eligibleTeams, ineligibleTeams, canSubmit }} actions={{ onClose, submit, setMode, setTeamId, setTrackId, setMessage, setShowIneligible, setAcceptRules, navigate }} competitionTitle={competitionTitle} />;
+}
+
+export function JoinCompetitionDialog({ model, actions, competitionTitle }) {
+  const { opts, loadError, mode, teamId, trackId, message, submitting, error, showIneligible, acceptRules, manual, needsTrack, eligibleTeams, ineligibleTeams, canSubmit } = model;
+  const { onClose, submit, setMode, setTeamId, setTrackId, setMessage, setShowIneligible, setAcceptRules, navigate } = actions;
+  const rules = opts?.rules || { skills: [] };
+
 
   return (
     <Modal
+      className="join-dialog"
       title={`Join ${competitionTitle || "competition"}`}
       subtitle={manual ? "The organizer reviews every request." : "You join as soon as you meet the requirements."}
       onClose={onClose}
@@ -100,7 +111,7 @@ export default function JoinCompetitionModal({ competitionId, competitionTitle, 
         )
       }
     >
-      {loadError && <p className="jc-error">{loadError}</p>}
+      {loadError && <p className="jc-error" role="alert">{loadError}</p>}
       {!opts && !loadError && <p className="jc-muted">Checking requirements…</p>}
 
       {opts && !opts.can_join && <p className="jc-notice">{opts.blocked_reason}</p>}
@@ -127,10 +138,11 @@ export default function JoinCompetitionModal({ competitionId, competitionTitle, 
                 key={key}
                 type="button"
                 disabled={!available}
+                aria-pressed={mode === key}
                 className={`jc-choice-btn ${mode === key ? "active" : ""}`}
                 onClick={() => setMode(key)}
               >
-                <b>{label}</b>
+                <span className="jc-choice-icon" aria-hidden="true">{key === "individual" ? "01" : "02"}</span><b>{label}</b>
                 <span>
                   {!available
                     ? key === "individual" ? "This competition requires teams" : "Individuals only"
@@ -197,8 +209,8 @@ export default function JoinCompetitionModal({ competitionId, competitionTitle, 
 
           {needsTrack && (
             <div className="jc-field">
-              <label>Track <span style={{ color: "#c0392b" }}>*</span></label>
-              <select value={trackId} onChange={(e) => setTrackId(e.target.value)}>
+              <label htmlFor="join-track">Track <span style={{ color: "#c0392b" }}>*</span></label>
+              <select id="join-track" value={trackId} onChange={(e) => setTrackId(e.target.value)}>
                 <option value="">Select a track…</option>
                 {opts.tracks.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
@@ -230,13 +242,13 @@ export default function JoinCompetitionModal({ competitionId, competitionTitle, 
 
           {manual && (
             <div className="jc-field">
-              <label>Message to the organizer <span className="jc-muted">(optional)</span></label>
-              <textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value)}
+              <label htmlFor="join-message">Message to the organizer <span className="jc-muted">(optional)</span></label>
+              <textarea id="join-message" rows={3} value={message} onChange={(e) => setMessage(e.target.value)}
                 placeholder={mode === "team" ? "Tell the organizer why your team should be accepted…" : "Tell the organizer why you'd like to join…"} />
             </div>
           )}
 
-          {error && <p className="jc-error">{error}</p>}
+          {error && <p className="jc-error" role="alert">{error}</p>}
         </>
       )}
     </Modal>

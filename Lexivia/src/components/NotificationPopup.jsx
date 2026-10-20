@@ -360,6 +360,9 @@ export default function NotificationPopup() {
       ref={popupRef} style={{ position: "relative" }}>
       {/* Bell button */}
       <button
+        type="button"
+        aria-label="Notifications"
+        aria-expanded={open}
         onClick={handleToggle}
         style={{
           width: 34, height: 34, border: "none",

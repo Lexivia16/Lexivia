@@ -8,8 +8,8 @@
     align-items: center;
     justify-content: center;
     min-height: 100vh;
-    background: #0d1117;
-    color: #7d8590;
+    background: #fbfcfd;
+    color: #8b9fb2;
     gap: 16px;
     font-family: 'JetBrains Mono', monospace;
     font-size: 13px;
@@ -18,8 +18,8 @@
 .ws-boot-spinner {
     width: 32px;
     height: 32px;
-    border: 2px solid #21262d;
-    border-top-color: #388bfd;
+    border: 2px solid #e1e9ec;
+    border-top-color: #2bb8bf;
     border-radius: 50%;
     animation: ws-spin 0.7s linear infinite;
 }
@@ -34,7 +34,7 @@
 .ws-shell {
     display: flex;
     min-height: 100vh;
-    background: #0d1117;
+    background: #fbfcfd;
     font-family: 'IBM Plex Sans', sans-serif;
 }
 
@@ -44,8 +44,8 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    background: #0d1117;
-    border-left: 1px solid #21262d;
+    background: #fbfcfd;
+    border-left: 1px solid #e1e9ec;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -57,8 +57,8 @@
     gap: 20px;
     padding: 0 20px;
     height: 56px;
-    background: #161b22;
-    border-bottom: 1px solid #21262d;
+    background: #ffffff;
+    border-bottom: 1px solid #e1e9ec;
     flex-shrink: 0;
 }
 
@@ -77,7 +77,7 @@
 .ws-logo-icon {
     width: 34px;
     height: 34px;
-    background: #1f6feb;
+    background: #211f54;
     border-radius: 8px;
     display: flex;
     align-items: center;
@@ -90,7 +90,7 @@
 .ws-logo-name {
     font-size: 13px;
     font-weight: 700;
-    color: #e6edf3;
+    color: #211f54;
     white-space: nowrap;
     max-width: 160px;
     overflow: hidden;
@@ -99,7 +99,7 @@
 
 .ws-logo-sub {
     font-size: 10px;
-    color: #7d8590;
+    color: #8b9fb2;
     font-family: 'JetBrains Mono', monospace;
     letter-spacing: 0.06em;
 }
@@ -125,7 +125,7 @@
     font-size: 9px;
     font-weight: 700;
     letter-spacing: 0.09em;
-    color: #7d8590;
+    color: #8b9fb2;
     text-transform: uppercase;
     min-width: 42px;
 }
@@ -133,7 +133,7 @@
 .ws-resbar-track {
     width: 64px;
     height: 4px;
-    background: #21262d;
+    background: #e1e9ec;
     border-radius: 99px;
     overflow: hidden;
 }
@@ -147,7 +147,7 @@
 .ws-resbar-val {
     font-size: 9px;
     font-family: 'JetBrains Mono', monospace;
-    color: #7d8590;
+    color: #8b9fb2;
 }
 
 /* Right chrome */
@@ -166,13 +166,13 @@
 
 .ws-tier-select-wrap label {
     font-size: 10px;
-    color: #7d8590;
+    color: #8b9fb2;
 }
 
 .ws-tier-select {
-    background: #21262d;
-    border: 1px solid #30363d;
-    color: #e6edf3;
+    background: #e1e9ec;
+    border: 1px solid #dce6ea;
+    color: #211f54;
     font-size: 11px;
     padding: 5px 8px;
     border-radius: 6px;
@@ -189,7 +189,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    background: #238636;
+    background: #398c92;
     color: white;
     border: none;
     font-size: 12px;
@@ -203,7 +203,7 @@
 }
 
 .ws-btn-launch:hover:not(:disabled) {
-    background: #2ea043;
+    background: #398c92;
 }
 
 .ws-btn-launch:disabled {
@@ -222,7 +222,7 @@
 }
 
 .ws-btn-stop {
-    background: #da3633;
+    background: #b96864;
     color: white;
     border: none;
     font-size: 12px;
@@ -236,7 +236,7 @@
 }
 
 .ws-btn-stop:hover {
-    background: #f85149;
+    background: #b96864;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -245,8 +245,8 @@
 .ws-tabs {
     display: flex;
     align-items: stretch;
-    background: #161b22;
-    border-bottom: 1px solid #21262d;
+    background: #ffffff;
+    border-bottom: 1px solid #e1e9ec;
     flex-shrink: 0;
     overflow-x: auto;
 }
@@ -259,24 +259,24 @@
     height: 34px;
     background: transparent;
     border: none;
-    color: #7d8590;
+    color: #8b9fb2;
     font-size: 12px;
     cursor: pointer;
-    border-right: 1px solid #21262d;
+    border-right: 1px solid #e1e9ec;
     white-space: nowrap;
     transition: color 0.15s, background 0.15s;
     font-family: 'IBM Plex Sans', sans-serif;
 }
 
 .ws-tab:hover {
-    color: #e6edf3;
+    color: #211f54;
     background: #1c2128;
 }
 
 .ws-tab--active {
-    color: #e6edf3;
-    background: #0d1117;
-    border-bottom: 2px solid #388bfd;
+    color: #211f54;
+    background: #fbfcfd;
+    border-bottom: 2px solid #2bb8bf;
     margin-bottom: -1px;
 }
 
@@ -284,7 +284,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #7d8590;
+    background: #8b9fb2;
 }
 
 .ws-tab-icon--nb {
@@ -292,14 +292,14 @@
 }
 
 .ws-tab-icon--py {
-    background: #388bfd;
+    background: #2bb8bf;
 }
 
 .ws-tab-close {
     margin-left: 4px;
     opacity: 0;
     font-size: 14px;
-    color: #7d8590;
+    color: #8b9fb2;
     transition: opacity 0.15s;
     line-height: 1;
 }
@@ -309,7 +309,7 @@
 }
 
 .ws-tab-close:hover {
-    color: #f85149;
+    color: #b96864;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -327,8 +327,8 @@
    EXPLORER PANE (left)
 ═══════════════════════════════════════════════════════════════════════════════ */
 .ws-explorer {
-    background: #161b22;
-    border-right: 1px solid #21262d;
+    background: #ffffff;
+    border-right: 1px solid #e1e9ec;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
@@ -343,9 +343,9 @@
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.1em;
-    color: #7d8590;
+    color: #8b9fb2;
     text-transform: uppercase;
-    border-bottom: 1px solid #21262d;
+    border-bottom: 1px solid #e1e9ec;
 }
 
 .ws-pane-header--mt {
@@ -360,7 +360,7 @@
 .ws-icon-btn {
     background: transparent;
     border: none;
-    color: #7d8590;
+    color: #8b9fb2;
     cursor: pointer;
     font-size: 13px;
     padding: 2px 4px;
@@ -369,8 +369,8 @@
 }
 
 .ws-icon-btn:hover {
-    color: #e6edf3;
-    background: #21262d;
+    color: #211f54;
+    background: #e1e9ec;
 }
 
 /* Tree */
@@ -385,7 +385,7 @@
     gap: 6px;
     padding: 4px 12px;
     cursor: pointer;
-    color: #c9d1d9;
+    color: #506b83;
     transition: background 0.1s;
 }
 
@@ -395,7 +395,7 @@
 }
 
 .ws-tree-folder--open {
-    color: #e6edf3;
+    color: #211f54;
 }
 
 .ws-tree-file--active {
@@ -405,15 +405,15 @@
 
 .ws-tree-arrow {
     font-size: 10px;
-    color: #7d8590;
+    color: #8b9fb2;
     width: 12px;
 }
 
 .ws-tree-badge {
     margin-left: auto;
     font-size: 9px;
-    background: #21262d;
-    color: #7d8590;
+    background: #e1e9ec;
+    color: #8b9fb2;
     padding: 1px 5px;
     border-radius: 4px;
 }
@@ -430,17 +430,17 @@
 }
 
 .ws-file-dot--py {
-    background: #388bfd;
+    background: #2bb8bf;
 }
 
 .ws-file-dot--txt {
-    background: #3fb950;
+    background: #398c92;
 }
 
 /* Saved runs mini list */
 .ws-run-badge {
-    background: #21262d;
-    color: #7d8590;
+    background: #e1e9ec;
+    color: #8b9fb2;
     font-size: 9px;
     padding: 1px 5px;
     border-radius: 4px;
@@ -454,13 +454,13 @@
 
 .ws-runs-empty {
     padding: 8px 12px;
-    color: #7d8590;
+    color: #8b9fb2;
     font-size: 11px;
 }
 
 .ws-run-row {
     padding: 6px 12px;
-    border-bottom: 1px solid #21262d;
+    border-bottom: 1px solid #e1e9ec;
     cursor: default;
     transition: background 0.1s;
 }
@@ -471,7 +471,7 @@
 
 .ws-run-name {
     font-size: 11px;
-    color: #c9d1d9;
+    color: #506b83;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -479,12 +479,12 @@
 
 .ws-run-score {
     font-size: 10px;
-    color: #7d8590;
+    color: #8b9fb2;
     font-family: 'JetBrains Mono', monospace;
 }
 
 .ws-run-score b {
-    color: #388bfd;
+    color: #2bb8bf;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -495,7 +495,7 @@
     flex-direction: column;
     overflow: hidden;
     position: relative;
-    background: #0d1117;
+    background: #fbfcfd;
 }
 
 /* Notebook toolbar */
@@ -504,15 +504,15 @@
     align-items: center;
     gap: 4px;
     padding: 6px 12px;
-    background: #161b22;
-    border-bottom: 1px solid #21262d;
+    background: #ffffff;
+    border-bottom: 1px solid #e1e9ec;
     flex-shrink: 0;
 }
 
 .ws-nb-btn {
-    background: #21262d;
-    border: 1px solid #30363d;
-    color: #c9d1d9;
+    background: #e1e9ec;
+    border: 1px solid #dce6ea;
+    color: #506b83;
     font-size: 11px;
     font-weight: 600;
     padding: 5px 10px;
@@ -523,8 +523,8 @@
 }
 
 .ws-nb-btn:hover:not(:disabled) {
-    background: #30363d;
-    color: #e6edf3;
+    background: #dce6ea;
+    color: #211f54;
 }
 
 .ws-nb-btn:disabled {
@@ -534,20 +534,20 @@
 
 .ws-nb-btn--save {
     margin-left: auto;
-    background: #1f6feb;
-    border-color: #1f6feb;
+    background: #211f54;
+    border-color: #211f54;
     color: white;
 }
 
 .ws-nb-btn--save:hover:not(:disabled) {
-    background: #388bfd;
-    border-color: #388bfd;
+    background: #2bb8bf;
+    border-color: #2bb8bf;
 }
 
 .ws-nb-sep {
     width: 1px;
     height: 20px;
-    background: #21262d;
+    background: #e1e9ec;
     margin: 0 2px;
 }
 
@@ -565,11 +565,11 @@
 
 .ws-nb-overlay-box {
     text-align: center;
-    color: #e6edf3;
+    color: #211f54;
     max-width: 340px;
     padding: 32px;
-    background: #161b22;
-    border: 1px solid #21262d;
+    background: #ffffff;
+    border: 1px solid #e1e9ec;
     border-radius: 12px;
 }
 
@@ -586,7 +586,7 @@
 
 .ws-nb-overlay-box p {
     font-size: 13px;
-    color: #7d8590;
+    color: #8b9fb2;
     margin: 0 0 20px;
 }
 
@@ -602,11 +602,11 @@
 }
 
 .ws-nb-scroll::-webkit-scrollbar-track {
-    background: #0d1117;
+    background: #fbfcfd;
 }
 
 .ws-nb-scroll::-webkit-scrollbar-thumb {
-    background: #30363d;
+    background: #dce6ea;
     border-radius: 3px;
 }
 
@@ -617,13 +617,13 @@
 .ws-nb-title {
     font-size: 18px;
     font-weight: 700;
-    color: #e6edf3;
+    color: #211f54;
     margin: 0 0 8px;
 }
 
 .ws-nb-desc {
     font-size: 13px;
-    color: #7d8590;
+    color: #8b9fb2;
     margin: 0;
     line-height: 1.6;
 }
@@ -640,21 +640,21 @@
 }
 
 .nb-cell:hover {
-    border-color: #30363d;
+    border-color: #dce6ea;
 }
 
 .nb-cell--running {
-    border-color: #1f6feb;
+    border-color: #211f54;
     animation: nb-pulse 1s ease-in-out infinite alternate;
 }
 
 @keyframes nb-pulse {
     from {
-        border-color: #1f6feb;
+        border-color: #211f54;
     }
 
     to {
-        border-color: #388bfd80;
+        border-color: #2bb8bf80;
     }
 }
 
@@ -669,7 +669,7 @@
 .nb-exec-count {
     font-size: 11px;
     font-family: 'JetBrains Mono', monospace;
-    color: #7d8590;
+    color: #8b9fb2;
     white-space: nowrap;
 }
 
@@ -679,17 +679,17 @@
 }
 
 .nb-cell--code .nb-cell-body {
-    background: #161b22;
-    border-left: 3px solid #21262d;
+    background: #ffffff;
+    border-left: 3px solid #e1e9ec;
     border-radius: 0 6px 6px 0;
 }
 
 .nb-cell--code:hover .nb-cell-body {
-    border-left-color: #388bfd;
+    border-left-color: #2bb8bf;
 }
 
 .nb-cell--running .nb-cell-body {
-    border-left-color: #1f6feb;
+    border-left-color: #211f54;
 }
 
 .nb-cell--md .nb-cell-body {
@@ -702,27 +702,27 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 12px;
     line-height: 1.7;
-    color: #c9d1d9;
+    color: #506b83;
     white-space: pre-wrap;
     word-break: break-word;
 }
 
 .nb-cell--md .nb-source {
-    color: #e6edf3;
+    color: #211f54;
     font-size: 13px;
     background: transparent;
     padding: 0;
 }
 
 .nb-output {
-    border-top: 1px solid #21262d;
+    border-top: 1px solid #e1e9ec;
     padding: 10px 14px;
-    background: #0d1117;
+    background: #fbfcfd;
 }
 
 .nb-output-label {
     font-size: 10px;
-    color: #7d8590;
+    color: #8b9fb2;
     font-family: 'JetBrains Mono', monospace;
 }
 
@@ -730,7 +730,7 @@
     margin: 6px 0 0;
     font-family: 'JetBrains Mono', monospace;
     font-size: 12px;
-    color: #3fb950;
+    color: #398c92;
     line-height: 1.6;
     white-space: pre-wrap;
 }
@@ -742,7 +742,7 @@
     gap: 10px;
     padding: 0 14px;
     height: 26px;
-    background: #1f6feb;
+    background: #211f54;
     color: rgba(255, 255, 255, 0.85);
     font-size: 10px;
     font-family: 'JetBrains Mono', monospace;
@@ -758,12 +758,12 @@
 }
 
 .ws-status-dot--run {
-    background: #3fb950;
-    box-shadow: 0 0 6px #3fb950;
+    background: #398c92;
+    box-shadow: 0 0 6px #398c92;
 }
 
 .ws-status-dot--stop {
-    background: #f85149;
+    background: #b96864;
 }
 
 .ws-statusbar-sep {
@@ -776,8 +776,8 @@
    ENV / RIGHT PANEL
 ═══════════════════════════════════════════════════════════════════════════════ */
 .ws-envpanel {
-    background: #161b22;
-    border-left: 1px solid #21262d;
+    background: #ffffff;
+    border-left: 1px solid #e1e9ec;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
@@ -789,7 +789,7 @@
 }
 
 .ws-envpanel::-webkit-scrollbar-thumb {
-    background: #30363d;
+    background: #dce6ea;
 }
 
 .ws-env-list {
@@ -801,7 +801,7 @@
     align-items: center;
     gap: 6px;
     padding: 6px 12px;
-    border-bottom: 1px solid #21262d;
+    border-bottom: 1px solid #e1e9ec;
 }
 
 .ws-env-pkg {
@@ -812,15 +812,15 @@
 }
 
 .ws-env-ver {
-    color: #7d8590;
+    color: #8b9fb2;
     font-size: 10px;
     font-family: 'JetBrains Mono', monospace;
 }
 
 .ws-env-edit {
     background: transparent;
-    border: 1px solid #30363d;
-    color: #7d8590;
+    border: 1px solid #dce6ea;
+    color: #8b9fb2;
     font-size: 9px;
     padding: 2px 6px;
     border-radius: 4px;
@@ -829,8 +829,8 @@
 }
 
 .ws-env-edit:hover {
-    color: #c9d1d9;
-    border-color: #7d8590;
+    color: #506b83;
+    border-color: #8b9fb2;
 }
 
 /* Container info */
@@ -849,7 +849,7 @@
 
 .ws-container-row>span {
     font-size: 10px;
-    color: #7d8590;
+    color: #8b9fb2;
     text-transform: uppercase;
     letter-spacing: 0.06em;
 }
@@ -857,8 +857,8 @@
 .ws-container-row code {
     font-family: 'JetBrains Mono', monospace;
     font-size: 10px;
-    color: #c9d1d9;
-    background: #21262d;
+    color: #506b83;
+    background: #e1e9ec;
     padding: 3px 6px;
     border-radius: 4px;
     word-break: break-all;
@@ -875,13 +875,13 @@
     font-weight: 700;
     padding: 2px 6px;
     border-radius: 4px;
-    background: #21262d;
-    color: #7d8590;
+    background: #e1e9ec;
+    color: #8b9fb2;
 }
 
 .ws-port-badge--active {
     background: #1a3a25;
-    color: #3fb950;
+    color: #398c92;
 }
 
 /* Git history */
@@ -907,12 +907,12 @@
 }
 
 .ws-git-dot.blue {
-    background: #388bfd;
-    box-shadow: 0 0 6px #388bfd;
+    background: #2bb8bf;
+    box-shadow: 0 0 6px #2bb8bf;
 }
 
 .ws-git-dot.gray {
-    background: #30363d;
+    background: #dce6ea;
 }
 
 .ws-git-info {
@@ -923,27 +923,27 @@
 .ws-git-msg {
     margin: 0 0 2px;
     font-size: 11px;
-    color: #c9d1d9;
+    color: #506b83;
     font-weight: 600;
 }
 
 .ws-git-sub {
     margin: 0;
     font-size: 9px;
-    color: #7d8590;
+    color: #8b9fb2;
     font-family: 'JetBrains Mono', monospace;
     word-break: break-all;
 }
 
 .ws-git-time {
     font-size: 9px;
-    color: #7d8590;
+    color: #8b9fb2;
     white-space: nowrap;
 }
 
 .ws-push-btn {
     margin: 10px 12px 16px;
-    background: #1f6feb;
+    background: #211f54;
     border: none;
     color: white;
     font-size: 12px;
@@ -956,7 +956,7 @@
 }
 
 .ws-push-btn:hover {
-    background: #388bfd;
+    background: #2bb8bf;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -975,8 +975,8 @@
 }
 
 .ws-modal {
-    background: #161b22;
-    border: 1px solid #30363d;
+    background: #ffffff;
+    border: 1px solid #dce6ea;
     border-radius: 12px;
     width: 100%;
     max-width: 500px;
@@ -1000,16 +1000,16 @@
     align-items: center;
     justify-content: space-between;
     padding: 16px 20px 12px;
-    border-bottom: 1px solid #21262d;
+    border-bottom: 1px solid #e1e9ec;
     font-size: 14px;
     font-weight: 700;
-    color: #e6edf3;
+    color: #211f54;
 }
 
 .ws-modal-close {
     background: none;
     border: none;
-    color: #7d8590;
+    color: #8b9fb2;
     font-size: 20px;
     cursor: pointer;
     padding: 0;
@@ -1018,7 +1018,7 @@
 }
 
 .ws-modal-close:hover {
-    color: #f85149;
+    color: #b96864;
 }
 
 .ws-modal-body {
@@ -1031,7 +1031,7 @@
 .ws-modal-body label {
     font-size: 11px;
     font-weight: 600;
-    color: #7d8590;
+    color: #8b9fb2;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     display: block;
@@ -1041,9 +1041,9 @@
 .ws-modal-input {
     width: 100%;
     box-sizing: border-box;
-    background: #0d1117;
-    border: 1px solid #30363d;
-    color: #e6edf3;
+    background: #fbfcfd;
+    border: 1px solid #dce6ea;
+    color: #211f54;
     font-size: 13px;
     padding: 9px 12px;
     border-radius: 6px;
@@ -1053,7 +1053,7 @@
 }
 
 .ws-modal-input:focus {
-    border-color: #388bfd;
+    border-color: #2bb8bf;
 }
 
 .ws-modal-textarea {
@@ -1073,7 +1073,7 @@
 }
 
 .ws-modal-save {
-    background: #238636;
+    background: #398c92;
     border: none;
     color: white;
     font-size: 13px;
@@ -1087,7 +1087,7 @@
 }
 
 .ws-modal-save:hover:not(:disabled) {
-    background: #2ea043;
+    background: #398c92;
 }
 
 .ws-modal-save:disabled {
@@ -1137,7 +1137,7 @@
 
 .ws-tier-label {
     font-size: 10px;
-    color: #7d8590;
+    color: #8b9fb2;
     text-transform: uppercase;
     font-weight: 700;
 }
@@ -1153,21 +1153,21 @@
 }
 
 .ws-btn--launch {
-    background: #238636;
+    background: #398c92;
     color: white;
 }
 
 .ws-btn--launch:hover:not(:disabled) {
-    background: #2ea043;
+    background: #398c92;
 }
 
 .ws-btn--stop {
-    background: #da3633;
+    background: #b96864;
     color: white;
 }
 
 .ws-btn--stop:hover {
-    background: #f85149;
+    background: #b96864;
 }
 
 .ws-btn:disabled {
@@ -1188,8 +1188,8 @@
 .ws-tabbar {
     display: flex;
     align-items: stretch;
-    background: #161b22;
-    border-bottom: 1px solid #21262d;
+    background: #ffffff;
+    border-bottom: 1px solid #e1e9ec;
     flex-shrink: 0;
     overflow-x: auto;
 }
@@ -1198,7 +1198,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #7d8590;
+    background: #8b9fb2;
 }
 
 .ws-tab-dot--nb {
@@ -1206,11 +1206,11 @@
 }
 
 .ws-tab-dot--py {
-    background: #388bfd;
+    background: #2bb8bf;
 }
 
 .ws-tab-dot--txt {
-    background: #3fb950;
+    background: #398c92;
 }
 
 .ws-tab-x {
@@ -1220,7 +1220,7 @@
 }
 
 .ws-tab-x:hover {
-    color: #f85149;
+    color: #b96864;
     opacity: 1;
 }
 
@@ -1232,9 +1232,9 @@
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.1em;
-    color: #7d8590;
+    color: #8b9fb2;
     text-transform: uppercase;
-    border-bottom: 1px solid #21262d;
+    border-bottom: 1px solid #e1e9ec;
 }
 
 .ws-pane-title--mt {
@@ -1243,7 +1243,7 @@
 
 .ws-arrow {
     font-size: 10px;
-    color: #7d8590;
+    color: #8b9fb2;
     width: 12px;
 }
 
@@ -1251,15 +1251,15 @@
 .ws-run-count {
     margin-left: auto;
     font-size: 9px;
-    background: #21262d;
-    color: #7d8590;
+    background: #e1e9ec;
+    color: #8b9fb2;
     padding: 1px 5px;
     border-radius: 4px;
 }
 
 .ws-run-item {
     padding: 6px 12px;
-    border-bottom: 1px solid #21262d;
+    border-bottom: 1px solid #e1e9ec;
 }
 
 .ws-run-item:hover {
@@ -1277,12 +1277,12 @@
 }
 
 .ws-status-led--on {
-    background: #3fb950;
-    box-shadow: 0 0 6px #3fb950;
+    background: #398c92;
+    box-shadow: 0 0 6px #398c92;
 }
 
 .ws-status-led--off {
-    background: #f85149;
+    background: #b96864;
 }
 
 .ws-container-info {
@@ -1300,7 +1300,7 @@
 
 .ws-ci-row>span {
     font-size: 10px;
-    color: #7d8590;
+    color: #8b9fb2;
     text-transform: uppercase;
     letter-spacing: .06em;
 }
@@ -1308,20 +1308,20 @@
 .ws-ci-row code {
     font-family: 'JetBrains Mono', monospace;
     font-size: 10px;
-    color: #c9d1d9;
-    background: #21262d;
+    color: #506b83;
+    background: #e1e9ec;
     padding: 3px 6px;
     border-radius: 4px;
     word-break: break-all;
 }
 
 .ws-git-dot--active {
-    background: #388bfd;
-    box-shadow: 0 0 6px #388bfd;
+    background: #2bb8bf;
+    box-shadow: 0 0 6px #2bb8bf;
 }
 
 .ws-git-dot:not(.ws-git-dot--active) {
-    background: #30363d;
+    background: #dce6ea;
 }
 
 .ws-modal-row2 {
@@ -1340,27 +1340,27 @@
     height: 100%;
     display: flex;
     flex-direction: column;
-    background: #0d1117;
-    border: 1px solid #21262d;
+    background: #fbfcfd;
+    border: 1px solid #e1e9ec;
     border-radius: 8px;
     overflow: hidden;
 }
 
 .ws-code-editor-head {
     height: 38px;
-    background: #161b22;
-    border-bottom: 1px solid #21262d;
+    background: #ffffff;
+    border-bottom: 1px solid #e1e9ec;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 12px;
-    color: #c9d1d9;
+    color: #506b83;
     font-size: 12px;
     font-weight: 700;
 }
 
 .ws-code-editor-head button {
-    background: #1f6feb;
+    background: #211f54;
     color: white;
     border: none;
     border-radius: 5px;
@@ -1377,8 +1377,8 @@
     resize: none;
     border: none;
     outline: none;
-    background: #0d1117;
-    color: #e6edf3;
+    background: #fbfcfd;
+    color: #211f54;
     font-family: "JetBrains Mono", monospace;
     font-size: 13px;
     line-height: 1.7;
@@ -1389,7 +1389,7 @@
     position: fixed;
     right: 24px;
     bottom: 34px;
-    background: #238636;
+    background: #398c92;
     color: white;
     padding: 10px 16px;
     border-radius: 8px;
@@ -1408,7 +1408,7 @@
 
 .ws-jupyter-desc {
     font-size: 13px;
-    color: #7d8590;
+    color: #8b9fb2;
     margin: 0 0 14px;
     line-height: 1.5;
 }
@@ -1425,8 +1425,8 @@
     align-items: center;
     gap: 12px;
     padding: 12px 14px;
-    background: #161b22;
-    border: 1px solid #30363d;
+    background: #ffffff;
+    border: 1px solid #dce6ea;
     border-radius: 8px;
 }
 
@@ -1443,19 +1443,19 @@
 .ws-jupyter-option-info strong {
     display: block;
     font-size: 13px;
-    color: #e6edf3;
+    color: #211f54;
     margin-bottom: 2px;
 }
 
 .ws-jupyter-option-info p {
     font-size: 11px;
-    color: #7d8590;
+    color: #8b9fb2;
     margin: 0;
     line-height: 1.4;
 }
 
 .ws-jupyter-btn {
-    background: #1f6feb;
+    background: #211f54;
     color: white;
     border: none;
     border-radius: 6px;
@@ -1471,23 +1471,23 @@
 }
 
 .ws-jupyter-btn:hover {
-    background: #388bfd;
+    background: #2bb8bf;
 }
 
 .ws-jupyter-btn--secondary {
-    background: #21262d;
-    color: #c9d1d9;
+    background: #e1e9ec;
+    color: #506b83;
 }
 
 .ws-jupyter-btn--secondary:hover {
-    background: #30363d;
+    background: #dce6ea;
 }
 
 .ws-jupyter-tip {
     font-size: 12px;
-    color: #7d8590;
-    background: #161b22;
-    border: 1px solid #21262d;
+    color: #8b9fb2;
+    background: #ffffff;
+    border: 1px solid #e1e9ec;
     border-radius: 6px;
     padding: 10px 12px;
     line-height: 1.5;
@@ -1499,11 +1499,11 @@
 
 /* Toast types */
 .ws-toast--error {
-    background: #da3633;
+    background: #b96864;
 }
 
 .ws-toast--info {
-    background: #1f6feb;
+    background: #211f54;
 }
 
 /* File loading state */
@@ -1514,7 +1514,7 @@
     justify-content: center;
     gap: 12px;
     padding: 60px 20px;
-    color: #7d8590;
+    color: #8b9fb2;
     font-size: 12px;
     font-family: 'JetBrains Mono', monospace;
 }
@@ -1528,7 +1528,7 @@
 
 /* Save file button in editor head */
 .ws-save-file-btn {
-    background: #1f6feb;
+    background: #211f54;
     color: white;
     border: none;
     border-radius: 5px;
@@ -1541,7 +1541,7 @@
 }
 
 .ws-save-file-btn:hover:not(:disabled) {
-    background: #388bfd;
+    background: #2bb8bf;
 }
 
 .ws-save-file-btn:disabled {
@@ -1561,15 +1561,15 @@
     display: flex;
     gap: 4px;
     padding: 6px 8px;
-    background: #0d1117;
-    border-bottom: 1px solid #21262d;
+    background: #fbfcfd;
+    border-bottom: 1px solid #e1e9ec;
 }
 
 .ws-new-file-field {
     flex: 1;
-    background: #161b22;
-    border: 1px solid #30363d;
-    color: #e6edf3;
+    background: #ffffff;
+    border: 1px solid #dce6ea;
+    color: #211f54;
     font-size: 12px;
     padding: 5px 8px;
     border-radius: 5px;
@@ -1578,11 +1578,11 @@
 }
 
 .ws-new-file-field:focus {
-    border-color: #388bfd;
+    border-color: #2bb8bf;
 }
 
 .ws-new-file-ok {
-    background: #238636;
+    background: #398c92;
     color: white;
     border: none;
     border-radius: 5px;
@@ -1601,20 +1601,20 @@
 /* Notebook toolbar file label */
 .ws-nb-file-label {
     font-size: 12px;
-    color: #7d8590;
+    color: #8b9fb2;
     font-family: 'JetBrains Mono', monospace;
     padding: 0 8px;
 }
 
 /* Jupyter open button in toolbar */
 .ws-nb-btn--jupyter {
-    background: #1f6feb22;
+    background: #211f5422;
     color: #79c0ff;
-    border: 1px solid #1f6feb55;
+    border: 1px solid #211f5455;
 }
 
 .ws-nb-btn--jupyter:hover:not(:disabled) {
-    background: #1f6feb44;
+    background: #211f5444;
 }
 
 /* Clickable exec count gutter */
@@ -1624,7 +1624,7 @@
 }
 
 .nb-exec-count--clickable:hover {
-    color: #58a6ff;
+    color: #398c92;
 }
 
 .small-block {
@@ -1641,10 +1641,10 @@
 
 .ws-code-output {
     min-height: 120px;
-    background: #0b0f17;
+    background: #f7faf9;
     padding: 12px;
     border-radius: 8px;
-    color: #e6edf3;
+    color: #211f54;
     white-space: pre-wrap;
 }
 
@@ -1673,10 +1673,10 @@
     max-height: 220px;
     overflow: auto;
     margin: 0;
-    background: #0b0f17;
+    background: #f7faf9;
     padding: 12px 16px;
     border-radius: 8px;
-    color: #e6edf3;
+    color: #211f54;
     white-space: pre-wrap;
     font-family: Consolas, Monaco, monospace;
     font-size: 13px;

@@ -8,12 +8,12 @@ import {
 } from "react-router-dom";
 
 import Dashboard from "./pages/Dashboard";
-import Resources from "./pages/Resources";
+import Resources from "./pages/resources";
 import Competitions from "./pages/Competitions";
 import CreateCompetition from "./pages/CreateCompetition";
 import CompetitionDetails from "./pages/CompetitionDetails";
-import TeamsPage from "./pages/teams/TeamsPage";
-import TeamDetailPage from "./pages/teams/TeamDetailPage";
+import TeamsPage from "./pages/Teams/TeamsPage";
+import TeamDetailPage from "./pages/Teams/TeamDetailPage";
 import DataCollection from "./pages/DataCollection";
 import DataAnnotation from "./pages/DataAnnotation";
 import DatasetHub from "./pages/Datasethub";
@@ -32,7 +32,7 @@ import SettingsPage from "./pages/profile/settings";
 import OrganizerDashboard from "./pages/OrganizerDashboard";
 import AuthCallback from "./pages/AuthCallback";
 import Experiments from "./pages/Experiments";
-import ExperimentRegistry from "./pages/ExperimentRegistry";
+import ExperimentRegistry from "./pages/Experimentregistry";
 import Leaderboard from "./pages/leaderboard";
 import SetPassword from "./pages/SetPassword";
 import CompetitionTopbar from "./components/CompetitionTopbar";

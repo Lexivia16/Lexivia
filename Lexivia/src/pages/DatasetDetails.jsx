@@ -11,6 +11,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import "../styles/directoryRefresh.css";
 import Sidebar from "../components/Sidebar";
 import Topbar from "../components/Topbar";
 
@@ -47,14 +48,14 @@ const CSS = `
   .dsd-page { padding: 28px 32px 56px; max-width: 1180px; display: flex; flex-direction: column; gap: 26px; }
   .dsd-back { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; color: #64748b;
     font-size: 13px; font-weight: 600; cursor: pointer; padding: 0; width: fit-content; }
-  .dsd-back:hover { color: #4f46e5; }
+  .dsd-back:hover { color: #211f54; }
 
   .dsd-head { background: #fff; border: 1px solid #e9ecef; border-radius: 14px; padding: 24px 26px;
     display: flex; gap: 20px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
-  .dsd-title { margin: 0; font-size: 22px; font-weight: 800; color: #101827; }
+  .dsd-title { margin: 0; font-size: 22px; font-weight: 800; color: #211f54; }
   .dsd-sub { margin: 8px 0 0; font-size: 14px; color: #64748b; line-height: 1.6; max-width: 720px; white-space: pre-line; }
   .dsd-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: #64748b; font-weight: 600; }
-  .dsd-link { color: #6366f1; cursor: pointer; }
+  .dsd-link { color: #398c92; cursor: pointer; }
   .dsd-link:hover { text-decoration: underline; }
   .dsd-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 6px;
     background: #f1f5f9; color: #475569; font-size: 11px; font-weight: 700; }
@@ -66,22 +67,22 @@ const CSS = `
 
   .dsd-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
   .dsd-stat { background: #fff; border: 1px solid #e9ecef; border-radius: 12px; padding: 16px 18px; display: flex; gap: 12px; align-items: center; }
-  .dsd-stat-icon { width: 36px; height: 36px; border-radius: 9px; background: #eef3ff; color: #4f46e5;
+  .dsd-stat-icon { width: 36px; height: 36px; border-radius: 9px; background: #edf8f6; color: #211f54;
     display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .dsd-stat-value { font-size: 20px; font-weight: 800; color: #101827; line-height: 1.1; }
+  .dsd-stat-value { font-size: 20px; font-weight: 800; color: #211f54; line-height: 1.1; }
   .dsd-stat-label { font-size: 11px; color: #94a3b8; font-weight: 600; margin-top: 3px; }
 
   .dsd-section { display: flex; flex-direction: column; gap: 12px; }
-  .dsd-h2 { margin: 0; font-size: 16px; font-weight: 800; color: #101827; }
+  .dsd-h2 { margin: 0; font-size: 16px; font-weight: 800; color: #211f54; }
   .dsd-h2 small { font-size: 12px; font-weight: 600; color: #94a3b8; margin-left: 8px; }
-  .dsd-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+  .dsd-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; }
   .dsd-card { background: #fff; border: 1px solid #e9ecef; border-radius: 12px; padding: 18px 20px; }
   .dsd-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
-  .dsd-card-title { font-size: 14px; font-weight: 700; color: #101827; }
+  .dsd-card-title { font-size: 14px; font-weight: 700; color: #211f54; }
   .dsd-card-note { font-size: 12px; color: #94a3b8; margin-top: 2px; }
   .dsd-kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .dsd-kv > div { background: #f8fafc; border-radius: 8px; padding: 9px 11px; }
-  .dsd-kv b { display: block; font-size: 15px; color: #101827; }
+  .dsd-kv b { display: block; font-size: 15px; color: #211f54; }
   .dsd-kv span { font-size: 11px; color: #94a3b8; font-weight: 600; }
   .dsd-muted { color: #94a3b8; font-size: 13px; }
 
@@ -93,12 +94,12 @@ const CSS = `
   .dsd-dist-count { text-align: right; color: #64748b; font-weight: 700; }
 
   .dsd-spark { display: flex; align-items: flex-end; gap: 3px; height: 70px; }
-  .dsd-spark > div { flex: 1; min-width: 3px; background: #818cf8; border-radius: 2px 2px 0 0; }
-  .dsd-spark > div:hover { background: #4f46e5; }
+  .dsd-spark > div { flex: 1; min-width: 3px; background: #2bb8bf; border-radius: 2px 2px 0 0; }
+  .dsd-spark > div:hover { background: #211f54; }
 
   .dsd-struct { display: flex; flex-direction: column; gap: 8px; }
   .dsd-struct-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #f8fafc; border-radius: 9px; font-size: 13px; }
-  .dsd-struct-row b { color: #101827; }
+  .dsd-struct-row b { color: #211f54; }
   .dsd-struct-row small { color: #94a3b8; margin-left: auto; text-align: right; }
 
   .dsd-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -107,7 +108,7 @@ const CSS = `
 
   .dsd-sample { background: #fff; border: 1px solid #e9ecef; border-radius: 14px; overflow: hidden; }
   .dsd-sample-head { display: flex; align-items: center; gap: 10px; padding: 12px 20px; background: #f8fafc; border-bottom: 1px solid #e9ecef; flex-wrap: wrap; }
-  .dsd-sample-num { font-weight: 800; color: #101827; font-size: 14px; }
+  .dsd-sample-num { font-weight: 800; color: #211f54; font-size: 14px; }
   .dsd-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #94a3b8; }
   .dsd-sample-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   @media (max-width: 900px) { .dsd-sample-body { grid-template-columns: 1fr; } .dsd-col + .dsd-col { border-left: none !important; border-top: 1px solid #e9ecef; } }
@@ -130,11 +131,11 @@ const CSS = `
   .dsd-seg { position: absolute; top: 0; bottom: 0; border: none; padding: 0 4px; font-size: 10px; font-weight: 800; cursor: pointer;
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: .92; }
   .dsd-seg:hover { opacity: 1; filter: brightness(.95); }
-  .dsd-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #101827; pointer-events: none; opacity: .65; }
+  .dsd-playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #211f54; pointer-events: none; opacity: .65; }
 
   .dsd-ann { border: 1px solid #eef0f8; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
   .dsd-ann-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .dsd-ann-name { font-size: 13px; font-weight: 800; color: #101827; }
+  .dsd-ann-name { font-size: 13px; font-weight: 800; color: #211f54; }
   .dsd-ann-type { font-size: 10px; font-weight: 800; letter-spacing: .4px; color: #6d28d9; background: #f3f0ff; padding: 2px 7px; border-radius: 5px; }
   .dsd-ann-target { font-size: 11px; color: #94a3b8; margin-left: auto; }
   .dsd-entry { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px dashed #e9ecef; }
@@ -160,7 +161,7 @@ function Spinner({ size = 28 }) {
       height={size}
       viewBox="0 0 24 24"
       fill="none"
-      stroke="#4f46e5"
+      stroke="#211f54"
       strokeWidth="2"
       style={{ animation: "dsd-spin 1s linear infinite" }}
     >
@@ -836,11 +837,16 @@ export default function DatasetDetail() {
     }
   }
 
+  return <DatasetDetailView detail={detail} loading={loading} error={error} exporting={exporting} handleExport={handleExport} load={load} competitionId={competitionId}/>;
+}
+
+export function DatasetDetailView({detail, loading=false, error=null, exporting=null, handleExport=()=>{}, load=()=>{}, competitionId}) {
+  const navigate = useNavigate();
   return (
     <>
       <style>{CSS}</style>
 
-      <div style={{ display: "flex", minHeight: "100vh", background: "#f7f8fc" }}>
+      <div className="dataset-detail-refresh" style={{ display: "flex", minHeight: "100vh" }}>
         <Sidebar />
 
         <div style={{ flex: 1, minWidth: 0 }}>

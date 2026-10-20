@@ -28,8 +28,10 @@ import CompetitionSidebar from "../components/CompetitionSidebar";
 import { withPhaseGate } from "../components/PhaseGate";
 import CompetitionTopbar from "../components/CompetitionTopbar";
 import "../styles/DataCollection.css";
+import "../styles/dataCollectionRefresh.css";
+import { ArrowUpRight, ArrowRight, CheckCircle2, Database, FilePlus2, FileText, Lightbulb, Mic, UploadCloud, ShieldCheck, Sparkles } from "lucide-react";
 
-const API = "http://127.0.0.1:8000";
+const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 function authHeader() {
   const t = localStorage.getItem("token");
   return t ? { Authorization: `Bearer ${t}` } : {};
@@ -70,7 +72,7 @@ function describeConstraints(kind, c = {}) {
 }
 
 /** Mirrors services/sample_service.check_assets. Returns an error message or "". */
-function validateAsset(asset, kind, value) {
+export function validateAsset(asset, kind, value) {
   const c = asset.constraints || {};
   const label = asset.name || asset.key;
 
@@ -153,14 +155,10 @@ function readDuration(file) {
 function FieldShell({ asset, kind, error, children }) {
   const hint = describeConstraints(kind, asset.constraints);
   return (
-    <div className="dc-field">
-      <label className="dc-field-label">
-        {(asset.name || asset.key).toUpperCase()} · {asset.type}
-        {!asset.required && <span style={{ fontWeight: 400 }}> · optional</span>}
-        {hint && <span style={{ fontWeight: 400, color: "#9ca3af" }}> · {hint}</span>}
-      </label>
+    <div className={`dc-field dc-asset-card ${error ? "dc-field-invalid" : ""}`}>
+      <div className="dc-field-heading"><span className={`dc-kind-icon ${kind}`} aria-hidden="true">{kind === "audio" ? <Mic size={18}/> : <FileText size={18}/>}</span><div><label className="dc-field-label" htmlFor={`dc-asset-${asset.key}`}>{asset.name || asset.key}<span className="dc-optional">{asset.required ? "Required" : "Optional"}</span></label><p className="dc-field-hint">{hint || (kind === "text" ? "Add the text for this sample." : "Record a clip or choose an audio file.")}</p></div></div>
       {children}
-      {error && <p className="dc-over-limit" style={{ marginTop: 6 }}>{error}</p>}
+      {error && <p id={`dc-error-${asset.key}`} role="alert" className="dc-over-limit">{error}</p>}
     </div>
   );
 }
@@ -173,6 +171,9 @@ function TextAssetField({ asset, value, onChange, error, prompt }) {
     <FieldShell asset={asset} kind="text" error={error}>
       <textarea
         className="dc-textarea"
+        id={`dc-asset-${asset.key}`}
+        aria-invalid={!!error}
+        aria-describedby={error ? `dc-error-${asset.key}` : undefined}
         rows={4}
         value={text}
         placeholder={`Enter ${asset.name || "text"}…`}
@@ -274,6 +275,7 @@ function AudioAssetField({ asset, value, onChange, error }) {
 
   const modeBtn = (m, label) => (
     <button type="button" className={`dc-label-tag ${mode === m ? "active" : ""}`}
+      aria-pressed={mode === m} disabled={recording || busy}
       onClick={() => { if (!recording) setMode(m); }}>
       {label}
     </button>
@@ -283,13 +285,13 @@ function AudioAssetField({ asset, value, onChange, error }) {
     <FieldShell asset={asset} kind="audio" error={error || localError}>
       {canRecord && (
         <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-          {modeBtn("record", "🎙 Record")}
-          {modeBtn("upload", "📁 Upload")}
+          {modeBtn("record", "Record audio")}
+          {modeBtn("upload", "Upload file")}
         </div>
       )}
 
       {!value?.blob && mode === "record" && (
-        <div className="dc-audio-recorder">
+        <div className="dc-audio-recorder"><div className={`dc-wave-art ${recording ? "dc-wave-live" : ""}`} aria-hidden="true">{[12,25,38,20,46,32,55,28,40,18,30,12].map((h,i)=><span key={i} style={{height:h}}/>)}</div><p>{recording ? "Recording in progress…" : "Every voice adds something new."}</p>
           {!recording ? (
             <button type="button" className="dc-record-btn" onClick={start} disabled={busy}>● Start recording</button>
           ) : (
@@ -301,18 +303,12 @@ function AudioAssetField({ asset, value, onChange, error }) {
       )}
 
       {!value?.blob && mode === "upload" && (
-        <div className="bulk-drop-zone" style={{ padding: 18 }} onClick={() => fileRef.current?.click()}>
-          <p className="bulk-drop-title">{busy ? "Reading file…" : "Choose an audio file"}</p>
-          <p className="bulk-drop-sub">{allowed.length ? allowed.map((f) => `.${f}`).join(", ") : "Any audio format"}</p>
-          <input ref={fileRef} type="file" hidden
-            accept={allowed.length ? allowed.map((f) => `.${f}`).join(",") : "audio/*"}
-            onChange={handleFile} />
-        </div>
+        <div className="dc-upload-wrap"><button type="button" className="dc-upload-zone" disabled={busy} onClick={() => fileRef.current?.click()}><span className="dc-upload-icon"><UploadCloud size={25}/></span><strong>{busy ? "Reading file…" : "Choose an audio file"}</strong><span>{allowed.length ? allowed.map((f) => `.${f}`).join(" · ") : "Any audio format"}</span></button><input id={`dc-asset-${asset.key}`} ref={fileRef} type="file" hidden accept={allowed.length ? allowed.map((f) => `.${f}`).join(",") : "audio/*"} onChange={handleFile}/></div>
       )}
 
       {value?.blob && (
         <div className="dc-audio-preview">
-          <audio controls src={previewUrl} />
+          <audio controls aria-label={`Preview ${asset.name || "audio"}`} src={previewUrl} />
           <span className={maxSeconds && value.duration > maxSeconds ? "dc-over-limit" : ""}>
             {value.duration ? value.duration.toFixed(1) : "?"}s{maxSeconds ? ` / ${maxSeconds}s` : ""} · {value.filename}
           </span>
@@ -331,26 +327,29 @@ const ASSET_FIELDS = { text: TextAssetField, audio: AudioAssetField };
 // Side panel + toast
 // ─────────────────────────────────────────────────────────────────────────────
 
-function ContributionPanel({ stats }) {
+function ContributionPanel({ stats, statsError }) {
+  const totalLabel = stats?.scope?.team_id ? "TEAM TOTAL" : "TOTAL SAMPLES";
+  stats = stats || {};
   return (
     <div className="dc-right-panel">
       <div className="dc-panel-card">
-        <div className="dc-panel-header"><span className="dc-panel-label">Contributions</span></div>
+        <div className="dc-panel-header"><span className="dc-panel-label">Your contributions</span><Sparkles size={16}/></div>
         <div className="dc-stat-row">
           <div className="dc-stat-box">
-            <span className="dc-stat-num validated">{stats.mine ?? 0}</span>
+            <span className="dc-stat-num validated">{stats.mine ?? "—"}</span>
             <span className="dc-stat-lbl">YOUR SAMPLES</span>
           </div>
           <div className="dc-stat-box">
-            <span className="dc-stat-num">{(stats.total ?? 0).toLocaleString()}</span>
-            <span className="dc-stat-lbl">TEAM TOTAL</span>
+            <span className="dc-stat-num">{stats.total == null ? "—" : Number(stats.total).toLocaleString()}</span>
+            <span className="dc-stat-lbl">{totalLabel}</span>
           </div>
         </div>
       </div>
 
+      {statsError && <p className="dc-stats-note" role="status">Contribution counts are temporarily unavailable.</p>}
       {(stats.members || []).length > 0 && (
         <div className="dc-panel-card">
-          <p className="dc-panel-section-title">TOP CONTRIBUTORS</p>
+          <p className="dc-panel-section-title">CONTRIBUTORS</p>
           {stats.members.map((m) => (
             <div key={m.id} className="dc-team-member">
               <div className="dc-avatar">{m.initials}</div>
@@ -363,13 +362,14 @@ function ContributionPanel({ stats }) {
           ))}
         </div>
       )}
+      <div className="dc-guide-card"><span className="dc-guide-icon"><Lightbulb size={20}/></span><h3>A good sample starts here.</h3><ol><li><strong>Make it relevant</strong><span>Follow the prompt and the field requirements.</span></li><li><strong>Keep it clear</strong><span>Review your text or listen to your audio.</span></li><li><strong>Give it context</strong><span>Include a source link when requested.</span></li></ol></div>
     </div>
   );
 }
 
 function Toast({ message, onDone }) {
   useEffect(() => { const t = setTimeout(onDone, 3200); return () => clearTimeout(t); }, [onDone]);
-  return <div className="dc-toast">{message}</div>;
+  return <div className="dc-toast" role="status">{message}</div>;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -385,8 +385,9 @@ function DataCollection() {
   const [loadError, setLoadError] = useState("");
   const [registry, setRegistry] = useState(null);
   const [prompt, setPrompt] = useState(null);
-  const [stats, setStats] = useState({ total: 0, mine: 0, members: [] });
+  const [stats, setStats] = useState(null);
 
+  const [statsError, setStatsError] = useState(false);
   const [values, setValues] = useState({});            // { [component.key]: {text} | {blob, duration, filename} }
   const [details, setDetails] = useState({ sourceUrl: "" });
   const [errors, setErrors] = useState({});
@@ -417,7 +418,7 @@ function DataCollection() {
 
   const loadStats = useCallback(() => {
     fetch(`${API}/competitions/${competitionId}/samples/stats`, { headers: authHeader() })
-      .then((r) => (r.ok ? r.json() : null)).then((s) => s && setStats(s)).catch(() => {});
+      .then((r) => { if (!r.ok) throw new Error("Counts unavailable"); return r.json(); }).then((s) => { setStats(s); setStatsError(false); }).catch(() => setStatsError(true));
   }, [competitionId]);
 
   useEffect(() => {
@@ -455,6 +456,7 @@ function DataCollection() {
   };
 
   const handleSubmit = async () => {
+    if (submitting) return;
     const found = validateAll();
     setErrors(found);
     if (Object.keys(found).length) return;
@@ -499,10 +501,17 @@ function DataCollection() {
     }
   };
 
+  return <DataCollectionView model={{ competitionId, competition, loadError, assets, prompt, stats, statsError, values, details, errors, formKey, submitting, toast, needsSourceLink, sourceLinkRequired }} actions={{ navigate, kindOf, setValue, setDetails, setErrors, handleSubmit, clearToast: () => setToast(null) }} />;
+}
+
+export function DataCollectionView({ model, actions, sidebar = null }) {
+  const { competitionId, competition, loadError, assets, prompt, stats, statsError, values, details, errors, formKey, submitting, toast, needsSourceLink, sourceLinkRequired } = model;
+  const { navigate, kindOf, setValue, setDetails, setErrors, handleSubmit, clearToast } = actions;
+  const completed = assets.filter(a => hasContent(kindOf(a), values[a.key]) && !validateAsset(a,kindOf(a),values[a.key])).length;
   // ── render ─────────────────────────────────────────────────────────────────
   const renderForm = () => {
-    if (loadError) return <div className="dc-widget dc-placeholder">{loadError}</div>;
-    if (!competition) return <div className="dc-widget dc-placeholder">Loading…</div>;
+    if (loadError) return <div role="alert" className="dc-widget dc-placeholder"><FilePlus2 size={30}/><h2>We couldn’t load this challenge.</h2><p>{loadError}</p><button type="button" className="dc-label-tag" onClick={() => window.location.reload()}>Try again</button></div>;
+    if (!competition) return <div role="status" className="dc-widget dc-placeholder"><FilePlus2 size={30}/><h2>Preparing your collection space…</h2></div>;
     if (competition.is_draft) return <div className="dc-widget dc-placeholder">This competition isn't open for submissions yet.</div>;
     if (!assets.length)
       return (
@@ -514,13 +523,13 @@ function DataCollection() {
     return (
       <div className="dc-widget">
         <div className="dc-widget-header">
-          <div className="dc-doc-badge"><span className="dc-doc-icon">◈</span><span>NEW SAMPLE</span></div>
-          <span className="dc-lang-tag">{assets.length} asset{assets.length === 1 ? "" : "s"}</span>
+          <div className="dc-doc-badge"><span className="dc-doc-icon"><FilePlus2 size={21}/></span><div><h2>Create a sample</h2><p>A small contribution. A stronger dataset.</p></div></div>
+          <span className="dc-lang-tag">{assets.length} field{assets.length === 1 ? "" : "s"}</span>
         </div>
 
         {prompt && (
           <div className="audio-prompt-card" style={{ marginBottom: 16 }}>
-            <span className="audio-prompt-label">PROMPT</span>
+            <span className="audio-prompt-label"><Sparkles size={12}/> YOUR PROMPT</span>
             <p className="audio-prompt-text">"{prompt.content}"</p>
           </div>
         )}
@@ -552,20 +561,20 @@ function DataCollection() {
         {needsSourceLink && (
           <div style={{ marginTop: 8 }}>
             <div className="dc-field">
-              <label className="dc-field-label">SOURCE LINK {sourceLinkRequired ? "(required)" : "(required unless you recorded or wrote this yourself)"}</label>
-              <input className="dc-input" type="text" placeholder="https://… (with timestamp if applicable)"
+              <label htmlFor="dc-source-url" className="dc-field-label">Source link {sourceLinkRequired ? "(required)" : "(required unless you recorded or wrote this yourself)"}</label>
+              <input id="dc-source-url" className="dc-input" type="text" aria-invalid={!!errors._source} placeholder="https://… (with timestamp if applicable)"
                 value={details.sourceUrl}
                 onChange={(e) => { setDetails((d) => ({ ...d, sourceUrl: e.target.value })); setErrors((x) => ({ ...x, _source: undefined })); }} />
-              {errors._source && <p className="dc-over-limit">{errors._source}</p>}
+              {errors._source && <p className="dc-over-limit" role="alert">{errors._source}</p>}
             </div>
           </div>
         )}
 
-        {errors._form && <p className="dc-over-limit" style={{ marginTop: 10 }}>{errors._form}</p>}
+        {errors._form && <p role="alert" className="dc-over-limit" style={{ marginTop: 10 }}>{errors._form}</p>}
 
-        <div className="dc-widget-actions">
+        <div className="dc-widget-actions"><span className="dc-save-note"><ShieldCheck size={16}/>Checked against the challenge requirements</span>
           <button type="button" className="dc-commit-btn" disabled={submitting} onClick={handleSubmit}>
-            {submitting ? "Submitting…" : "Submit Sample"}
+            {submitting ? "Submitting…" : "Submit sample"}<ArrowRight size={15}/>
           </button>
         </div>
       </div>
@@ -573,42 +582,24 @@ function DataCollection() {
   };
 
   return (
-    <div className="dc-shell">
-      <CompetitionSidebar competitionId={competitionId} competitionTitle={competition?.title} />
+    <div className="dc-shell dc-collection">
+      {sidebar || <CompetitionSidebar competitionId={competitionId} competitionTitle={competition?.title} />}
 
       <div className="dc-main">
         <CompetitionTopbar competitionId={competitionId} competitionTitle={competition?.title || "Competition"} status="LAB ACTIVE" showDatasetHub={false} />
 
-        <div className="dc-body">
-          <div className="dc-header">
-            <div>
-              <h1 className="dc-title">Create Sample</h1>
-              <p className="dc-subtitle">
-                Provide each asset below. Every asset is checked against this competition's constraints before it is saved.
-              </p>
-            </div>
-            <div className="dc-header-right">
-              <button className="dc-dataset-hub-btn" onClick={() => navigate(`/competitions/${competitionId}/dataset-hub`)}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" /><path d="M9 12l2 2 4-4" />
-                </svg>
-                Dataset Hub
-              </button>
-              <div className="dc-total-badge">
-                <span className="dc-total-num">{(stats.total ?? 0).toLocaleString()}</span>
-                <span className="dc-total-lbl">Total Samples</span>
-              </div>
-            </div>
-          </div>
+        <main className="dc-body">
+          <div className="dc-header"><div><span className="dc-eyebrow">DATA LAB / COLLECT</span><h1 className="dc-title">Great data starts with you<span>.</span></h1><p className="dc-subtitle">Bring a new sample to the collection.<br/>Write, record, or upload — one thoughtful contribution at a time.</p></div><button type="button" className="dc-dataset-hub-btn" onClick={() => navigate(`/competitions/${competitionId}/dataset-hub`)}><Database size={15}/>Dataset Hub<ArrowUpRight size={14}/></button></div>
+          {competition && !competition.is_draft && assets.length > 0 && <div className="dc-readiness"><span><span className="dc-readiness-icon"><CheckCircle2 size={17}/></span><strong>Your next contribution</strong></span><div className="dc-readiness-detail"><div className="dc-readiness-track" aria-hidden="true"><span style={{width:`${completed / assets.length * 100}%`}}/></div><span>{completed} of {assets.length} fields ready</span></div></div>}
 
           <div className="dc-content">
             <div className="dc-left">{renderForm()}</div>
-            <ContributionPanel stats={stats} />
+            <ContributionPanel stats={stats} statsError={statsError} />
           </div>
-        </div>
+        </main>
       </div>
 
-      {toast && <Toast message={toast} onDone={() => setToast(null)} />}
+      {toast && <Toast message={toast} onDone={clearToast} />}
     </div>
   );
 }

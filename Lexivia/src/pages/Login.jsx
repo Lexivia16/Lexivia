@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import Navbar from "../components/Navbar"
+import { AuthLayout, AuthSocialButtons, AuthField } from "../components/AuthLayout"
+import { ArrowUpRight, AlertCircle, LoaderCircle } from "lucide-react"
+import s from "../styles/auth.module.css"
 import { signIn, signInWithGoogle, signInWithGithub } from "../lib/auth"
 import { syncProfile } from "../lib/syncProfile"
 
@@ -85,206 +87,17 @@ export default function Login() {
     }
   }
 
-  return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "#f6f7fb",
-        fontFamily: "Inter, Arial, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-      }}
-    >
-      <Navbar />
+  const busy = loading || Boolean(oauthLoading)
 
-      <div
-        style={{
-          flex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "60px 20px",
-        }}
-      >
-        <div
-          style={{
-            background: "#fff",
-            borderRadius: "16px",
-            padding: "48px",
-            width: "100%",
-            maxWidth: "420px",
-            boxShadow: "0 4px 40px rgba(0,0,0,0.06)",
-            border: "1px solid #e8eaf2",
-          }}
-        >
-          <div style={{ textAlign: "center", marginBottom: "36px" }}>
-            <h1
-              style={{
-                fontSize: "26px",
-                fontWeight: 700,
-                color: "#0d0e14",
-                margin: "0 0 4px",
-              }}
-            >
-              Precision Architect
-            </h1>
-            <p style={{ fontSize: "11px", color: "#8892a4", margin: 0 }}>
-              AUTHENTICATION PROTOCOL v4.0
-            </p>
-          </div>
-
-          <form
-            onSubmit={handleLogin}
-            style={{
-              background: "#f6f7fb",
-              borderRadius: "12px",
-              padding: "28px",
-              border: "1px solid #e8eaf2",
-            }}
-          >
-            <div style={{ marginBottom: "16px" }}>
-              <label style={{ fontSize: "11px", color: "#8892a4" }}>
-                EMAIL ADDRESS
-              </label>
-              <input
-                name="email"
-                type="email"
-                value={form.email}
-                onChange={handleChange}
-                placeholder="researcher@precision.arch"
-                style={{
-                  width: "100%",
-                  padding: "10px",
-                  borderRadius: "8px",
-                  border: "1px solid #d6dae8",
-                  marginTop: "6px",
-                  boxSizing: "border-box",
-                }}
-              />
-            </div>
-
-            <div style={{ marginBottom: "20px" }}>
-              <label style={{ fontSize: "11px", color: "#8892a4" }}>
-                PASSWORD
-              </label>
-              <input
-                name="password"
-                type="password"
-                value={form.password}
-                onChange={handleChange}
-                placeholder="••••••••"
-                style={{
-                  width: "100%",
-                  padding: "10px",
-                  borderRadius: "8px",
-                  border: "1px solid #d6dae8",
-                  marginTop: "6px",
-                  boxSizing: "border-box",
-                }}
-              />
-            </div>
-
-            {error && (
-              <div
-                style={{
-                  background: "#ffe5e5",
-                  color: "#d8000c",
-                  padding: "10px",
-                  borderRadius: "6px",
-                  marginBottom: "12px",
-                  fontSize: "13px",
-                  textAlign: "center",
-                }}
-              >
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading || !!oauthLoading}
-              style={{
-                width: "100%",
-                padding: "13px",
-                background: loading ? "#8899ff" : "#1a2fff",
-                color: "#fff",
-                border: "none",
-                borderRadius: "8px",
-                fontWeight: 600,
-                cursor: loading || oauthLoading ? "not-allowed" : "pointer",
-              }}
-            >
-              {loading ? "Authenticating…" : "Initialize Login →"}
-            </button>
-
-            <div style={{ textAlign: "center", margin: "18px 0 14px" }}>
-              <span
-                style={{
-                  fontSize: "11px",
-                  letterSpacing: "1px",
-                  color: "#8892a4",
-                }}
-              >
-                OR CONTINUE WITH
-              </span>
-            </div>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: "12px",
-              }}
-            >
-              <button
-                type="button"
-                onClick={handleGoogleLogin}
-                disabled={loading || !!oauthLoading}
-                style={{
-                  padding: "10px",
-                  background: "#fff",
-                  border: "1px solid #d6dae8",
-                  borderRadius: "8px",
-                  fontSize: "13px",
-                  color: "#1d2333",
-                  cursor: loading || oauthLoading ? "not-allowed" : "pointer",
-                  fontWeight: 500,
-                }}
-              >
-                {oauthLoading === "google" ? "Opening…" : "⊞ Google"}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleGithubLogin}
-                disabled={loading || !!oauthLoading}
-                style={{
-                  padding: "10px",
-                  background: "#fff",
-                  border: "1px solid #d6dae8",
-                  borderRadius: "8px",
-                  fontSize: "13px",
-                  color: "#1d2333",
-                  cursor: loading || oauthLoading ? "not-allowed" : "pointer",
-                  fontWeight: 500,
-                }}
-              >
-                {oauthLoading === "github" ? "Opening…" : "⊙ GitHub"}
-              </button>
-            </div>
-
-            <p
-              style={{
-                textAlign: "center",
-                fontSize: "13px",
-                marginTop: "16px",
-              }}
-            >
-              New Investigator? <Link to="/signup">Sign Up</Link>
-            </p>
-          </form>
-        </div>
-      </div>
-    </div>
-  )
+  return <AuthLayout mode="login">
+    <AuthSocialButtons loading={oauthLoading} disabled={busy} onGoogle={handleGoogleLogin} onGithub={handleGithubLogin} />
+    <div className={s.divider}>or continue with email</div>
+    <form className={s.form} onSubmit={handleLogin} aria-busy={busy}>
+      {error && <div className={s.error} role="alert"><AlertCircle size={16} /><span>{error}</span></div>}
+      <AuthField label="Email address" name="email" type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={handleChange} disabled={busy} required />
+      <AuthField label="Password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" value={form.password} onChange={handleChange} disabled={busy} required />
+      <button type="submit" className={s.submit} disabled={busy}>{loading ? <><LoaderCircle size={17} className={s.spinner} /> Signing you in…</> : <>Log in <ArrowUpRight size={17} /></>}</button>
+    </form>
+    <p className={s.switchPrompt}>New to Lexivia? <Link to="/signup">Create an account</Link></p>
+  </AuthLayout>
 }

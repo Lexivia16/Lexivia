@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
+import Topbar from "../components/Topbar";
+import { ArrowLeft, ArrowRight, Check, Lightbulb, Sparkles } from "lucide-react";
 import "../styles/CreateCompetition.css";
+import "../styles/createCompetitionRefresh.css";
 import DatasetSection from "./DatasetSection";
 import { supabase } from "../config/supabase";
 import { notify, formatApiError } from "../components/Notify";
@@ -521,6 +524,14 @@ function CreateCompetition({ editMode = false }) {
     const isEditMode = editMode || Boolean(competitionId);
 
     const [currentStep, setCurrentStep] = useState(0);
+    const stepHeading = useRef(null);
+    const previousStep = useRef(0);
+    useEffect(() => {
+        if (previousStep.current === currentStep) return;
+        previousStep.current = currentStep;
+        stepHeading.current?.focus({ preventScroll: true });
+        stepHeading.current?.scrollIntoView({ block: "start" });
+    }, [currentStep]);
     const [submitting, setSubmitting] = useState(false);
     const [loadingEditData, setLoadingEditData] = useState(isEditMode);
     const [form, setForm] = useState(initialForm);
@@ -1168,6 +1179,10 @@ function CreateCompetition({ editMode = false }) {
         }
 
         setErrors(nextErrors);
+        if (Object.keys(nextErrors).length) {
+            stepHeading.current?.focus({ preventScroll: true });
+            stepHeading.current?.scrollIntoView({ block: "start" });
+        }
         return Object.keys(nextErrors).length === 0;
     };
 
@@ -1403,7 +1418,7 @@ function CreateCompetition({ editMode = false }) {
                     className={errors.competitionName ? "input-error" : ""}
                     type="text"
                     placeholder="e.g., Semantic Drift v4.2"
-                    value={form.competitionName}
+                    aria-label="Competition name" value={form.competitionName}
                     onChange={(e) => updateField("competitionName", e.target.value)}
                 />
                 <ErrorMessage name="competitionName" />
@@ -1415,7 +1430,7 @@ function CreateCompetition({ editMode = false }) {
                     className={errors.description ? "input-error" : ""}
                     rows="3"
                     placeholder="Describe the competition goal, task, and expected output..."
-                    value={form.description}
+                    aria-label="Description" value={form.description}
                     onChange={(e) => updateField("description", e.target.value)}
                 />
                 <ErrorMessage name="description" />
@@ -1427,7 +1442,7 @@ function CreateCompetition({ editMode = false }) {
                     <input
                         className={errors.startDate ? "input-error" : ""}
                         type="date"
-                        value={form.startDate}
+                        aria-label="Start date" value={form.startDate}
                         onChange={(e) => updateField("startDate", e.target.value)}
                     />
                     <ErrorMessage name="startDate" />
@@ -1438,7 +1453,7 @@ function CreateCompetition({ editMode = false }) {
                     <input
                         className={errors.endDate ? "input-error" : ""}
                         type="date"
-                        value={form.endDate}
+                        aria-label="End date" value={form.endDate}
                         onChange={(e) => updateField("endDate", e.target.value)}
                     />
                     <ErrorMessage name="endDate" />
@@ -1451,7 +1466,7 @@ function CreateCompetition({ editMode = false }) {
                     className={errors.prizePool ? "input-error" : ""}
                     type="number"
                     placeholder="e.g., 12500"
-                    value={form.prizePool}
+                    aria-label="Prize pool in USD" value={form.prizePool}
                     onChange={(e) => updateField("prizePool", e.target.value)}
                 />
                 <small>Optional. Leave empty if there is no prize.</small>
@@ -1479,7 +1494,7 @@ function CreateCompetition({ editMode = false }) {
                 <label className="switch">
                     <input
                         type="checkbox"
-                        checked={form.tracksEnabled}
+                        aria-label="Enable tracks" checked={form.tracksEnabled}
                         onChange={(e) => updateField("tracksEnabled", e.target.checked)}
                     />
                     <span className="slider"></span>
@@ -1498,7 +1513,7 @@ function CreateCompetition({ editMode = false }) {
                 <label className="switch">
                     <input
                         type="checkbox"
-                        checked={form.phasesEnabled}
+                        aria-label="Enable phases" checked={form.phasesEnabled}
                         onChange={(e) => updateField("phasesEnabled", e.target.checked)}
                     />
                     <span className="slider"></span>
@@ -1519,7 +1534,7 @@ function CreateCompetition({ editMode = false }) {
                 <label className="switch">
                     <input
                         type="checkbox"
-                        checked={form.participantSourcedData}
+                        aria-label="Enable participant data collection" checked={form.participantSourcedData}
                         onChange={(e) => updateField("participantSourcedData", e.target.checked)}
                     />
                     <span className="slider"></span>
@@ -1950,9 +1965,9 @@ function CreateCompetition({ editMode = false }) {
                                 </span>
                                 <div>
                                     <strong>Adjudication on Disagreement</strong>
-                                    <p style={{ margin: 0, fontSize: 12, color: "#6b7280" }}>{adjudicationText}</p>
+                                    <p style={{ margin: 0, fontSize: 12, color: "#7a8b9d" }}>{adjudicationText}</p>
                                     {dc.adjudicationEnabled && canTie && R >= smallestTeamSize && (
-                                        <p style={{ margin: "6px 0 0", fontSize: 12, color: "#92400e" }}>
+                                        <p style={{ margin: "6px 0 0", fontSize: 12, color: "#a37d35" }}>
                                             Note: a team with only {smallestTeamSize} member{smallestTeamSize === 1 ? "" : "s"} (the smallest
                                             allowed) has no extra annotator to break a tie. If its {R} annotators end in an exact tie, that
                                             sample stays uncompleted, and out of the final dataset, unless one of them changes their
@@ -2068,7 +2083,7 @@ function CreateCompetition({ editMode = false }) {
                     return <p className="create-card-subtitle">Phases total {total} days. Set the start and end dates in Basic Info to check them against the competition window.</p>;
                 const windowDays = Math.round((new Date(form.endDate) - new Date(form.startDate)) / 86400000) + 1;
                 return (
-                    <p className="create-card-subtitle" style={total > windowDays ? { color: "#c0392b", fontWeight: 600 } : undefined}>
+                    <p className="create-card-subtitle" style={total > windowDays ? { color: "#b96864", fontWeight: 600 } : undefined}>
                         Phases total {total} of {windowDays} days in the competition window.
                     </p>
                 );
@@ -2121,8 +2136,8 @@ function CreateCompetition({ editMode = false }) {
                                         style={{
                                             display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer",
                                             padding: "6px 12px", borderRadius: 999, fontSize: 13, fontWeight: 600,
-                                            border: on ? "1px solid #10b981" : "1px solid #d1d5db",
-                                            background: on ? "#ecfdf5" : "transparent",
+                                            border: on ? "1px solid #2bb8bf" : "1px solid #dfe7eb",
+                                            background: on ? "#edf8f6" : "transparent",
                                         }}
                                     >
                                         <input type="checkbox" checked={on} onChange={() => togglePhasePage(phase.id, pg.key)} />
@@ -2260,7 +2275,7 @@ function CreateCompetition({ editMode = false }) {
             {form.participantSourcedData && (
                 <div className="inner-panel">
                     <h4>Leaderboard Scoring</h4>
-                    <p style={{ margin: "0 0 14px", color: "#6b7280", fontSize: 13 }}>
+                    <p style={{ margin: "0 0 14px", color: "#7a8b9d", fontSize: 13 }}>
                         Standard scoring ranks submissions on the metric above alone. Combined
                         scoring also rewards the quality of the data each team contributed —
                         useful whenever teams source their own dataset.
@@ -2607,7 +2622,7 @@ function CreateCompetition({ editMode = false }) {
 
             <div className="inner-panel">
                 <h4>Join Method</h4>
-                <p style={{ margin: "0 0 14px", color: "#6b7280", fontSize: 13 }}>
+                <p style={{ margin: "0 0 14px", color: "#7a8b9d", fontSize: 13 }}>
                     How will participants or teams be accepted into this competition?
                 </p>
 
@@ -2640,8 +2655,8 @@ function CreateCompetition({ editMode = false }) {
                 {form.joinMethod === "manual" && (
                     <div style={{
                         marginTop: 12, padding: "10px 14px", borderRadius: 8,
-                        background: "#fffbeb", border: "1px solid #fcd34d",
-                        fontSize: 12, color: "#92400e",
+                        background: "#fff9eb", border: "1px solid #ead7a5",
+                        fontSize: 12, color: "#a37d35",
                     }}>
                         ⚠️ With manual approval you must actively review join requests from the
                         Organizer Dashboard → Join Requests tab.
@@ -2689,7 +2704,7 @@ function CreateCompetition({ editMode = false }) {
         if (savingDraft) {
             return (
                 <div className="create-card" style={{ textAlign: "center", padding: "48px 24px" }}>
-                    <p style={{ color: "#6b7280", fontSize: 14 }}>
+                    <p style={{ color: "#7a8b9d", fontSize: 14 }}>
                         ⏳ Saving draft to enable dataset upload…
                     </p>
                 </div>
@@ -2699,7 +2714,7 @@ function CreateCompetition({ editMode = false }) {
         if (draftError) {
             return (
                 <div className="create-card" style={{ textAlign: "center", padding: "48px 24px" }}>
-                    <p style={{ color: "#ef4444", fontSize: 14, marginBottom: 12 }}>
+                    <p style={{ color: "#b96864", fontSize: 14, marginBottom: 12 }}>
                         ⚠️ Could not save draft: {draftError}
                     </p>
                     <button
@@ -2741,7 +2756,7 @@ function CreateCompetition({ editMode = false }) {
 
     if (loadingEditData) {
         return (
-            <div className="create-page">
+            <div className="create-page create-refresh">
                 <Sidebar />
                 <div className="create-main">
                     <div className="create-content">
@@ -2755,27 +2770,34 @@ function CreateCompetition({ editMode = false }) {
     }
 
     return (
-        <div className="create-page">
+        <div className="create-page create-refresh">
             <Sidebar />
 
             <div className="create-main">
-                <div className="create-topbar">
-                    <h1>{isEditMode ? "Edit Competition" : "Create New Competition"}</h1>
-                    <div className="topbar-actions">
-                        <button type="button" className="topbar-text-btn" onClick={handleCancel}>
-                            Cancel
-                        </button>
-                    </div>
-                </div>
-
-                <div className="create-content">
+                <Topbar />
+                <main className="create-content">
+                    <header className="create-intro">
+                        <div><p className="create-eyebrow"><Sparkles size={13}/> ORGANIZER STUDIO</p>
+                        <h1>{isEditMode ? "Refine your challenge" : "Make room for the next big idea"}<span>.</span></h1>
+                        <p>Bring people, language, and data together. Shape your challenge one step at a time.</p></div>
+                        <button type="button" className="topbar-text-btn" onClick={handleCancel}><ArrowLeft size={15}/> Back to {isEditMode ? "organizer" : "competitions"}</button>
+                    </header>
+                    <div className="create-studio-grid">
+                    <aside className="create-guide">
+                        <span className="create-guide-icon"><Lightbulb size={21}/></span>
+                        <h2>A great challenge starts with clarity.</h2>
+                        <p>Describe the goal, define the data, and give participants a clear path to their first submission.</p>
+                        <div className="create-guide-current"><span>YOU’RE WORKING ON</span><strong>{wizardSteps[currentStep]?.label}</strong><small>Step {currentStep + 1} of {wizardSteps.length}</small></div>
+                        <p className="create-guide-note">Tracks, phases, and participant data collection are optional. Your setup adapts as you choose.</p>
+                    </aside>
+                    <div className="create-wizard">
                     <div className="wizard-head">
                         <div className="wizard-title-row">
-                            <h2>{isEditMode ? "Update Competition" : "Create Competition"}</h2>
+                            <h2 ref={stepHeading} tabIndex={-1}>{wizardSteps[currentStep]?.label}</h2>
                             <span>Step {currentStep + 1} of {wizardSteps.length}</span>
                         </div>
 
-                        <div className="wizard-progress">
+                        <div className="wizard-progress" role="progressbar" aria-label="Competition setup progress" aria-valuenow={currentStep + 1} aria-valuemin={0} aria-valuemax={wizardSteps.length}>
                             <div className="wizard-progress-fill" style={{ width: `${progressPercent}%` }} />
                         </div>
 
@@ -2784,6 +2806,7 @@ function CreateCompetition({ editMode = false }) {
                                 <button
                                     key={step.key}
                                     type="button"
+                                    aria-current={currentStep === index ? "step" : undefined}
                                     className={currentStep === index ? "wizard-tab active" : "wizard-tab"}
                                     onClick={() => {
                                         if (index <= currentStep) { setCurrentStep(index); return; }
@@ -2793,12 +2816,13 @@ function CreateCompetition({ editMode = false }) {
                                         setCurrentStep(index);
                                     }}
                                 >
-                                    {step.label}
+                                    <span className="wizard-step-number">{index < currentStep ? <Check size={11}/> : index + 1}</span>{step.label}
                                 </button>
                             ))}
                         </div>
                     </div>
 
+                    {Object.keys(errors).length > 0 && <p className="create-validation-summary" role="alert">Please review the highlighted fields before continuing.</p>}
                     {renderCurrentStep()}
 
                     <div className="wizard-footer">
@@ -2808,7 +2832,7 @@ function CreateCompetition({ editMode = false }) {
                             onClick={handlePrevious}
                             disabled={currentStep === 0 || submitting}
                         >
-                            Previous
+                            <ArrowLeft size={15}/> Previous
                         </button>
 
                         {currentStep < wizardSteps.length - 1 ? (
@@ -2818,7 +2842,7 @@ function CreateCompetition({ editMode = false }) {
                                 onClick={handleNext}
                                 disabled={submitting}
                             >
-                                Next Step
+                                Next Step <ArrowRight size={15}/>
                             </button>
                         ) : (
                             <button
@@ -2833,7 +2857,9 @@ function CreateCompetition({ editMode = false }) {
                             </button>
                         )}
                     </div>
-                </div>
+                    </div>
+                    </div>
+                </main>
             </div>
         </div>
     );

@@ -10,10 +10,12 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import Modal from "../components/Modal";
 import CompetitionSidebar from "../components/CompetitionSidebar";
 import { withPhaseGate } from "../components/PhaseGate";
 import CompetitionTopbar from "../components/CompetitionTopbar";
-import "../Styles/ExperimentRegistry.css";
+import "../styles/modelWorkflowRefresh.css";
+import "../styles/ExperimentRegistry.css";
 
 const API = "http://127.0.0.1:8000";
 
@@ -131,19 +133,9 @@ function metricBadgeClass(val) {
 
 // ─── Submit Modal ─────────────────────────────────────────────────────────────
 
-function SubmitModal({ run, primaryMetric, onClose, onConfirm, submitting, result }) {
+export function SubmitModal({ run, primaryMetric, onClose, onConfirm, submitting, result }) {
     return (
-        <div className="er-overlay" onClick={!submitting ? onClose : undefined}>
-            <div className="er-modal" onClick={(e) => e.stopPropagation()}>
-                <div className="er-modal-header">
-                    <span className="er-modal-title">Submit Model for Evaluation</span>
-                    {!submitting && (
-                        <button className="er-modal-close" onClick={onClose}>
-                            <IconXClose size={14} />
-                        </button>
-                    )}
-                </div>
-
+        <Modal className="er-modal" title="Submit model for evaluation" subtitle="Review your saved run before evaluation." onClose={() => { if (!submitting) onClose(); }}>
                 {!result ? (
                     <>
                         <div className="er-modal-body">
@@ -221,8 +213,7 @@ function SubmitModal({ run, primaryMetric, onClose, onConfirm, submitting, resul
                         </div>
                     </div>
                 )}
-            </div>
-        </div>
+        </Modal>
     );
 }
 
@@ -248,18 +239,6 @@ function ExperimentRegistry() {
     const [toast, setToast] = useState("");
     const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(""), 3000); };
 
-    // Force light background
-    useEffect(() => {
-        document.body.style.background = "#f4f6fa";
-        document.body.style.color = "#111827";
-        const root = document.getElementById("root");
-        if (root) root.style.background = "#f4f6fa";
-        return () => {
-            document.body.style.background = "";
-            document.body.style.color = "";
-            if (root) root.style.background = "";
-        };
-    }, []);
 
     // ── Fetch ─────────────────────────────────────────────────────────────────
 
@@ -446,9 +425,14 @@ function ExperimentRegistry() {
     const myRunsCount = data?.experiments?.filter((r) => r.is_mine).length ?? 0;
     const uniqueContributors = new Set(data?.experiments?.map((r) => r.user_id) ?? []).size;
 
+    return <ExperimentRegistryView bindings={{competitionId, data, taskType, primaryMetric, isOrganizerView, teamName, teamMemberCount, navigate, fetchRegistry, totalAll, myRunsCount, uniqueContributors, search, setSearch, onlyMine, setOnlyMine, toggleSort, sortArrow, experiments, setSelectedRun, setSubmitResult, selectedRun, closeModal, handleSubmit, submitting, submitResult, toast}}/>;
+}
+
+export function ExperimentRegistryView({bindings, sidebar=null}) {
+    const {competitionId, data, taskType, primaryMetric, isOrganizerView, teamName, teamMemberCount, navigate, fetchRegistry, totalAll, myRunsCount, uniqueContributors, search, setSearch, onlyMine, setOnlyMine, toggleSort, sortArrow, experiments, setSelectedRun, setSubmitResult, selectedRun, closeModal, handleSubmit, submitting, submitResult, toast} = bindings;
     return (
         <div className="er-root">
-            <CompetitionSidebar competitionId={competitionId} />
+            {sidebar || <CompetitionSidebar competitionId={competitionId} />}
 
             <div className="er-main">
                 <CompetitionTopbar
@@ -466,7 +450,7 @@ function ExperimentRegistry() {
                     <div className="er-page-header">
                         <div className="er-page-header-left">
                             <div className="er-page-eyebrow">EXPERIMENTAL WORKFLOW</div>
-                            <h1 className="er-page-title">Experiment Registry</h1>
+                            <h1 className="er-page-title">Every run tells a story<span>.</span></h1>
                             <div className="er-header-chips">
                                 {taskType && (
                                     <span className="er-task-chip">{taskType.replace(/_/g, " ")}</span>
@@ -541,7 +525,7 @@ function ExperimentRegistry() {
                         <div className="er-search-wrap">
                             <span className="er-search-icon"><IconSearch size={14} /></span>
                             <input
-                                className="er-search"
+                                aria-label="Search experiments" className="er-search"
                                 placeholder="Search by name, notes, resource tier…"
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}

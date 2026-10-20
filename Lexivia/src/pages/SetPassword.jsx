@@ -1,6 +1,9 @@
 // src/pages/SetPassword.jsx
 
 import { useState } from "react"
+import { AuthLayout, AuthField } from "../components/AuthLayout"
+import { AlertCircle, ArrowUpRight, LoaderCircle, ShieldCheck } from "lucide-react"
+import s from "../styles/auth.module.css"
 import { setPasswordForCurrentUser } from "../lib/auth"
 
 export default function SetPassword() {
@@ -18,6 +21,7 @@ export default function SetPassword() {
 
     const handleSubmit = async (e) => {
         e.preventDefault()
+        if (loading) return
         setError("")
 
         if (!form.password || !form.confirm) {
@@ -51,115 +55,14 @@ export default function SetPassword() {
         }
     }
 
-    return (
-        <div
-            style={{
-                minHeight: "100vh",
-                background: "#f6f7fb",
-                fontFamily: "Inter, Arial, sans-serif",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: "40px 20px",
-            }}
-        >
-            <div
-                style={{
-                    background: "#fff",
-                    borderRadius: "16px",
-                    padding: "36px",
-                    width: "100%",
-                    maxWidth: "420px",
-                    border: "1px solid #e8eaf2",
-                    boxShadow: "0 4px 40px rgba(0,0,0,0.06)",
-                }}
-            >
-                <div style={{ textAlign: "center", marginBottom: "28px" }}>
-                    <h1 style={{ fontSize: "24px", margin: "0 0 8px", color: "#0d0e14" }}>
-                        Set Your Password
-                    </h1>
-                    <p style={{ fontSize: "13px", color: "#8892a4", margin: 0 }}>
-                        This lets you log in later using either Google or email/password.
-                    </p>
-                </div>
-
-                {error && (
-                    <div
-                        style={{
-                            background: "#ffe5e5",
-                            color: "#d8000c",
-                            padding: "10px",
-                            borderRadius: "6px",
-                            marginBottom: "16px",
-                            fontSize: "13px",
-                            textAlign: "center",
-                        }}
-                    >
-                        {error}
-                    </div>
-                )}
-
-                <form onSubmit={handleSubmit}>
-                    <div style={{ marginBottom: "16px" }}>
-                        <label style={{ fontSize: "11px", color: "#8892a4" }}>
-                            PASSWORD
-                        </label>
-                        <input
-                            name="password"
-                            type="password"
-                            value={form.password}
-                            onChange={handleChange}
-                            placeholder="••••••••"
-                            style={{
-                                width: "100%",
-                                padding: "10px",
-                                borderRadius: "8px",
-                                border: "1px solid #d6dae8",
-                                marginTop: "6px",
-                                boxSizing: "border-box",
-                            }}
-                        />
-                    </div>
-
-                    <div style={{ marginBottom: "20px" }}>
-                        <label style={{ fontSize: "11px", color: "#8892a4" }}>
-                            CONFIRM PASSWORD
-                        </label>
-                        <input
-                            name="confirm"
-                            type="password"
-                            value={form.confirm}
-                            onChange={handleChange}
-                            placeholder="••••••••"
-                            style={{
-                                width: "100%",
-                                padding: "10px",
-                                borderRadius: "8px",
-                                border: "1px solid #d6dae8",
-                                marginTop: "6px",
-                                boxSizing: "border-box",
-                            }}
-                        />
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        style={{
-                            width: "100%",
-                            padding: "13px",
-                            background: loading ? "#8899ff" : "#1a2fff",
-                            color: "#fff",
-                            border: "none",
-                            borderRadius: "8px",
-                            fontWeight: 600,
-                            cursor: loading ? "not-allowed" : "pointer",
-                        }}
-                    >
-                        {loading ? "Saving…" : "Save Password →"}
-                    </button>
-                </form>
-            </div>
-        </div>
-    )
+    return <AuthLayout mode="set-password">
+        <div className={s.setupNote}><ShieldCheck size={19}/><p>Your Google sign-in stays available. This gives you another way to access your account.</p></div>
+        <form className={s.form} onSubmit={handleSubmit} aria-busy={loading}>
+            {error && <div className={s.error} role="alert"><AlertCircle size={16}/><span>{error}</span></div>}
+            <AuthField label="New password" name="password" type="password" autoComplete="new-password" placeholder="Create a password" hint="Use at least 6 characters." value={form.password} onChange={handleChange} disabled={loading} required minLength={6}/>
+            <AuthField label="Confirm password" name="confirm" type="password" autoComplete="new-password" placeholder="Enter your password again" value={form.confirm} onChange={handleChange} disabled={loading} required minLength={6}/>
+            <button type="submit" className={s.submit} disabled={loading}>{loading ? <><LoaderCircle size={17} className={s.spinner}/> Saving your password…</> : <>Save password <ArrowUpRight size={17}/></>}</button>
+        </form>
+        <p className={s.switchPrompt}>Once saved, you’ll go straight to your dashboard.</p>
+    </AuthLayout>
 }

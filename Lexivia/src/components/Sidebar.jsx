@@ -1,134 +1,62 @@
-import { NavLink, useLocation } from "react-router-dom";
-import "./Sidebar.css";
-import logo from "../assets/logo.png";
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, Database, House, Menu, Plus, Settings, Sparkles, Trophy, Users, X } from 'lucide-react'
+import { workspaceIdentity } from '../utils/workspaceIdentity'
+import s from '../styles/workspace.module.css'
+import BrandLogo from './BrandLogo'
 
-function Icon({ children }) {
-  return (
-    <span className="sidebar-icon" aria-hidden="true">
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {children}
-      </svg>
-    </span>
-  );
-}
+const links = [['/dashboard', 'Home', House], ['/competitions', 'Competitions', Trophy], ['/datasets', 'Datasets', Database], ['/teams', 'Teams', Users]]
 
-function Sidebar() {
-  const location = useLocation();
+export default function Sidebar() {
+  const { pathname } = useLocation()
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('lexivia.sidebar.collapsed') === 'true')
+  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 760px)').matches)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const sidebar = useRef(null)
+  const toggleButton = useRef(null)
+  const identity = workspaceIdentity()
 
-  const competitionsActive =
-    location.pathname === "/competitions" ||
-    location.pathname === "/create-competition" ||
-    location.pathname.startsWith("/competitions/") ||
-    location.pathname.startsWith("/edit-competition/");
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 760px)')
+    const change = event => { setMobile(event.matches); setMobileOpen(false) }
+    query.addEventListener('change', change)
+    return () => query.removeEventListener('change', change)
+  }, [])
 
-  return (
-    <aside className="sidebar">
-      <div>
-        <NavLink to="/dashboard" className="sidebar-brand">
-          <img src={logo} alt="Lexivia logo" className="sidebar-logo" />
-        </NavLink>
+  useEffect(() => {
+    if (!mobileOpen) return
+    const close = event => {
+      if (event.key === 'Escape') { setMobileOpen(false); toggleButton.current?.focus() }
+      if (event.key === 'Tab') {
+        const controls = [...sidebar.current.querySelectorAll('a[href], button')].filter(element => element.offsetParent !== null)
+        const first = controls[0]
+        const last = controls[controls.length - 1]
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+      }
+    }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [mobileOpen])
 
-        <nav className="sidebar-nav">
-          <NavLink
-            to="/dashboard"
-            className={({ isActive }) =>
-              isActive ? "sidebar-link active" : "sidebar-link"
-            }
-          >
-            <Icon>
-              <rect x="3" y="3" width="7" height="7" rx="1.5" />
-              <rect x="14" y="3" width="7" height="7" rx="1.5" />
-              <rect x="14" y="14" width="7" height="7" rx="1.5" />
-              <rect x="3" y="14" width="7" height="7" rx="1.5" />
-            </Icon>
-            <span>Dashboard</span>
-          </NavLink>
+  const toggle = () => {
+    if (mobile) setMobileOpen(value => !value)
+    else setCollapsed(value => { localStorage.setItem('lexivia.sidebar.collapsed', String(!value)); return !value })
+  }
+  const isCompetition = pathname === '/create-competition' || pathname.startsWith('/edit-competition/') || pathname.startsWith('/competitions')
+  const navLink = (to, label, Icon, active) => <NavLink key={to} to={to} title={label} aria-label={label} onClick={() => setMobileOpen(false)} className={({ isActive }) => `${s.navLink} ${(active ?? isActive) ? s.navActive : ''}`}><Icon size={19} strokeWidth={1.7} /><span>{label}</span></NavLink>
 
-          <NavLink
-            to="/competitions"
-            className={competitionsActive ? "sidebar-link active" : "sidebar-link"}
-          >
-            <Icon>
-              <path d="M8 21h8" />
-              <path d="M12 17v4" />
-              <path d="M7 4h10v4a5 5 0 0 1-10 0V4z" />
-              <path d="M7 6H4a2 2 0 0 0 2 4h1" />
-              <path d="M17 6h3a2 2 0 0 1-2 4h-1" />
-            </Icon>
-            <span>Competitions</span>
-          </NavLink>
-
-          <NavLink
-            to="/teams"
-            className={({ isActive }) =>
-              isActive ? "sidebar-link active" : "sidebar-link"
-            }
-          >
-            <Icon>
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </Icon>
-            <span>Teams</span>
-          </NavLink>
-
-          <NavLink
-            to="/datasets"
-            className={({ isActive }) =>
-              isActive ? "sidebar-link active" : "sidebar-link"
-            }
-          >
-            <Icon>
-              <ellipse cx="12" cy="5" rx="8" ry="3" />
-              <path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5" />
-              <path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" />
-            </Icon>
-            <span>Datasets</span>
-          </NavLink>
-        </nav>
-      </div>
-
-      <div className="sidebar-bottom">
-        <NavLink
-          to="/resources"
-          className={({ isActive }) =>
-            isActive ? "sidebar-link active" : "sidebar-link"
-          }
-        >
-          <Icon>
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-            <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5z" />
-            <path d="M8 6h8" />
-            <path d="M8 10h6" />
-          </Icon>
-          <span>Resources</span>
-        </NavLink>
-
-        <NavLink
-          to="/profile/settings"
-          className={({ isActive }) =>
-            isActive ? "sidebar-link active" : "sidebar-link"
-          }
-        >
-          <Icon>
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.05.05a2 2 0 1 1-2.83 2.83l-.05-.05a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.04 1.56V22a2 2 0 0 1-4 0v-.08a1.7 1.7 0 0 0-1.04-1.56 1.7 1.7 0 0 0-1.87.34l-.05.05a2 2 0 1 1-2.83-2.83l.05-.05A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.04H3a2 2 0 0 1 0-4h.04A1.7 1.7 0 0 0 4.6 8.4a1.7 1.7 0 0 0-.34-1.87l-.05-.05a2 2 0 1 1 2.83-2.83l.05.05A1.7 1.7 0 0 0 8.96 4.04 1.7 1.7 0 0 0 10 2.48V2a2 2 0 0 1 4 0v.48a1.7 1.7 0 0 0 1.04 1.56 1.7 1.7 0 0 0 1.87-.34l.05-.05a2 2 0 1 1 2.83 2.83l-.05.05A1.7 1.7 0 0 0 19.4 8.4a1.7 1.7 0 0 0 1.56 1.56H21a2 2 0 0 1 0 4h-.04A1.7 1.7 0 0 0 19.4 15z" />
-          </Icon>
-          <span>Settings</span>
-        </NavLink>
+  return <div className={`${s.sidebarSlot} ${collapsed ? s.collapsed : ''} ${mobileOpen ? s.mobileOpen : ''}`}>
+    {mobileOpen && <button type="button" className={s.scrim} onClick={() => setMobileOpen(false)} aria-label="Close navigation" />}
+    <aside ref={sidebar} className={s.sidebar} aria-label="Workspace navigation" role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen ? true : undefined}>
+      <div className={s.sidebarHeader}><Link to="/dashboard" className={s.wordmark} aria-label="Lexivia home"><BrandLogo compact={mobile ? !mobileOpen : collapsed} /></Link><button type="button" ref={toggleButton} className={s.collapseButton} onClick={toggle} aria-label={mobile ? (mobileOpen ? 'Close navigation' : 'Open navigation') : (collapsed ? 'Expand sidebar' : 'Collapse sidebar')} aria-expanded={mobile ? mobileOpen : !collapsed}>{mobile ? (mobileOpen ? <X size={17} /> : <Menu size={18} />) : (collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />)}</button></div>
+      <Link className={s.createButton} to="/create-competition" title="Create competition" aria-label="Create competition" onClick={() => setMobileOpen(false)}><Plus size={19} /><span>Create competition</span></Link>
+      <span className={s.navLabel}>WORKSPACE</span>
+      <nav className={s.nav} aria-label="Main workspace navigation">{links.map(([to, label, Icon]) => navLink(to, label, Icon, to === '/competitions' ? isCompetition : undefined))}</nav>
+      <div className={s.sidebarBottom}><div className={s.curiosityCard}><Sparkles size={18} /><strong>A little curiosity.<br />A new possibility.</strong><Link to="/resources" onClick={() => setMobileOpen(false)}>Find your inspiration <ArrowUpRight size={13} /></Link></div>
+        <nav className={s.nav} aria-label="Help and account navigation">{navLink('/resources', 'Resources', BookOpen)}{navLink('/profile/settings', 'Settings', Settings)}</nav>
+        <Link className={s.sidebarUser} to="/profile" title="Your profile" aria-label="Your profile" onClick={() => setMobileOpen(false)}><span className={s.userAvatar}>{identity.initials}</span><span><strong>{identity.name}</strong><small>Your personal workspace</small></span><ChevronRight size={14} /></Link>
       </div>
     </aside>
-  );
+  </div>
 }
-
-export default Sidebar;
