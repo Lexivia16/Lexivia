@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useLocation, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Menu, X, LockKeyhole, Sparkles, Settings, CircleHelp } from "lucide-react";
@@ -148,6 +149,7 @@ function CompetitionSidebar({ competitionId: propCompetitionId, competitionTitle
 }
 
 export function CompetitionSidebarView({ competitionId, competitionTitle, access }) {
+  useInterfaceLanguage();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("lexivia.sidebar.collapsed") === "true");
@@ -187,18 +189,18 @@ export function CompetitionSidebarView({ competitionId, competitionTitle, access
   const currentPhase = access?.enabled ? access.current : null;
   const go = to => { setOpen(false); navigate(to); };
   return <div className={`${s.slot} ${collapsed ? s.collapsed : ""} ${open ? s.open : ""}`}>
-    {open && <button className={s.scrim} aria-label="Close workspace navigation" onClick={() => setOpen(false)} />}
-    <aside ref={sidebar} className={s.sidebar} aria-label="Competition workspace" role={open ? "dialog" : undefined} aria-modal={open ? true : undefined}>
-      <div className={s.brandRow}><Link to="/dashboard" className={s.wordmark} aria-label="Lexivia home"><BrandLogo compact={mobile ? !open : collapsed} /></Link><button ref={toggleButton} className={s.toggle} onClick={toggle} aria-label={mobile ? (open ? "Close workspace navigation" : "Open workspace navigation") : (collapsed ? "Expand workspace sidebar" : "Collapse workspace sidebar")} aria-expanded={mobile ? open : !collapsed}>{mobile ? (open ? <X size={18}/> : <Menu size={18}/>) : (collapsed ? <ChevronRight size={16}/> : <ChevronLeft size={16}/>)}</button></div>
-      <Link to="/competitions" className={s.back} title="All competitions" aria-label="All competitions" onClick={() => setOpen(false)}><ArrowLeft size={16}/><span>All competitions</span></Link>
-      <div className={s.identity}><span>YOUR CHALLENGE</span><strong title={competitionTitle}>{competitionTitle}</strong></div>
-      <Link to={basePath} className={s.overview} title="Competition overview" aria-label="Competition overview" onClick={() => setOpen(false)}><ArrowUpRight size={18}/><span>Challenge overview</span></Link>
-      {access?.enabled && (currentPhase || access.state === "not_started") && <div className={s.phase}><span>Current phase</span><strong>{currentPhase?.name || "Not started yet"}</strong></div>}
-      <nav className={s.nav} aria-label="Competition pages">{NAV_ITEMS.map((item,index) => {
+    {open && <button className={s.scrim} aria-label={__msg("Close workspace navigation")} onClick={() => setOpen(false)} />}
+    <aside ref={sidebar} className={s.sidebar} aria-label={__msg("Competition workspace")} role={open ? "dialog" : undefined} aria-modal={open ? true : undefined}>
+      <div className={s.brandRow}><Link to="/dashboard" className={s.wordmark} aria-label={__msg("Lexivia home")}><BrandLogo compact={mobile ? !open : collapsed} /></Link><button ref={toggleButton} className={s.toggle} onClick={toggle} aria-label={mobile ? (open ? __msg("Close workspace navigation") : __msg("Open workspace navigation")) : (collapsed ? __msg("Expand workspace sidebar") : __msg("Collapse workspace sidebar"))} aria-expanded={mobile ? open : !collapsed}>{mobile ? (open ? <X size={18}/> : <Menu size={18}/>) : (collapsed ? <ChevronRight size={16}/> : <ChevronLeft size={16}/>)}</button></div>
+      <Link to="/competitions" className={s.back} title={__msg("All competitions")} aria-label={__msg("All competitions")} onClick={() => setOpen(false)}><ArrowLeft size={16}/><span>{__msg("All competitions")}</span></Link>
+      <div className={s.identity}><span>{__msg("YOUR CHALLENGE")}</span><strong title={competitionTitle}>{competitionTitle}</strong></div>
+      <Link to={basePath} className={s.overview} title={__msg("Competition overview")} aria-label={__msg("Competition overview")} onClick={() => setOpen(false)}><ArrowUpRight size={18}/><span>{__msg("Challenge overview")}</span></Link>
+      {access?.enabled && (currentPhase || access.state === "not_started") && <div className={s.phase}><span>{__msg("Current phase")}</span><strong>{currentPhase?.name || __msg("Not started yet")}</strong></div>}
+      <nav className={s.nav} aria-label={__msg("Competition pages")}>{NAV_ITEMS.map((item,index) => {
         const locked = isPageLocked(access,item.key), active = pathname === `${basePath}/${item.path}` || pathname.startsWith(`${basePath}/${item.path}/`);
-        return <div key={item.key}>{(index === 0 || index === 4) && <div className={s.sectionLabel}>{index === 0 ? "DATA LAB" : "MODEL LAB"}</div>}<Link to={`${basePath}/${item.path}`} className={`${s.navItem} ${active ? s.active : ""} ${locked ? s.locked : ""}`} aria-current={active ? "page" : undefined} aria-label={`${item.label}${locked ? " — locked in the current phase" : ""}`} title={`${item.label}${locked ? " · Locked in the current phase" : ""}`} onClick={() => setOpen(false)}>{item.icon}<span className={s.itemLabel}>{item.label}</span>{locked && <LockKeyhole size={12} className={s.lock} aria-hidden="true"/>}</Link></div>;
+        return <div key={item.key}>{(index === 0 || index === 4) && <div className={s.sectionLabel}>{index === 0 ? __msg("DATA LAB") : __msg("MODEL LAB")}</div>}<Link to={`${basePath}/${item.path}`} className={`${s.navItem} ${active ? s.active : ""} ${locked ? s.locked : ""}`} aria-current={active ? "page" : undefined} aria-label={`${__msg(item.label)}${locked ? " — " + __msg("Locked in the current phase") : ""}`} title={`${__msg(item.label)}${locked ? " · " + __msg("Locked in the current phase") : ""}`} onClick={() => setOpen(false)}>{item.icon}<span className={s.itemLabel}>{__msg(item.label)}</span>{locked && <LockKeyhole size={12} className={s.lock} aria-hidden="true"/>}</Link></div>;
       })}</nav>
-      <div className={s.bottom}><div className={s.note}><Sparkles size={17}/><p>One idea can make<br/>a world of difference.</p></div><button className={s.utility} title="Settings" aria-label="Settings" onClick={() => go('/profile/settings')}><Settings size={18}/><span>Settings</span></button><button className={s.utility} title="Competition support" aria-label="Competition support" onClick={() => go(`${basePath}/support`)}><CircleHelp size={18}/><span>Support</span></button><Link to="/profile" className={s.user} aria-label="Your profile" title="Your profile" onClick={() => setOpen(false)}><span className={s.avatar}>{identity.initials}</span><span className={s.userCopy}><strong>{identity.name}</strong><small>Your personal workspace</small></span><ChevronRight size={14}/></Link></div>
+      <div className={s.bottom}><div className={s.note}><Sparkles size={17}/><p>{__msg("One idea can make")}<br/>{__msg("a world of difference.")}</p></div><button className={s.utility} title={__msg("Settings")} aria-label={__msg("Settings")} onClick={() => go('/profile/settings')}><Settings size={18}/><span>{__msg("Settings")}</span></button><button className={s.utility} title={__msg("Competition support")} aria-label={__msg("Competition support")} onClick={() => go(`${basePath}/support`)}><CircleHelp size={18}/><span>{__msg("Support")}</span></button><Link to="/profile" className={s.user} aria-label={__msg("Your profile")} title={__msg("Your profile")} onClick={() => setOpen(false)}><span className={s.avatar}>{identity.initials}</span><span className={s.userCopy}><strong>{identity.name}</strong><small>{__msg("Your personal workspace")}</small></span><ChevronRight size={14}/></Link></div>
     </aside>
   </div>;
 }

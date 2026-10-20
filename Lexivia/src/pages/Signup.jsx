@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { AuthLayout, AuthSocialButtons, AuthField } from "../components/AuthLayout"
@@ -10,6 +11,7 @@ import { syncProfile } from "../lib/syncProfile"
 const REDIRECT_URL = `${window.location.origin}/auth/callback`
 
 export default function Signup() {
+  useInterfaceLanguage();
   const [form, setForm] = useState({ full_name: "", email: "", password: "", confirm: "" })
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
@@ -102,19 +104,19 @@ export default function Signup() {
 
   return <AuthLayout mode="signup">
     <AuthSocialButtons loading={oauthLoading} disabled={busy} onGoogle={() => handleOAuth("google")} onGithub={() => handleOAuth("github")} />
-    <div className={s.divider}>or sign up with email</div>
+    <div className={s.divider}>{__msg("or sign up with email")}</div>
     <form className={s.form} onSubmit={handleSignup} aria-busy={loading || Boolean(oauthLoading)}>
-      {error && <div className={s.error} role="alert"><AlertCircle size={16} /><span>{error}</span></div>}
+      {error && <div className={s.error} role="alert"><AlertCircle size={16} /><span>{__msg(error)}</span></div>}
       {success && <div className={s.success} role="status"><MailCheck size={18} /><span>{success}</span></div>}
-      <AuthField label="Full name" name="full_name" autoComplete="name" placeholder="Your full name" value={form.full_name} onChange={handleChange} disabled={busy} required />
-      <AuthField label="Email address" name="email" type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={handleChange} disabled={busy} required />
+      <AuthField label={__msg("Full name")} name="full_name" autoComplete="name" placeholder={__msg("Your full name")} value={form.full_name} onChange={handleChange} disabled={busy} required />
+      <AuthField label={__msg("Email address")} name="email" type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={handleChange} disabled={busy} required />
       <div className={s.passwordPair}>
-        <AuthField label="Password" name="password" type="password" autoComplete="new-password" placeholder="Create a password" value={form.password} onChange={handleChange} disabled={busy} required />
-        <AuthField label="Confirm password" name="confirm" type="password" autoComplete="new-password" placeholder="Repeat password" value={form.confirm} onChange={handleChange} disabled={busy} required />
+        <AuthField label={__msg("Password")} name="password" type="password" autoComplete="new-password" placeholder={__msg("Create a password")} value={form.password} onChange={handleChange} disabled={busy} required />
+        <AuthField label={__msg("Confirm password")} name="confirm" type="password" autoComplete="new-password" placeholder={__msg("Repeat password")} value={form.confirm} onChange={handleChange} disabled={busy} required />
       </div>
-      <p className={s.passwordHint}>Use at least 6 characters for your password.</p>
-      <button type="submit" className={s.submit} disabled={busy}>{loading ? <><LoaderCircle size={17} className={s.spinner} /> Creating your account…</> : success ? 'Check your inbox' : <>Create account <ArrowUpRight size={17} /></>}</button>
+      <p className={s.passwordHint}>{__msg("Use at least 6 characters for your password.")}</p>
+      <button type="submit" className={s.submit} disabled={busy}>{loading ? <><LoaderCircle size={17} className={s.spinner} />{" "}{__msg("Creating your account…")}</> : success ? __msg("Check your inbox") : <>{__msg("Create account")}{" "}<ArrowUpRight size={17} /></>}</button>
     </form>
-    <p className={s.switchPrompt}>Already have an account? <Link to="/login">Log in</Link></p>
+    <p className={s.switchPrompt}>{__msg("Already have an account?")}{" "}<Link to="/login">{__msg("Log in")}</Link></p>
   </AuthLayout>
 }

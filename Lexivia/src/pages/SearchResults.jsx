@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
@@ -5,6 +6,7 @@ import Topbar from "../components/Topbar";
 import "../styles/SearchResults.css";
 
 function SearchResults() {
+  useInterfaceLanguage();
     const location = useLocation();
     const navigate = useNavigate();
 
@@ -88,8 +90,8 @@ function SearchResults() {
 
             <div className="competitions-main">
                 <Topbar
-                    title={cleanQuery ? `Search results for "${cleanQuery}"` : "Search"}
-                    subtitle="Results across competitions, datasets, teams, and platform content."
+                    title={cleanQuery ? __msg("Search results for \"{value0}\"", {value0: cleanQuery}) : __msg("Search")}
+                    subtitle={__msg("Results across competitions, datasets, teams, and platform content.")}
                 />
 
                 <div className="search-body">
@@ -102,18 +104,16 @@ function SearchResults() {
                     </div>
 
                     {!cleanQuery ? (
-                        <div className="empty-search">
-                            Start typing to search competitions, teams, and datasets.
-                        </div>
+                        <div className="empty-search">{" "}{__msg("Start typing to search competitions, teams, and datasets.")}{" "}</div>
                     ) : loading ? (
-                        <p>Searching...</p>
+                        <p>{__msg("Searching...")}</p>
                     ) : (
                         <>
                             <section className="search-section">
-                                <h2>Competitions</h2>
+                                <h2>{__msg("Competitions")}</h2>
 
                                 {competitions.length === 0 ? (
-                                    <div className="empty-search">No competitions found.</div>
+                                    <div className="empty-search">{__msg("No competitions found.")}</div>
                                 ) : (
                                     <div className="search-grid">
                                         {competitions.map((item) => (
@@ -123,8 +123,8 @@ function SearchResults() {
                                                 onClick={() => navigate(`/competitions/${item.id}`)}
                                             >
                                                 <div>
-                                                    <h3>{item.title}</h3>
-                                                    <p>{item.description}</p>
+                                                    <h3 dir="auto">{item.title}</h3>
+                                                    <p dir="auto">{item.description}</p>
                                                 </div>
 
                                                 <button
@@ -143,10 +143,10 @@ function SearchResults() {
                             </section>
 
                             <section className="search-section">
-                                <h2>Teams</h2>
+                                <h2>{__msg("Teams")}</h2>
 
                                 {teams.length === 0 ? (
-                                    <div className="empty-search">No teams found.</div>
+                                    <div className="empty-search">{__msg("No teams found.")}</div>
                                 ) : (
                                     <div className="search-grid">
                                         {teams.map((team) => (
@@ -157,7 +157,7 @@ function SearchResults() {
                                             >
                                                 <div>
                                                     <h3>{team.name}</h3>
-                                                    <p>{team.description || "No description"}</p>
+                                                    <p>{team.description || __msg("No description")}</p>
                                                 </div>
 
                                                 <button
@@ -176,10 +176,10 @@ function SearchResults() {
                             </section>
 
                             <section className="search-section">
-                                <h2>Datasets</h2>
+                                <h2>{__msg("Datasets")}</h2>
 
                                 {datasets.length === 0 ? (
-                                    <div className="empty-search">No datasets found.</div>
+                                    <div className="empty-search">{__msg("No datasets found.")}</div>
                                 ) : (
                                     <div className="search-grid">
                                         {datasets.map((dataset) => (
@@ -190,7 +190,7 @@ function SearchResults() {
                                             >
                                                 <div>
                                                     <h3>{dataset.name}</h3>
-                                                    <p>{dataset.description || "No description"}</p>
+                                                    <p>{dataset.description || __msg("No description")}</p>
                                                 </div>
 
                                                 <button

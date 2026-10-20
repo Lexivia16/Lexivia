@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 /**
  * PhaseGate.jsx
  *
@@ -31,10 +32,11 @@ const PAGE_LABELS = {
 function fmt(d) {
   if (!d) return "";
   const x = new Date(`${d}T00:00:00`);
-  return Number.isNaN(x.getTime()) ? d : x.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  return Number.isNaN(x.getTime()) ? d : x.toLocaleDateString(document.documentElement.lang, { month: "short", day: "numeric", year: "numeric" });
 }
 
 function LockedScreen({ competitionId, pageKey, access }) {
+  useInterfaceLanguage();
   const navigate = useNavigate();
   const current = access.current;
   const notStarted = access.state === "not_started";
@@ -53,19 +55,19 @@ function LockedScreen({ competitionId, pageKey, access }) {
             <path d="M8 11V7a4 4 0 0 1 8 0v4" />
           </svg>
         </div>
-        <h2 className="pg-title">{label} is locked right now</h2>
+        <h2 className="pg-title">{__msg(label)}{" "}{__msg("is locked right now")}</h2>
 
         {notStarted ? (
-          <p className="pg-sub">The competition hasn't started yet{access.starts_on ? ` — it begins on ${fmt(access.starts_on)}` : ""}.</p>
+          <p className="pg-sub">{__msg("The competition hasn't started yet")}{access.starts_on ? __msg(" — it begins on {value0}", {value0: fmt(access.starts_on)}) : ""}.</p>
         ) : (
           <>
-            <p className="pg-sub">You're not allowed to open this page during the current phase of the competition.</p>
+            <p className="pg-sub">{__msg("You're not allowed to open this page during the current phase of the competition.")}</p>
             {current && (
               <div className="pg-phase">
-                <div className="pg-phase-label">Current phase · {current.order} of {access.phases.length}</div>
+                <div className="pg-phase-label">{__msg("Current phase ·")}{" "}{current.order}{" "}{__msg("of")}{" "}{access.phases.length}</div>
                 <div className="pg-phase-name">{current.name}</div>
                 {current.description && <p className="pg-phase-desc">{current.description}</p>}
-                {current.ends_on && <p className="pg-phase-desc" style={{ marginTop: 6, color: "var(--lx-muted, #6b7280)" }}>Ends {fmt(current.ends_on)}</p>}
+                {current.ends_on && <p className="pg-phase-desc" style={{ marginTop: 6, color: "var(--lx-muted, #6b7280)" }}>{__msg("Ends")}{" "}{fmt(current.ends_on)}</p>}
               </div>
             )}
           </>
@@ -73,14 +75,14 @@ function LockedScreen({ competitionId, pageKey, access }) {
 
         {unlockPhase && (
           <p className="pg-sub">
-            <strong>{label}</strong> opens in the phase <strong>{unlockPhase.name}</strong>
-            {unlockPhase.starts_on ? `, starting ${fmt(unlockPhase.starts_on)}` : ""}.
+            <strong>{__msg(label)}</strong>{" "}{__msg("opens in the phase")}{" "}<strong>{unlockPhase.name}</strong>
+            {unlockPhase.starts_on ? __msg(", starting {value0}", {value0: fmt(unlockPhase.starts_on)}) : ""}.
           </p>
         )}
 
         {open.length > 0 && (
           <>
-            <div className="pg-section">Open in this phase</div>
+            <div className="pg-section">{__msg("Open in this phase")}</div>
             <div className="pg-actions">
               {open.map((k) => (
                 <button key={k} type="button" className="pg-btn" onClick={() => navigate(`/competitions/${competitionId}/${k}`)}>
@@ -93,7 +95,7 @@ function LockedScreen({ competitionId, pageKey, access }) {
 
         {(access.phases || []).length > 1 && (
           <>
-            <div className="pg-section">Timeline</div>
+            <div className="pg-section">{__msg("Timeline")}</div>
             <ul className="pg-timeline">
               {access.phases.map((p) => (
                 <li key={p.id ?? p.order} className={p.status}>
@@ -111,6 +113,7 @@ function LockedScreen({ competitionId, pageKey, access }) {
 
 export function withPhaseGate(Page, pageKey) {
   function Gated(props) {
+  useInterfaceLanguage();
     const params = useParams();
     const competitionId = params.id ?? params.competitionId;
     const { loading, access } = usePhaseAccess(competitionId);
@@ -119,7 +122,7 @@ export function withPhaseGate(Page, pageKey) {
       return (
         <div className="pg-shell">
           <CompetitionSidebar competitionId={competitionId} />
-          <div className="pg-loading">Loading…</div>
+          <div className="pg-loading">{__msg("Loading…")}</div>
         </div>
       );
     }

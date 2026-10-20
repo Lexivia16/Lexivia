@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "../config/supabase.js";
@@ -148,11 +149,12 @@ print('Model saved to model.pkl')
 `;
 
 function ResBar({ label, value, pct }) {
+  useInterfaceLanguage();
     const color = pct > 75 ? "#ad914f" : "#398c92";
 
     return (
         <div className="ws-resbar">
-            <span className="ws-resbar-label">{label}</span>
+            <span className="ws-resbar-label">{__msg(label)}</span>
             <div className="ws-resbar-track">
                 <div
                     className="ws-resbar-fill"
@@ -165,6 +167,7 @@ function ResBar({ label, value, pct }) {
 }
 
 export function SaveModal({ saving, onClose, onSave }) {
+  useInterfaceLanguage();
     const [form, setForm] = useState({
         name: "",
         notes: "",
@@ -178,9 +181,9 @@ export function SaveModal({ saving, onClose, onSave }) {
         setForm((prev) => ({ ...prev, [key]: e.target.value }));
 
     return (
-        <Modal className="ws-modal" title="Keep a model worth exploring" subtitle="Save this run and its training details to your experiment registry." onClose={() => { if (!saving) onClose(); }}>
+        <Modal className="ws-modal" title={__msg("Keep a model worth exploring")} subtitle={__msg("Save this run and its training details to your experiment registry.")} onClose={() => { if (!saving) onClose(); }}>
                 <div className="ws-modal-body">
-                    <label className="ws-modal-label" htmlFor="run-name">Model Name *</label>
+                    <label className="ws-modal-label" htmlFor="run-name">{__msg("Model Name *")}</label>
                     <input id="run-name"
                         className="ws-modal-input"
                         value={form.name}
@@ -188,7 +191,7 @@ export function SaveModal({ saving, onClose, onSave }) {
                         placeholder="bert-classifier-v1"
                     />
 
-                    <label className="ws-modal-label" htmlFor="run-file">Model File</label>
+                    <label className="ws-modal-label" htmlFor="run-file">{__msg("Model File")}</label>
                     <input id="run-file"
                         className="ws-modal-input"
                         value={form.model_filename}
@@ -196,12 +199,12 @@ export function SaveModal({ saving, onClose, onSave }) {
                         placeholder="model.pkl"
                     />
 
-                    <label className="ws-modal-label" htmlFor="run-notes">Notes</label>
+                    <label className="ws-modal-label" htmlFor="run-notes">{__msg("Notes")}</label>
                     <textarea id="run-notes"
                         className="ws-modal-input ws-modal-textarea"
                         value={form.notes}
                         onChange={update("notes")}
-                        placeholder="Training notes..."
+                        placeholder={__msg("Training notes...")}
                     />
 
                     <div className="ws-modal-row3">
@@ -215,7 +218,7 @@ export function SaveModal({ saving, onClose, onSave }) {
                         </div>
 
                         <div>
-                            <label className="ws-modal-label" htmlFor="run-batch">Batch</label>
+                            <label className="ws-modal-label" htmlFor="run-batch">{__msg("Batch")}</label>
                             <input id="run-batch"
                                 className="ws-modal-input"
                                 value={form.batch_size}
@@ -224,7 +227,7 @@ export function SaveModal({ saving, onClose, onSave }) {
                         </div>
 
                         <div>
-                            <label className="ws-modal-label" htmlFor="run-epochs">Epochs</label>
+                            <label className="ws-modal-label" htmlFor="run-epochs">{__msg("Epochs")}</label>
                             <input id="run-epochs"
                                 className="ws-modal-input"
                                 value={form.epochs}
@@ -238,7 +241,7 @@ export function SaveModal({ saving, onClose, onSave }) {
                         disabled={saving || !form.name.trim()}
                         onClick={() => onSave(form)}
                     >
-                        {saving ? "Saving..." : "Save Model"}
+                        {saving ? __msg("Saving...") : __msg("Save Model")}
                     </button>
                 </div>
         </Modal>
@@ -246,6 +249,7 @@ export function SaveModal({ saving, onClose, onSave }) {
 }
 
 function Experiments() {
+  useInterfaceLanguage();
     const { competitionId } = useParams();
 
     const [competition, setCompetition] = useState(null);
@@ -814,7 +818,7 @@ function Experiments() {
         return (
             <div className="ws-boot">
                 <div className="ws-boot-spinner" />
-                <span>Initializing workspace...</span>
+                <span>{__msg("Initializing workspace...")}</span>
             </div>
         );
     }
@@ -823,9 +827,7 @@ function Experiments() {
         return (
             <div className="ws-boot">
                 <span style={{ color: "var(--lx-coral, #f85149)" }}>{pageError}</span>
-                <button className="ws-btn ws-btn--launch" onClick={loadPage}>
-                    Retry
-                </button>
+                <button className="ws-btn ws-btn--launch" onClick={loadPage}>{" "}{__msg("Retry")}{" "}</button>
             </div>
         );
     }
@@ -834,6 +836,7 @@ function Experiments() {
 }
 
 export function WorkspaceView({bindings, sidebar=null}) {
+  useInterfaceLanguage();
     const {competitionId, competition, workspace, resourceTier, displayCpu, tier, displayRam, displayGpu, displayDisk, isRunning, setResourceTier, openJupyter, stopWorkspace, launching, launchWorkspace, openTabs, activeFile, loadFile, closeTab, createNewFile, loadPage, datasetInfo, files, experiments, running, runCurrentFile, fileInputRef, downloadCurrentFile, uploadWorkspaceFile, setRunOutput, setStdinByFile, savingFile, saveCurrentFile, loadingDataset, loadDatasetIntoWorkspace, savingRun, setShowSaveModal, fileContent, setFileContent, activeStdin, runOutput, kernelStatus, fmtUptime, uptime, gitHash, pushChanges, showSaveModal, saveExperiment, toast} = bindings;
     return (
         <div className="ws-shell">
@@ -847,7 +850,7 @@ export function WorkspaceView({bindings, sidebar=null}) {
                 <CompetitionTopbar
                     competitionId={competitionId}
                     competitionTitle={competition?.title || "Competition"}
-                    status={workspace?.status === "running" ? "LAB ACTIVE" : "LAB IDLE"}
+                    status={workspace?.status === "running" ? __msg("LAB ACTIVE") : "LAB IDLE"}
                 />
 
                 <div className="ws-chrome">
@@ -855,7 +858,7 @@ export function WorkspaceView({bindings, sidebar=null}) {
                         <div className="ws-logo-icon">⬡</div>
                         <div>
                             <div className="ws-logo-name">
-                                {competition?.title || "Workspace"}
+                                {competition?.title || __msg("Workspace")}
                             </div>
                             <div className="ws-logo-sub">
                                 {resourceTier.toUpperCase()} ·{" "}
@@ -872,39 +875,35 @@ export function WorkspaceView({bindings, sidebar=null}) {
                             <ResBar label="GPU" value={displayGpu} pct={tier.gpuPct} />
                         )}
 
-                        <ResBar label="DISK" value={displayDisk} pct={35} />
+                        <ResBar label={__msg("DISK")} value={displayDisk} pct={35} />
                     </div>
 
                     <div className="ws-chrome-right">
                         <div className="ws-tier-wrap">
-                            <span className="ws-tier-label">Resource Tier</span>
+                            <span className="ws-tier-label">{__msg("Resource Tier")}</span>
                             <select
-                                aria-label="Resource tier" className="ws-tier-select"
+                                aria-label={__msg("Resource tier")} className="ws-tier-select"
                                 value={resourceTier}
                                 disabled={isRunning}
                                 onChange={(e) => setResourceTier(e.target.value)}
                             >
-                                <option>CPU Basic</option>
-                                <option>GPU Basic</option>
-                                <option>GPU Pro</option>
+                                <option>{__msg("CPU Basic")}</option>
+                                <option>{__msg("GPU Basic")}</option>
+                                <option>{__msg("GPU Pro")}</option>
                             </select>
                         </div>
 
-                        <button className="ws-btn ws-btn--launch" onClick={openJupyter}>
-                            Open Jupyter
-                        </button>
+                        <button className="ws-btn ws-btn--launch" onClick={openJupyter}>{" "}{__msg("Open Jupyter")}{" "}</button>
 
                         {isRunning ? (
-                            <button className="ws-btn ws-btn--stop" onClick={stopWorkspace}>
-                                ■ Stop Kernel
-                            </button>
+                            <button className="ws-btn ws-btn--stop" onClick={stopWorkspace}>{" "}{__msg("■ Stop Kernel")}{" "}</button>
                         ) : (
                             <button
                                 className="ws-btn ws-btn--launch"
                                 disabled={launching}
                                 onClick={launchWorkspace}
                             >
-                                {launching ? "Starting..." : "▶ Launch Kernel"}
+                                {launching ? __msg("Starting...") : __msg("▶ Launch Kernel")}
                             </button>
                         )}
                     </div>
@@ -926,7 +925,7 @@ export function WorkspaceView({bindings, sidebar=null}) {
                                         : "ws-tab-dot--nb"
                                     }`}
                             />
-                            {tab}
+                            {__msg(tab)}
                             <span className="ws-tab-x" onClick={(e) => closeTab(tab, e)}>
                                 ×
                             </span>
@@ -936,9 +935,7 @@ export function WorkspaceView({bindings, sidebar=null}) {
 
                 <div className="ws-body">
                     <aside className="ws-explorer">
-                        <div className="ws-pane-title">
-                            EXPLORER
-                            <div className="ws-pane-actions">
+                        <div className="ws-pane-title">{" "}{__msg("EXPLORER")}{" "}<div className="ws-pane-actions">
                                 <button className="ws-icon-btn" onClick={createNewFile}>
                                     +
                                 </button>
@@ -951,11 +948,11 @@ export function WorkspaceView({bindings, sidebar=null}) {
                         <div className="ws-tree">
                             <div className="ws-tree-folder">
                                 <span className="ws-arrow">▸</span>
-                                <span>data</span>
+                                <span>{__msg("data")}</span>
                                 {datasetInfo && (
                                     <span
                                         className="ws-ro-badge"
-                                        title={`${datasetInfo.sample_count || 0} samples`}
+                                        title={__msg("{value0} samples", {value0: datasetInfo.sample_count || 0})}
                                     >
                                         {datasetInfo.sample_count || 0}
                                     </span>
@@ -969,7 +966,7 @@ export function WorkspaceView({bindings, sidebar=null}) {
 
                             <div className="ws-tree-folder ws-tree-folder--open">
                                 <span className="ws-arrow">▾</span>
-                                <span>workspace</span>
+                                <span>{__msg("workspace")}</span>
                             </div>
 
                             {files.map((file) => (
@@ -992,14 +989,12 @@ export function WorkspaceView({bindings, sidebar=null}) {
                             ))}
                         </div>
 
-                        <div className="ws-pane-title ws-pane-title--mt">
-                            SAVED MODELS
-                            <span className="ws-run-count">{experiments.length}</span>
+                        <div className="ws-pane-title ws-pane-title--mt">{" "}{__msg("SAVED MODELS")}{" "}<span className="ws-run-count">{experiments.length}</span>
                         </div>
 
                         <div className="ws-runs-list">
                             {experiments.length === 0 ? (
-                                <p className="ws-runs-empty">No models saved yet</p>
+                                <p className="ws-runs-empty">{__msg("No models saved yet")}</p>
                             ) : (
                                 experiments.map((run) => (
                                     <div key={run.id} className="ws-run-item">
@@ -1019,32 +1014,22 @@ export function WorkspaceView({bindings, sidebar=null}) {
                                 className="ws-nb-btn"
                                 disabled={!isRunning || running}
                                 onClick={runCurrentFile}
-                            >
-                                ▶ Run Active File
-                            </button>
+                            >{" "}{__msg("▶ Run Active File")}{" "}</button>
 
                             <button
                                 className="ws-nb-btn"
                                 disabled={!isRunning || running}
                                 onClick={runCurrentFile}
-                            >
-                                ▶ Run
-                            </button>
+                            >{" "}{__msg("▶ Run")}{" "}</button>
 
-                            <button className="ws-nb-btn" onClick={createNewFile}>
-                                + File
-                            </button>
+                            <button className="ws-nb-btn" onClick={createNewFile}>{" "}{__msg("+ File")}{" "}</button>
 
                             <button
                                 className="ws-nb-btn"
                                 onClick={() => fileInputRef.current?.click()}
-                            >
-                                ↑ Upload
-                            </button>
+                            >{" "}{__msg("↑ Upload")}{" "}</button>
 
-                            <button className="ws-nb-btn" onClick={downloadCurrentFile}>
-                                ↓ Download
-                            </button>
+                            <button className="ws-nb-btn" onClick={downloadCurrentFile}>{" "}{__msg("↓ Download")}{" "}</button>
 
                             <input
                                 ref={fileInputRef}
@@ -1063,29 +1048,27 @@ export function WorkspaceView({bindings, sidebar=null}) {
                                         [activeFile]: "",
                                     }));
                                 }}
-                            >
-                                ⊘ Clear
-                            </button>
+                            >{" "}{__msg("⊘ Clear")}{" "}</button>
 
                             <button
                                 className="ws-nb-btn"
                                 disabled={savingFile}
                                 onClick={saveCurrentFile}
                             >
-                                {savingFile ? "Saving..." : "Save File"}
+                                {savingFile ? __msg("Saving...") : __msg("Save File")}
                             </button>
 
                             <button
                                 className="ws-nb-btn ws-nb-btn--dataset"
                                 disabled={loadingDataset}
                                 onClick={loadDatasetIntoWorkspace}
-                                title="Export validated samples from Dataset Hub into train/test files"
+                                title={__msg("Export validated samples from Dataset Hub into train/test files")}
                             >
                                 {loadingDataset
-                                    ? "Loading..."
+                                    ? __msg("Loading...")
                                     : datasetInfo
-                                        ? `⟳ Reload Dataset (${datasetInfo.sample_count || 0})`
-                                        : "⬇ Load Dataset"}
+                                        ? __msg("⟳ Reload Dataset ({value0})", {value0: datasetInfo.sample_count || 0})
+                                        : __msg("⬇ Load Dataset")}
                             </button>
 
                             <button
@@ -1093,28 +1076,28 @@ export function WorkspaceView({bindings, sidebar=null}) {
                                 disabled={!isRunning || running || savingRun}
                                 onClick={() => setShowSaveModal(true)}
                             >
-                                {savingRun ? "Saving Model..." : "↑ Save Model"}
+                                {savingRun ? __msg("Saving Model...") : __msg("↑ Save Model")}
                             </button>
                         </div>
 
                         <div className="ws-nb-scroll">
                             <div className="ws-code-editor">
                                 <div className="ws-code-editor-head">
-                                    <span>{activeFile || "No file selected"}</span>
+                                    <span>{activeFile || __msg("No file selected")}</span>
 
                                     <div style={{ display: "flex", gap: 8 }}>
-                                        <button onClick={saveCurrentFile}>Save</button>
+                                        <button onClick={saveCurrentFile}>{__msg("Save")}</button>
                                         <button
                                             onClick={runCurrentFile}
                                             disabled={!isRunning || running}
                                         >
-                                            {running ? "Running..." : "Run"}
+                                            {running ? __msg("Running...") : __msg("Run")}
                                         </button>
                                     </div>
                                 </div>
 
                                 <textarea
-                                    aria-label="Code editor" className="ws-code-textarea ws-code-textarea--main"
+                                    aria-label={__msg("Code editor")} className="ws-code-textarea ws-code-textarea--main"
                                     value={fileContent}
                                     onChange={(e) => setFileContent(e.target.value)}
                                     spellCheck="false"
@@ -1123,11 +1106,11 @@ export function WorkspaceView({bindings, sidebar=null}) {
 
                             <div className="ws-code-editor ws-small-block">
                                 <div className="ws-code-editor-head">
-                                    <span>Input for input()</span>
+                                    <span>{__msg("Input for input()")}</span>
                                 </div>
 
                                 <textarea
-                                    aria-label="Program input" className="ws-code-textarea ws-code-textarea--stdin"
+                                    aria-label={__msg("Program input")} className="ws-code-textarea ws-code-textarea--stdin"
                                     value={activeStdin}
                                     onChange={(e) =>
                                         setStdinByFile((prev) => ({
@@ -1135,14 +1118,14 @@ export function WorkspaceView({bindings, sidebar=null}) {
                                             [activeFile]: e.target.value,
                                         }))
                                     }
-                                    placeholder={"Example:\nAla"}
+                                    placeholder={__msg("Example:\nAla")}
                                     spellCheck="false"
                                 />
                             </div>
 
                             <div className="ws-code-editor ws-small-block">
                                 <div className="ws-code-editor-head">
-                                    <span>Output</span>
+                                    <span>{__msg("Output")}</span>
                                     <button
                                         onClick={() => {
                                             setRunOutput("");
@@ -1151,9 +1134,7 @@ export function WorkspaceView({bindings, sidebar=null}) {
                                                 [activeFile]: "",
                                             }));
                                         }}
-                                    >
-                                        Clear
-                                    </button>
+                                    >{" "}{__msg("Clear")}{" "}</button>
                                 </div>
 
                                 <pre className="ws-code-output">
@@ -1170,33 +1151,30 @@ export function WorkspaceView({bindings, sidebar=null}) {
                                     }`}
                             />
 
-                            <span>STATUS: {kernelStatus}</span>
+                            <span>{__msg("STATUS:")}{" "}{kernelStatus}</span>
                             <div className="ws-statusbar-sep" />
-                            <span>KERNEL: Python 3.10</span>
+                            <span>{__msg("KERNEL: Python 3.10")}</span>
                             <div className="ws-statusbar-sep" />
-                            <span>UPTIME: {fmtUptime(uptime)}</span>
+                            <span>{__msg("UPTIME:")}{" "}{fmtUptime(uptime)}</span>
                             <div className="ws-statusbar-sep" />
 
                             {datasetInfo && (
                                 <>
-                                    <span style={{ color: "var(--lx-teal, #22c55e)" }}>
-                                        DATASET:{" "}
+                                    <span style={{ color: "var(--lx-teal, #22c55e)" }}>{" "}{__msg("DATASET:")}{" "}
                                         {datasetInfo.train_count !== undefined
-                                            ? `${datasetInfo.train_count} train / ${datasetInfo.test_count} test`
-                                            : `${datasetInfo.sample_count || 0} samples loaded`}
+                                            ? __msg("{value0} train / {value1} test", {value0: datasetInfo.train_count, value1: datasetInfo.test_count})
+                                            : __msg("{value0} samples loaded", {value0: datasetInfo.sample_count || 0})}
                                     </span>
                                     <div className="ws-statusbar-sep" />
                                 </>
                             )}
 
-                            <span>SAVE: Manual</span>
+                            <span>{__msg("SAVE: Manual")}</span>
                         </div>
                     </main>
 
                     <aside className="ws-envpanel">
-                        <div className="ws-pane-title">
-                            ENVIRONMENT INFO
-                            <button className="ws-icon-btn" onClick={loadPage}>
+                        <div className="ws-pane-title">{" "}{__msg("ENVIRONMENT INFO")}{" "}<button className="ws-icon-btn" onClick={loadPage}>
                                 ↻
                             </button>
                         </div>
@@ -1216,56 +1194,50 @@ export function WorkspaceView({bindings, sidebar=null}) {
                                     <button
                                         className="ws-env-edit"
                                         onClick={() => loadFile("requirements.txt")}
-                                    >
-                                        Edit
-                                    </button>
+                                    >{" "}{__msg("Edit")}{" "}</button>
                                 </div>
                             ))}
                         </div>
 
-                        <div className="ws-pane-title ws-pane-title--mt">
-                            CONTAINER
-                        </div>
+                        <div className="ws-pane-title ws-pane-title--mt">{" "}{__msg("CONTAINER")}{" "}</div>
 
                         <div className="ws-container-info">
                             {[
-                                ["Docker Image", workspace?.docker_image || "not launched"],
-                                ["Container ID", workspace?.container_id || "not launched"],
-                                ["Jupyter URL", workspace?.notebook_url || "not ready"],
+                                ["Docker Image", workspace?.docker_image || __msg("not launched")],
+                                ["Container ID", workspace?.container_id || __msg("not launched")],
+                                ["Jupyter URL", workspace?.notebook_url || __msg("not ready")],
                                 ["CPU", displayCpu],
                                 ["RAM", displayRam],
                                 ["GPU", displayGpu],
                                 ["Storage", displayDisk],
                             ].map(([label, value]) => (
                                 <div key={label} className="ws-ci-row">
-                                    <span>{label}</span>
+                                    <span>{__msg(label)}</span>
                                     <code>{value}</code>
                                 </div>
                             ))}
                         </div>
 
-                        <div className="ws-pane-title ws-pane-title--mt">
-                            GIT COMMIT HISTORY
-                        </div>
+                        <div className="ws-pane-title ws-pane-title--mt">{" "}{__msg("GIT COMMIT HISTORY")}{" "}</div>
 
                         <div className="ws-git-list">
                             <div className="ws-git-row">
                                 <span className="ws-git-dot ws-git-dot--active" />
 
                                 <div className="ws-git-info">
-                                    <p className="ws-git-msg">Workspace updated</p>
-                                    <p className="ws-git-sub">hash: {gitHash}</p>
+                                    <p className="ws-git-msg">{__msg("Workspace updated")}</p>
+                                    <p className="ws-git-sub">{__msg("hash:")}{" "}{gitHash}</p>
                                 </div>
 
-                                <span className="ws-git-time">now</span>
+                                <span className="ws-git-time">{__msg("now")}</span>
                             </div>
 
                             <div className="ws-git-row">
                                 <span className="ws-git-dot" />
 
                                 <div className="ws-git-info">
-                                    <p className="ws-git-msg">Initial setup</p>
-                                    <p className="ws-git-sub">Project initialized</p>
+                                    <p className="ws-git-msg">{__msg("Initial setup")}</p>
+                                    <p className="ws-git-sub">{__msg("Project initialized")}</p>
                                 </div>
 
                                 <span className="ws-git-time">1h</span>
@@ -1277,7 +1249,7 @@ export function WorkspaceView({bindings, sidebar=null}) {
                             disabled={savingFile}
                             onClick={pushChanges}
                         >
-                            {savingFile ? "Pushing..." : "↑ Push Changes"}
+                            {savingFile ? __msg("Pushing...") : __msg("↑ Push Changes")}
                         </button>
                     </aside>
                 </div>

@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 // components/Notify.jsx
 //
 // Pretty replacements for the browser's native alert() / confirm() popups
@@ -105,6 +106,7 @@ function Icon({ kind }) {
 }
 
 function ConfirmDialog({ d }) {
+  useInterfaceLanguage();
     const finish = (value) => {
         dialog = null;
         emit();
@@ -120,16 +122,16 @@ function ConfirmDialog({ d }) {
     return (
         <div className="nf-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) finish(false); }}>
             <div className="nf-dialog" role="alertdialog" aria-modal="true" aria-labelledby="nf-dialog-title">
-                <h3 id="nf-dialog-title" className="nf-dialog-title">{d.title}</h3>
-                {d.message && <p className="nf-dialog-message">{d.message}</p>}
+                <h3 id="nf-dialog-title" className="nf-dialog-title">{__msg(d.title)}</h3>
+                {d.message && <p className="nf-dialog-message">{__msg(d.message)}</p>}
                 <div className="nf-dialog-actions">
                     <button type="button" className="nf-btn nf-btn-secondary" autoFocus={d.danger}
                         onClick={() => finish(false)}>
-                        {d.cancelLabel}
+                        {__msg(d.cancelLabel)}
                     </button>
                     <button type="button" className={`nf-btn ${d.danger ? "nf-btn-danger" : "nf-btn-primary"}`}
                         autoFocus={!d.danger} onClick={() => finish(true)}>
-                        {d.confirmLabel}
+                        {__msg(d.confirmLabel)}
                     </button>
                 </div>
             </div>
@@ -138,6 +140,7 @@ function ConfirmDialog({ d }) {
 }
 
 function NotifyHost() {
+  useInterfaceLanguage();
     const [, force] = useState(0);
     useEffect(() => {
         const fn = () => force((n) => n + 1);
@@ -153,10 +156,10 @@ function NotifyHost() {
                     <div key={t.id} className={`nf-toast nf-${t.kind}`} role={t.kind === "error" ? "alert" : "status"}>
                         <span className="nf-toast-icon"><Icon kind={t.kind} /></span>
                         <div className="nf-toast-body">
-                            <strong>{t.title}</strong>
-                            {t.message && <p>{t.message}</p>}
+                            <strong>{__msg(t.title)}</strong>
+                            {t.message && <p>{__msg(t.message)}</p>}
                         </div>
-                        <button type="button" className="nf-toast-close" aria-label="Dismiss" onClick={() => dismiss(t.id)}>×</button>
+                        <button type="button" className="nf-toast-close" aria-label={__msg("Dismiss")} onClick={() => dismiss(t.id)}>×</button>
                     </div>
                 ))}
             </div>

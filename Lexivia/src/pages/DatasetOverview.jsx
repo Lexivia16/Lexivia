@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 /**
  * DatasetOverview.jsx — the team's live view of its dataset
  *
@@ -48,18 +49,19 @@ const fmtSeconds = (s) => {
   const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), sec = n % 60;
   return h ? `${h}h ${m}m` : m ? `${m}m ${sec}s` : `${sec}s`;
 };
-const fmtDate = (iso) => { const date = iso ? new Date(iso) : null; return date && !Number.isNaN(date.getTime()) ? date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—"; };
+const fmtDate = (iso) => { const date = iso ? new Date(iso) : null; return date && !Number.isNaN(date.getTime()) ? date.toLocaleString(document.documentElement.lang, { dateStyle: "medium", timeStyle: "short" }) : "—"; };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Small pieces
 // ─────────────────────────────────────────────────────────────────────────────
 
 function Person({ p, me, sub }) {
+  useInterfaceLanguage();
   return (
     <div className="ds-person">
       <div className="dc-avatar">{p.initials}</div>
       <div className="ds-person-text">
-        <span className="dc-member-name">{p.name}{p.id === me ? " (you)" : ""}</span>
+        <span className="dc-member-name">{p.name}{p.id === me ? __msg(" (you)") : ""}</span>
         {sub && <span className="ds-sub">{sub}</span>}
       </div>
     </div>
@@ -67,18 +69,20 @@ function Person({ p, me, sub }) {
 }
 
 function StatCard({ label, value, tone }) {
+  useInterfaceLanguage();
   return (
     <div className={`ds-stat ${tone ? `ds-stat-${tone}` : ""}`}>
-      <span className="ds-stat-dot" aria-hidden="true"/><span className="ds-stat-num">{value == null ? "—" : Number(value).toLocaleString()}</span>
-      <span className="ds-stat-lbl">{label}</span>
+      <span className="ds-stat-dot" aria-hidden="true"/><span className="ds-stat-num">{value == null ? "—" : Number(value).toLocaleString(document.documentElement.lang)}</span>
+      <span className="ds-stat-lbl">{__msg(label)}</span>
     </div>
   );
 }
 
 function ProgressBar({ done, total }) {
+  useInterfaceLanguage();
   const pct = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
   return (
-    <div className="ds-bar-wrap" title={`${pct}%`} role="img" aria-label={`${done} of ${total} completed, ${pct}%`}>
+    <div className="ds-bar-wrap" title={`${pct}%`} role="img" aria-label={__msg("{value0} of {value1} completed, {value2}%", {value0: done, value1: total, value2: pct})}>
       <div className="dc-progress-bar" style={{ margin: 0 }}>
         <div className="dc-progress-fill" style={{ width: `${pct}%` }} />
       </div>
@@ -96,6 +100,7 @@ function StatusPill({ status }) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function DatasetOverviewContent({ data }) {
+  useInterfaceLanguage();
   const t = data.totals;
   const done = t.completed;
   const annotatedPct = t.total ? Math.round((done / t.total) * 100) : 0;
@@ -104,37 +109,36 @@ export function DatasetOverviewContent({ data }) {
   return (
     <>
       <div className="ds-stats">
-        <StatCard label="Samples collected" value={t.total} />
-        <StatCard label="Completed" value={t.completed} tone="ok" />
-        <StatCard label="Partial" value={t.partial} tone="warn" />
-        <StatCard label="Not started" value={t.not_started} />
-        <StatCard label="Conflicts to resolve" value={t.conflicts_to_resolve} tone="bad" />
-        <StatCard label="Conflicts resolved" value={t.resolved_conflicts} tone="ok" />
+        <StatCard label={__msg("Samples collected")} value={t.total} />
+        <StatCard label={__msg("Completed")} value={t.completed} tone="ok" />
+        <StatCard label={__msg("Partial")} value={t.partial} tone="warn" />
+        <StatCard label={__msg("Not started")} value={t.not_started} />
+        <StatCard label={__msg("Conflicts to resolve")} value={t.conflicts_to_resolve} tone="bad" />
+        <StatCard label={__msg("Conflicts resolved")} value={t.resolved_conflicts} tone="ok" />
       </div>
 
       {data.configured ? (
         <div className="dc-panel-card ds-card">
           <div className="ds-card-head">
-            <h2 className="dc-panel-section-title"><ListChecks size={17}/>Annotation progress</h2>
+            <h2 className="dc-panel-section-title"><ListChecks size={17}/>{__msg("Annotation progress")}</h2>
             <span className="ds-sub">
-              {data.required_annotators} annotator{data.required_annotators === 1 ? "" : "s"} per sample
-              {data.adjudication ? " · extra annotator breaks ties" : ""}
+              {__msg("Annotators per sample: {count}",{count:data.required_annotators})}{" "}{data.adjudication ? __msg(" · extra annotator breaks ties") : ""}
             </span>
           </div>
           <ProgressBar done={done} total={t.total} />
-          <p className="ds-sub" style={{ marginTop: 6 }}>{annotatedPct}% of samples are fully annotated.</p>
+          <p className="ds-sub" style={{ marginTop: 6 }}>{annotatedPct}{__msg("% of samples are fully annotated.")}</p>
         </div>
       ) : (
         <div className="dc-panel-card ds-card">
-          <p className="ds-sub">Annotation isn't configured yet (annotators per sample or tasks are missing), so only collected data is shown.</p>
+          <p className="ds-sub">{__msg("Annotation isn't configured yet (annotators per sample or tasks are missing), so only collected data is shown.")}</p>
         </div>
       )}
 
       <div className="ds-grid">
         {/* Collected data */}
         <div className="dc-panel-card ds-card">
-          <h2 className="dc-panel-section-title"><Layers3 size={17}/>Inside the collection</h2>
-          {data.assets.length === 0 && <p className="ds-sub">No assets defined.</p>}
+          <h2 className="dc-panel-section-title"><Layers3 size={17}/>{__msg("Inside the collection")}</h2>
+          {data.assets.length === 0 && <p className="ds-sub">{__msg("No assets defined.")}</p>}
           {data.assets.map((a) => (
             <div key={a.key} className="ds-row">
               <div>
@@ -142,10 +146,10 @@ export function DatasetOverviewContent({ data }) {
                 <span className="ds-sub">{a.type}</span>
               </div>
               <div className="ds-row-right">
-                <b>{a.count.toLocaleString()}</b>
+                <b>{a.count.toLocaleString(document.documentElement.lang)}</b>
                 <span className="ds-sub">
-                  {a.kind === "audio" && `${fmtSeconds(a.total_seconds)} total${a.avg_seconds ? ` · avg ${a.avg_seconds}s` : ""}`}
-                  {a.kind === "text" && `${(a.total_words || 0).toLocaleString()} words${a.avg_words ? ` · avg ${a.avg_words}` : ""}`}
+                  {a.kind === "audio" && __msg("{value0} total{value1}", {value0: fmtSeconds(a.total_seconds), value1: a.avg_seconds ? ` · avg ${a.avg_seconds}s` : ""})}
+                  {a.kind === "text" && __msg("{value0} words{value1}", {value0: (a.total_words || 0).toLocaleString(document.documentElement.lang), value1: a.avg_words ? ` · avg ${a.avg_words}` : ""})}
                 </span>
               </div>
             </div>
@@ -154,12 +158,12 @@ export function DatasetOverviewContent({ data }) {
 
         {/* Contributors */}
         <div className="dc-panel-card ds-card">
-          <h2 className="dc-panel-section-title"><Users size={17}/>The people behind the data</h2>
-          {data.contributors.length === 0 && <p className="ds-sub">No samples yet.</p>}
+          <h2 className="dc-panel-section-title"><Users size={17}/>{__msg("The people behind the data")}</h2>
+          {data.contributors.length === 0 && <p className="ds-sub">{__msg("No samples yet.")}</p>}
           {data.contributors.map((c) => (
             <div key={c.id} className="ds-row">
               <Person p={c} me={data.me} />
-              <div className="ds-row-right"><b>{c.samples}</b><span className="ds-sub">sample{c.samples === 1 ? "" : "s"}</span></div>
+              <div className="ds-row-right"><b>{c.samples}</b><span className="ds-sub">{__msg("Samples")}</span></div>
             </div>
           ))}
         </div>
@@ -168,7 +172,7 @@ export function DatasetOverviewContent({ data }) {
       {/* Per-day */}
       {data.samples_per_day.length > 0 && (
         <div className="dc-panel-card ds-card">
-          <div className="ds-card-head"><h2 className="dc-panel-section-title"><BarChart3 size={17}/>A little progress, every day</h2><span className="ds-sub">Samples collected</span></div>
+          <div className="ds-card-head"><h2 className="dc-panel-section-title"><BarChart3 size={17}/>{__msg("A little progress, every day")}</h2><span className="ds-sub">{__msg("Samples collected")}</span></div>
           <div className="ds-days" role="img" aria-label={data.samples_per_day.slice(-30).map(d => `${d.date}: ${d.count} samples`).join("; ")}>
             {data.samples_per_day.slice(-30).map((d) => (
               <div key={d.date} className="ds-day" title={`${d.date}: ${d.count}`}>
@@ -176,14 +180,14 @@ export function DatasetOverviewContent({ data }) {
               </div>
             ))}
           </div>
-          <div className="ds-chart-axis"><span>{data.samples_per_day.slice(-30)[0]?.date}</span><span>Last {Math.min(30, data.samples_per_day.length)} active days</span><span>{data.samples_per_day.at(-1)?.date}</span></div>
+          <div className="ds-chart-axis"><span>{data.samples_per_day.slice(-30)[0]?.date}</span><span>{__msg("Last")}{" "}{Math.min(30, data.samples_per_day.length)}{" "}{__msg("active days")}</span><span>{data.samples_per_day.at(-1)?.date}</span></div>
         </div>
       )}
 
       {/* Tasks */}
       {data.tasks.length > 0 && (
         <>
-          <div className="ds-section-heading"><h2>Every task, a clearer picture.</h2><p>Follow annotation coverage and answer distributions.</p></div>
+          <div className="ds-section-heading"><h2>{__msg("Every task, a clearer picture.")}</h2><p>{__msg("Follow annotation coverage and answer distributions.")}</p></div>
           <div className="ds-grid">
             {data.tasks.map((task) => {
               const maxCount = Math.max(1, ...task.distribution.map((d) => d.count));
@@ -191,21 +195,21 @@ export function DatasetOverviewContent({ data }) {
                 <div key={task.key} className="dc-panel-card ds-card">
                   <div className="ds-card-head">
                     <span className="ds-row-title">{task.name}</span>
-                    <span className="ds-sub">{task.label}</span>
+                    <span className="ds-sub">{__msg(task.label)}</span>
                   </div>
                   <ProgressBar done={task.samples_satisfied} total={t.total} />
                   <div className="ds-mini">
-                    <span>Answers <b>{task.answers}</b></span>
-                    <span>Samples touched <b>{task.samples_with_answers}</b></span>
-                    <span>Annotators <b>{task.annotators}</b></span>
-                    {task.total_spans != null && <span>Spans <b>{task.total_spans}</b></span>}
-                    {task.avg_words != null && <span>Avg words <b>{task.avg_words}</b></span>}
+                    <span>{__msg("Answers")}{" "}<b>{task.answers}</b></span>
+                    <span>{__msg("Samples touched")}{" "}<b>{task.samples_with_answers}</b></span>
+                    <span>{__msg("Annotators")}{" "}<b>{task.annotators}</b></span>
+                    {task.total_spans != null && <span>{__msg("Spans")}{" "}<b>{task.total_spans}</b></span>}
+                    {task.avg_words != null && <span>{__msg("Avg words")}{" "}<b>{task.avg_words}</b></span>}
                   </div>
                   {task.distribution.length > 0 && (
                     <div className="ds-dist">
                       {task.distribution.map((d) => (
                         <div key={d.label} className="ds-dist-row">
-                          <span className="ds-dist-label" title={d.label}>{d.label}</span>
+                          <span className="ds-dist-label" title={d.label}>{__msg(d.label)}</span>
                           <div className="ds-dist-track"><div className="ds-dist-fill" style={{ width: `${(d.count / maxCount) * 100}%` }} /></div>
                           <span className="ds-dist-n">{d.count}</span>
                         </div>
@@ -220,15 +224,15 @@ export function DatasetOverviewContent({ data }) {
       )}
 
       {/* Annotators */}
-      <div className="ds-section-heading"><h2>Perspectives behind the labels.</h2><p>See how each annotator has contributed.</p></div>
+      <div className="ds-section-heading"><h2>{__msg("Perspectives behind the labels.")}</h2><p>{__msg("See how each annotator has contributed.")}</p></div>
       <div className="dc-panel-card ds-card">
-        {data.annotators.length === 0 && <p className="ds-sub">Nobody has submitted an annotation yet.</p>}
+        {data.annotators.length === 0 && <p className="ds-sub">{__msg("Nobody has submitted an annotation yet.")}</p>}
         {data.annotators.map((a) => (
           <div key={a.id} className="ds-annotator">
             <Person
               p={a} me={data.me}
-              sub={`${a.annotated} sample${a.annotated === 1 ? "" : "s"} · ${a.completed} completed · ${a.partial} partial`
-                + (a.conflicts_handled ? ` · conflicts: ${a.conflicts_handled} handled, ${a.conflicts_resolved} resolved` : "")}
+              sub={__msg("{count} samples · {completed} completed · {partial} partial",{count:a.annotated,completed:a.completed,partial:a.partial})
+                + (a.conflicts_handled ? __msg(" · conflicts: {value0} handled, {value1} resolved", {value0: a.conflicts_handled, value1: a.conflicts_resolved}) : "")}
             />
             <div className="ds-chips">
               {a.by_task.filter((x) => x.answers > 0).map((x) => (
@@ -247,14 +251,15 @@ export function DatasetOverviewContent({ data }) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function AnswerValue({ answer, value }) {
+  useInterfaceLanguage();
   const v = value || {};
   if (answer === "labels") return <span>{(v.labels || []).map((l) => <span key={l} className="ds-label">{l}</span>)}</span>;
   if (answer === "spans")
-    return v.none ? <span className="ds-sub">No spans</span> : (
+    return v.none ? <span className="ds-sub">{__msg("No spans")}</span> : (
       <span>
         {(v.spans || []).map((s, i) => (
           <span key={i} className="ds-label">
-            {s.label}: {s.text != null ? `“${s.text}”` : `${s.start_time}s–${s.end_time}s`}
+            {__msg(s.label)}: {s.text != null ? `“${s.text}”` : `${s.start_time}s–${s.end_time}s`}
           </span>
         ))}
       </span>
@@ -264,14 +269,15 @@ function AnswerValue({ answer, value }) {
 }
 
 export function DatasetSampleCard({ item, tasks, me }) {
+  useInterfaceLanguage();
   const [open, setOpen] = useState(false);
   return (
     <div className={`dc-widget ds-sample ${item.status.startsWith("CONFLICT") ? "ds-sample-conflict" : ""}`}>
       <button type="button" className="ds-sample-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <span className="ds-sample-symbol"><FileText size={19}/></span><span className="ds-sample-title">Sample #{item.number}</span>
+        <span className="ds-sample-symbol"><FileText size={19}/></span><span className="ds-sample-title">{__msg("Sample #")}{item.number}</span>
         <StatusPill status={item.status} />
-        {item.ever_conflict && !item.status.startsWith("CONFLICT") && <span className="ds-status ds-status-RESOLVED">Conflict resolved</span>}
-        <span className="ds-sub ds-grow">collected by {item.contributor.name} · {fmtDate(item.submitted_at)}</span>
+        {item.ever_conflict && !item.status.startsWith("CONFLICT") && <span className="ds-status ds-status-RESOLVED">{__msg("Conflict resolved")}</span>}
+        <span className="ds-sub ds-grow">{__msg("collected by")}{" "}{item.contributor.name} · {fmtDate(item.submitted_at)}</span>
         <span className="ds-avatars">
           {item.annotators.slice(0, 4).map((a) => <span key={a.id} className="dc-avatar ds-mini-avatar" title={a.name}>{a.initials}</span>)}
           {item.annotators.length > 4 && <span className="ds-sub">+{item.annotators.length - 4}</span>}
@@ -281,17 +287,17 @@ export function DatasetSampleCard({ item, tasks, me }) {
 
       {open && (
         <div className="ds-sample-body">
-          <p className="ds-section ds-section-first"><BookOpen size={14}/>SOURCE MATERIAL</p>
+          <p className="ds-section ds-section-first"><BookOpen size={14}/>{__msg("SOURCE MATERIAL")}</p>
           {item.assets.map((a) => (
             <div key={a.key} className="ds-asset">
               <p className="dc-field-label">{a.name || a.key} · {a.type}</p>
               {a.kind === "audio"
-                ? (a.audio_url ? <audio controls aria-label={`Listen to ${a.name || "audio sample"}`} src={a.audio_url} style={{ width: "100%" }} /> : <p className="ds-sub">Audio unavailable.</p>)
+                ? (a.audio_url ? <audio controls aria-label={__msg("Listen to {value0}", {value0: a.name || __msg("audio sample")})} src={a.audio_url} style={{ width: "100%" }} /> : <p className="ds-sub">{__msg("Audio unavailable.")}</p>)
                 : <div className="ds-asset-text">{a.text}</div>}
             </div>
           ))}
 
-          <p className="ds-section"><ListChecks size={14}/>ANNOTATIONS</p>
+          <p className="ds-section"><ListChecks size={14}/>{__msg("ANNOTATIONS")}</p>
           {tasks.map((t) => {
             const a = item.answers[t.key] || { status: "NOT_STARTED", count: 0, needed_more: 0, entries: [] };
             return (
@@ -299,13 +305,13 @@ export function DatasetSampleCard({ item, tasks, me }) {
                 <div className="ds-task-head">
                   <span className="ds-row-title">{t.name}</span>
                   <span className={`ds-task-state ds-task-${a.status}`}>
-                    {a.status === "SATISFIED" ? "Done" : a.status === "CONFLICT" ? "Conflict" : `${a.count} answer${a.count === 1 ? "" : "s"} · ${a.needed_more} more needed`}
+                    {a.status === "SATISFIED" ? __msg("Done") : a.status === "CONFLICT" ? __msg("Conflict") : __msg("Answers: {count} · Still needed: {needed}", {count:a.count,needed:a.needed_more})}
                   </span>
                 </div>
-                {a.entries.length === 0 && <p className="ds-sub">No one has answered this yet.</p>}
+                {a.entries.length === 0 && <p className="ds-sub">{__msg("No one has answered this yet.")}</p>}
                 {a.entries.map((e, i) => (
                   <div key={i} className="ds-entry">
-                    <Person p={e.annotator} me={me} sub={`${fmtDate(e.created_at)}${e.complete ? "" : " · partial"}`} />
+                    <Person p={e.annotator} me={me} sub={`${fmtDate(e.created_at)}${e.complete ? "" : __msg(" · partial")}`} />
                     <div className="ds-entry-value"><AnswerValue answer={t.answer} value={e.value} /></div>
                   </div>
                 ))}
@@ -345,31 +351,32 @@ function Samples({ competitionId, me }) {
 }
 
 export function DatasetSamplesView({ model, actions }) {
+  useInterfaceLanguage();
   const { status, page, data, error, loading, me } = model;
   const { setStatus, setPage, retry } = actions;
 
   return (
     <>
-      <div className="ds-filters" role="group" aria-label="Filter samples by status">
+      <div className="ds-filters" role="group" aria-label={__msg("Filter samples by status")}>
         {FILTERS.map(([k, label]) => (
           <button key={k} type="button" className={`dc-label-tag ${status === k ? "active" : ""}`} aria-pressed={status === k} disabled={loading}
             onClick={() => { setStatus(k); setPage(1); }}>
-            {label}
+            {__msg(label)}
           </button>
         ))}
-        {data && !loading && !error && <span className="ds-sub ds-grow" style={{ textAlign: "right" }}>{data.total.toLocaleString()} sample{data.total === 1 ? "" : "s"}</span>}
+        {data && !loading && !error && <span className="ds-sub ds-grow" style={{ textAlign: "right" }}>{__msg("Samples: {count}",{count:data.total.toLocaleString(document.documentElement.lang)})}</span>}
       </div>
 
-      {error && !loading && <div role="alert" className="dc-widget dc-placeholder"><Database size={27}/><p>{error}</p><button type="button" className="dc-label-tag" onClick={retry}>Try again</button></div>}
-      {loading && <div role="status" className="dc-widget dc-placeholder"><Layers3 size={28}/><p>Finding your samples…</p></div>}
-      {data && data.items.length === 0 && !loading && !error && <div className="dc-widget dc-placeholder"><Layers3 size={28}/><h2>No samples here yet.</h2><p>Try another status to explore the collection.</p></div>}
+      {error && !loading && <div role="alert" className="dc-widget dc-placeholder"><Database size={27}/><p>{__msg(error)}</p><button type="button" className="dc-label-tag" onClick={retry}>{__msg("Try again")}</button></div>}
+      {loading && <div role="status" className="dc-widget dc-placeholder"><Layers3 size={28}/><p>{__msg("Finding your samples…")}</p></div>}
+      {data && data.items.length === 0 && !loading && !error && <div className="dc-widget dc-placeholder"><Layers3 size={28}/><h2>{__msg("No samples here yet.")}</h2><p>{__msg("Try another status to explore the collection.")}</p></div>}
       {data && !loading && !error && data.items.map((it) => <DatasetSampleCard key={it.id} item={it} tasks={data.tasks} me={me} />)}
 
       {data && !loading && !error && data.pages > 1 && (
         <div className="ds-pager">
-          <button type="button" className="dc-label-tag" disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)}>← Previous</button>
-          <span className="ds-sub">Page {data.page} of {data.pages}</span>
-          <button type="button" className="dc-label-tag" disabled={page >= data.pages || loading} onClick={() => setPage((p) => p + 1)}>Next →</button>
+          <button type="button" className="dc-label-tag" disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)}>{__msg("← Previous")}</button>
+          <span className="ds-sub">{__msg("Page")}{" "}{data.page}{" "}{__msg("of")}{" "}{data.pages}</span>
+          <button type="button" className="dc-label-tag" disabled={page >= data.pages || loading} onClick={() => setPage((p) => p + 1)}>{__msg("Next →")}</button>
         </div>
       )}
     </>
@@ -416,6 +423,7 @@ function DatasetOverview() {
 }
 
 export function DatasetOverviewView({ model, actions, sidebar = null, samplesPanel = null }) {
+  useInterfaceLanguage();
   const { competitionId, title, tab, overview, error, refreshing } = model;
   const { setTab, load } = actions;
 
@@ -427,18 +435,18 @@ export function DatasetOverviewView({ model, actions, sidebar = null, samplesPan
         <CompetitionTopbar competitionId={competitionId} competitionTitle={title || "Competition"} status="LAB ACTIVE" showDatasetHub={false} />
 
         <main className="dc-body">
-          <div className="dc-header"><div><span className="dc-eyebrow">DATA LAB / DATASET</span><h1 className="dc-title">{overview?.scope?.kind === "solo" ? "My Dataset" : "Team Dataset"}<span>.</span></h1><p className="dc-subtitle">See the collection come together.<br/>Every sample, every annotation, every contribution in one place.</p>{overview?.scope && <div className="ds-scope"><Users size={13}/><span>{overview.scope.kind === "team" ? `${overview.scope.team_name || "Your team"} · ${overview.scope.size} member${overview.scope.size === 1 ? "" : "s"}` : overview.scope.kind === "solo" ? "Your personal dataset" : "Organizer view"}</span><span className="ds-readonly"><ShieldCheck size={12}/>Read only</span></div>}</div><button type="button" className="dc-dataset-hub-btn" disabled={refreshing} onClick={load}><RefreshCw size={14} className={refreshing ? "ds-refreshing" : ""}/>{refreshing ? "Refreshing…" : "Refresh dataset"}</button></div>
-          <nav className="ds-tabs" aria-label="Dataset views">
+          <div className="dc-header"><div><span className="dc-eyebrow">{__msg("DATA LAB / DATASET")}</span><h1 className="dc-title">{overview?.scope?.kind === "solo" ? __msg("My Dataset") : __msg("Team Dataset")}<span>.</span></h1><p className="dc-subtitle">{__msg("See the collection come together.")}<br/>{__msg("Every sample, every annotation, every contribution in one place.")}</p>{overview?.scope && <div className="ds-scope"><Users size={13}/><span>{overview.scope.kind === "team" ? __msg("{name} · Members: {count}", {name:overview.scope.team_name || __msg("Your team"),count:overview.scope.size}) : overview.scope.kind === "solo" ? __msg("Your personal dataset") : __msg("Organizer view")}</span><span className="ds-readonly"><ShieldCheck size={12}/>{__msg("Read only")}</span></div>}</div><button type="button" className="dc-dataset-hub-btn" disabled={refreshing} onClick={load}><RefreshCw size={14} className={refreshing ? "ds-refreshing" : ""}/>{refreshing ? __msg("Refreshing…") : __msg("Refresh dataset")}</button></div>
+          <nav className="ds-tabs" aria-label={__msg("Dataset views")}>
             {[["overview", "Overview"], ["samples", "Samples"]].map(([k, label]) => (
               <button key={k} type="button" aria-current={tab === k ? "page" : undefined}
                 className={`ds-tab ${tab === k ? "active" : ""}`} onClick={() => setTab(k)}>
-                {k === "overview" ? <BarChart3 size={15}/> : <Layers3 size={15}/>} {label}
+                {k === "overview" ? <BarChart3 size={15}/> : <Layers3 size={15}/>} {__msg(label)}
               </button>
             ))}
           </nav>
 
-          {error && <div role="alert" className="ds-error-banner"><span>{overview ? "Couldn’t refresh the dataset. Showing the last loaded data. " : ""}{error}</span><button type="button" disabled={refreshing} onClick={load}>Try again</button></div>}
-          {!error && !overview && <div role="status" className="dc-widget dc-placeholder"><Database size={28}/><h2>Bringing your dataset together…</h2></div>}
+          {error && <div role="alert" className="ds-error-banner"><span>{overview ? __msg("Couldn’t refresh the dataset. Showing the last loaded data. ") : ""}{__msg(error)}</span><button type="button" disabled={refreshing} onClick={load}>{__msg("Try again")}</button></div>}
+          {!error && !overview && <div role="status" className="dc-widget dc-placeholder"><Database size={28}/><h2>{__msg("Bringing your dataset together…")}</h2></div>}
           {overview && tab === "overview" && <DatasetOverviewContent data={overview} />}
           {overview && tab === "samples" && (samplesPanel || <Samples competitionId={competitionId} me={overview.me} />)}
         </main>

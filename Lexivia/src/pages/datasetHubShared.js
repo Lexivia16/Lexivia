@@ -1,3 +1,5 @@
+import { t, getLanguage } from '../i18n/index.js';
+import { relativeTime, duration } from '../i18n/format.js';
 /**
  * Shared helpers for the Dataset Hub (list page + dataset detail page).
  */
@@ -55,17 +57,7 @@ export function formatNumber(n) {
   return String(n);
 }
 
-export function formatDuration(sec) {
-  if (sec == null || Number.isNaN(Number(sec))) return "—";
-  const s = Number(sec);
-  if (s <= 0) return "0s";
-  if (s < 60) return `${s < 10 ? s.toFixed(1) : Math.round(s)}s`;
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const r = Math.round(s % 60);
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m ${r}s`;
-}
+export function formatDuration(sec) { return duration(sec); }
 
 export function formatClock(sec) {
   const s = Math.max(0, Number(sec) || 0);
@@ -78,20 +70,10 @@ export function formatDate(iso) {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso);
-  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return d.toLocaleDateString(document.documentElement.lang, { year: "numeric", month: "short", day: "numeric" });
 }
 
-export function timeAgo(iso) {
-  if (!iso) return "—";
-  const diff = Date.now() - new Date(iso).getTime();
-  const days = Math.floor(diff / 86400000);
-  if (days > 0) return `${days}d ago`;
-  const hrs = Math.floor(diff / 3600000);
-  if (hrs > 0) return `${hrs}h ago`;
-  const mins = Math.floor(diff / 60000);
-  if (mins > 0) return `${mins}m ago`;
-  return "Just now";
-}
+export function timeAgo(iso) { return relativeTime(iso); }
 
 // ── Task / asset display metadata ────────────────────────────────────────────
 
@@ -107,7 +89,7 @@ export const TASK_LABELS = {
 
 export function taskLabel(type, fallback) {
   return (
-    TASK_LABELS[type] ||
+    (TASK_LABELS[type] && t(TASK_LABELS[type])) ||
     fallback ||
     String(type || "")
       .toLowerCase()

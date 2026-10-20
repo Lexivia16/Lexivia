@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useId, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import s from './LandingCompanion.module.css'
@@ -10,6 +11,7 @@ const greetings = [
 ]
 
 export default function LandingCompanion() {
+  useInterfaceLanguage();
   const [hidden, setHidden] = useState(false)
   const [greeting, setGreeting] = useState(-1)
   const [wave, setWave] = useState(0)
@@ -45,16 +47,16 @@ export default function LandingCompanion() {
   if (hidden) return null
 
   return (
-    <aside className={`${s.companion} ${greeting >= 0 ? s.speaking : ''}`} aria-label="Lexi, the Lexivia mascot">
+    <aside className={`${s.companion} ${greeting >= 0 ? s.speaking : ''}`} aria-label={__msg("Lexi, the Lexivia mascot")}>
       <div className={s.speech} role="status" aria-live="polite" aria-atomic="true">
-        {greeting >= 0 ? greetings[greeting] : <span aria-hidden="true">Hi, I’m Lexi. Give me a tap!</span>}
+        {greeting >= 0 ? greetings[greeting] : <span aria-hidden="true">{__msg("Hi, I’m Lexi. Give me a tap!")}</span>}
       </div>
-      <button type="button" className={s.dismiss} aria-label="Hide Lexi" onClick={() => setHidden(true)}><X size={12} /></button>
+      <button type="button" className={s.dismiss} aria-label={__msg("Hide Lexi")} onClick={() => setHidden(true)}><X size={12} /></button>
       <button
         type="button"
         ref={button}
         className={s.robotButton}
-        aria-label="Say hello to Lexi. Click or press Enter to make the robot wave."
+        aria-label={__msg("Say hello to Lexi. Click or press Enter to make the robot wave.")}
         onClick={sayHello}
         onPointerMove={look}
         onPointerLeave={resetLook}

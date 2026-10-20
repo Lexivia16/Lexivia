@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 /**
  * Global Datasets Hub — /datasets
  *
@@ -57,6 +58,7 @@ function Chip({ children, Icon, bg = "#f1f5f9", color = "#475569" }) {
 }
 
 function DatasetCard({ dataset, navigate }) {
+  useInterfaceLanguage();
   const hasAudio = dataset.assets.some((a) => a.kind === "audio");
   const HeaderIcon = hasAudio ? Headphones : FileText;
 
@@ -98,9 +100,9 @@ function DatasetCard({ dataset, navigate }) {
         </div>
 
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h3 className="ds-card-title">{dataset.title}</h3>
-          <p className="ds-card-desc">
-            {dataset.description || "No description provided."}
+          <h3 className="ds-card-title" dir="auto">{dataset.title}</h3>
+          <p className="ds-card-desc" dir="auto">
+            {dataset.description || __msg("No description provided.")}
           </p>
         </div>
       </div>
@@ -119,10 +121,10 @@ function DatasetCard({ dataset, navigate }) {
         ))}
         {shownTasks.map((t) => (
           <Chip key={t.key} Icon={Tags} bg="#fff6df" color="#a38645">
-            {taskLabel(t.type, t.label)}
+            {__msg(taskLabel(t.type, t.label))}
           </Chip>
         ))}
-        {extraTasks > 0 && <Chip>+{extraTasks} more</Chip>}
+        {extraTasks > 0 && <Chip>+{extraTasks}{" "}{__msg("more")}</Chip>}
       </div>
 
       {/* Source */}
@@ -132,8 +134,7 @@ function DatasetCard({ dataset, navigate }) {
           e.stopPropagation();
           navigate(`/competitions/${dataset.source_competition_id}`);
         }}
-      >
-        Source: {dataset.source_competition_title}
+      >{" "}{__msg("Source:")}{" "}{dataset.source_competition_title}
       </div>
 
       {/* Stats */}
@@ -141,7 +142,7 @@ function DatasetCard({ dataset, navigate }) {
         {stats.map(({ label, value }) => (
           <div key={label} className="ds-stat">
             <div className="ds-stat-value">{value}</div>
-            <div className="ds-stat-label">{label}</div>
+            <div className="ds-stat-label">{__msg(label)}</div>
           </div>
         ))}
       </div>
@@ -149,7 +150,7 @@ function DatasetCard({ dataset, navigate }) {
       {/* Annotation progress */}
       <div>
         <div className="ds-progress-head">
-          <span>Samples with annotations</span>
+          <span>{__msg("Samples with annotations")}</span>
           <span>{annotatedPct}%</span>
         </div>
         <div className="ds-progress">
@@ -158,11 +159,9 @@ function DatasetCard({ dataset, navigate }) {
       </div>
 
       <div className="ds-card-footer">
-        <span>
-          Closed {formatDate(dataset.ended_at)} · Updated {timeAgo(dataset.last_updated)}
+        <span>{" "}{__msg("Closed")}{" "}{formatDate(dataset.ended_at)}{" "}{__msg("· Updated")}{" "}{timeAgo(dataset.last_updated)}
         </span>
-        <span className="ds-card-open">
-          View dataset <ArrowRight size={13} strokeWidth={2.5} />
+        <span className="ds-card-open">{" "}{__msg("View dataset")}{" "}<ArrowRight size={13} strokeWidth={2.5} />
         </span>
       </div>
     </div>
@@ -170,6 +169,7 @@ function DatasetCard({ dataset, navigate }) {
 }
 
 function EmptyState({ navigate }) {
+  useInterfaceLanguage();
   return (
     <div style={{ textAlign: "center", padding: "80px 24px", color: "var(--lx-muted, #94a3b8)" }}>
       <div
@@ -188,14 +188,9 @@ function EmptyState({ navigate }) {
         <Lock size={24} strokeWidth={2.2} />
       </div>
 
-      <h3 style={{ fontSize: 18, fontWeight: 700, color: "var(--lx-ink, #374151)", margin: "0 0 8px" }}>
-        No datasets published yet
-      </h3>
+      <h3 style={{ fontSize: 18, fontWeight: 700, color: "var(--lx-ink, #374151)", margin: "0 0 8px" }}>{" "}{__msg("No datasets published yet")}{" "}</h3>
 
-      <p style={{ fontSize: 14, margin: "0 auto 24px", maxWidth: 420 }}>
-        A competition's dataset appears here once the competition closes. Datasets of
-        competitions that are still running stay private.
-      </p>
+      <p style={{ fontSize: 14, margin: "0 auto 24px", maxWidth: 420 }}>{" "}{__msg("A competition's dataset appears here once the competition closes. Datasets of competitions that are still running stay private.")}{" "}</p>
 
       <button
         onClick={() => navigate("/competitions")}
@@ -209,9 +204,7 @@ function EmptyState({ navigate }) {
           fontSize: 14,
           cursor: "pointer",
         }}
-      >
-        Browse Competitions
-      </button>
+      >{" "}{__msg("Browse Competitions")}{" "}</button>
     </div>
   );
 }
@@ -246,6 +239,7 @@ export default function DatasetHubGlobal() {
 }
 
 export function DatasetHubGlobalView({datasets, loading=false, error=null, load=()=>{}}) {
+  useInterfaceLanguage();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [filterTask, setFilterTask] = useState("all");
@@ -321,8 +315,8 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
         <div style={{ flex: 1, minWidth: 0 }}>
           <Topbar />
           <main className="directory-main">
-            <header className="directory-heading"><div><p className="directory-eyebrow">DATASETS · EXPLORE & REUSE</p><h1>Good data. New possibilities<span>.</span></h1><p>Explore the language datasets our community has collected and annotated.</p></div><span className="directory-mark"><Database size={29}/></span></header>
-            <div className="directory-notice"><Lock size={15}/><span>Datasets become available here after their competition closes.</span></div>
+            <header className="directory-heading"><div><p className="directory-eyebrow">{__msg("DATASETS · EXPLORE & REUSE")}</p><h1>{__msg("Good data. New possibilities")}<span>.</span></h1><p>{__msg("Explore the language datasets our community has collected and annotated.")}</p></div><span className="directory-mark"><Database size={29}/></span></header>
+            <div className="directory-notice"><Lock size={15}/><span>{__msg("Datasets become available here after their competition closes.")}</span></div>
             {/* Summary */}
             {!loading && !error && datasets.length > 0 && (
               <div className="directory-summary"
@@ -366,7 +360,7 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                     </div>
                     <div>
                       <div style={{ fontSize: 22, fontWeight: 800, color: "var(--lx-ink, #211f54)" }}>{value}</div>
-                      <div style={{ fontSize: 12, color: "var(--lx-muted, #94a3b8)", fontWeight: 600 }}>{label}</div>
+                      <div style={{ fontSize: 12, color: "var(--lx-muted, #94a3b8)", fontWeight: 600 }}>{__msg(label)}</div>
                     </div>
                   </div>
                 ))}
@@ -395,9 +389,9 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                   <line x1="21" y1="21" x2="16.65" y2="16.65" />
                 </svg>
                 <input
-                  aria-label="Search datasets" value={search}
+                  aria-label={__msg("Search datasets")} value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search datasets…"
+                  placeholder={__msg("Search datasets…")}
                   style={{
                     width: "100%",
                     padding: "9px 12px 9px 36px",
@@ -412,7 +406,7 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
               </div>
 
               <select
-                aria-label="Filter annotation task" value={filterTask}
+                aria-label={__msg("Filter annotation task")} value={filterTask}
                 onChange={(e) => setFilterTask(e.target.value)}
                 style={{
                   padding: "9px 14px",
@@ -425,10 +419,10 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                   cursor: "pointer",
                 }}
               >
-                <option value="all">All annotation tasks</option>
+                <option value="all">{__msg("All annotation tasks")}</option>
                 {taskOptions.map(([value, label]) => (
                   <option key={value} value={value}>
-                    {label}
+                    {__msg(label)}
                   </option>
                 ))}
               </select>
@@ -452,9 +446,7 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                   size={13}
                   strokeWidth={2.5}
                   style={loading ? { animation: "spin 1s linear infinite" } : {}}
-                />
-                Refresh
-              </button>
+                />{" "}{__msg("Refresh")}{" "}</button>
             </div>
 
             {loading && (
@@ -470,7 +462,7 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                 >
                   <path d="M21 12a9 9 0 1 1-6.219-8.56" />
                 </svg>
-                <div style={{ fontSize: 14 }}>Loading datasets…</div>
+                <div style={{ fontSize: 14 }}>{__msg("Loading datasets…")}</div>
               </div>
             )}
 
@@ -484,8 +476,7 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                   color: "var(--lx-coral, #dc2626)",
                   fontSize: 14,
                 }}
-              >
-                Failed to load datasets: {error}
+              >{" "}{__msg("Failed to load datasets:")}{" "}{__msg(error)}
                 <button
                   onClick={load}
                   style={{
@@ -497,18 +488,14 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                     fontWeight: 700,
                     fontSize: 13,
                   }}
-                >
-                  Retry
-                </button>
+                >{" "}{__msg("Retry")}{" "}</button>
               </div>
             )}
 
             {!loading && !error && datasets.length === 0 && <EmptyState navigate={navigate} />}
 
             {!loading && !error && datasets.length > 0 && filtered.length === 0 && (
-              <div style={{ textAlign: "center", padding: "60px 24px", color: "var(--lx-muted, #94a3b8)", fontSize: 14 }}>
-                No datasets match your search.
-                <button
+              <div style={{ textAlign: "center", padding: "60px 24px", color: "var(--lx-muted, #94a3b8)", fontSize: 14 }}>{" "}{__msg("No datasets match your search.")}{" "}<button
                   onClick={() => {
                     setSearch("");
                     setFilterTask("all");
@@ -521,17 +508,15 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
                     cursor: "pointer",
                     fontWeight: 700,
                   }}
-                >
-                  Clear filters
-                </button>
+                >{" "}{__msg("Clear filters")}{" "}</button>
               </div>
             )}
 
             {!loading && !error && filtered.length > 0 && (
               <>
                 <div style={{ fontSize: 12, color: "var(--lx-muted, #94a3b8)", fontWeight: 600, marginBottom: 14 }}>
-                  {filtered.length} dataset{filtered.length !== 1 ? "s" : ""}
-                  {filterTask !== "all" || search ? ` (filtered from ${datasets.length})` : ""}
+                  {filtered.length}{" "}{__msg("dataset")}{filtered.length !== 1 ? "s" : ""}
+                  {filterTask !== "all" || search ? __msg(" (filtered from {value0})", {value0: datasets.length}) : ""}
                 </div>
 
                 <div

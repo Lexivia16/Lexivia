@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { AuthLayout, AuthSocialButtons, AuthField } from "../components/AuthLayout"
@@ -7,6 +8,7 @@ import { signIn, signInWithGoogle, signInWithGithub } from "../lib/auth"
 import { syncProfile } from "../lib/syncProfile"
 
 export default function Login() {
+  useInterfaceLanguage();
   const [form, setForm] = useState({ email: "", password: "" })
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
@@ -91,13 +93,13 @@ export default function Login() {
 
   return <AuthLayout mode="login">
     <AuthSocialButtons loading={oauthLoading} disabled={busy} onGoogle={handleGoogleLogin} onGithub={handleGithubLogin} />
-    <div className={s.divider}>or continue with email</div>
+    <div className={s.divider}>{__msg("or continue with email")}</div>
     <form className={s.form} onSubmit={handleLogin} aria-busy={busy}>
-      {error && <div className={s.error} role="alert"><AlertCircle size={16} /><span>{error}</span></div>}
-      <AuthField label="Email address" name="email" type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={handleChange} disabled={busy} required />
-      <AuthField label="Password" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" value={form.password} onChange={handleChange} disabled={busy} required />
-      <button type="submit" className={s.submit} disabled={busy}>{loading ? <><LoaderCircle size={17} className={s.spinner} /> Signing you in…</> : <>Log in <ArrowUpRight size={17} /></>}</button>
+      {error && <div className={s.error} role="alert"><AlertCircle size={16} /><span>{__msg(error)}</span></div>}
+      <AuthField label={__msg("Email address")} name="email" type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={handleChange} disabled={busy} required />
+      <AuthField label={__msg("Password")} name="password" type="password" autoComplete="current-password" placeholder={__msg("Enter your password")} value={form.password} onChange={handleChange} disabled={busy} required />
+      <button type="submit" className={s.submit} disabled={busy}>{loading ? <><LoaderCircle size={17} className={s.spinner} />{" "}{__msg("Signing you in…")}</> : <>{__msg("Log in")}{" "}<ArrowUpRight size={17} /></>}</button>
     </form>
-    <p className={s.switchPrompt}>New to Lexivia? <Link to="/signup">Create an account</Link></p>
+    <p className={s.switchPrompt}>{__msg("New to Lexivia?")}{" "}<Link to="/signup">{__msg("Create an account")}</Link></p>
   </AuthLayout>
 }

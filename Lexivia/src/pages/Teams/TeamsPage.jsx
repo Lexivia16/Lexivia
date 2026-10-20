@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../../components/Sidebar';
@@ -57,6 +58,7 @@ function DefaultTeamLogo({ team }) {
 }
 
 function TeamAvatar({ team }) {
+  useInterfaceLanguage();
   const [imageFailed, setImageFailed] = useState(false);
   const logoSrc = resolveTeamLogo(team);
   const showImage = logoSrc && !imageFailed;
@@ -66,11 +68,11 @@ function TeamAvatar({ team }) {
   }, [logoSrc]);
 
   return (
-    <div className="team-avatar" aria-label={`${team?.name || 'Team'} logo`}>
+    <div className="team-avatar" aria-label={__msg("{value0} logo", {value0: team?.name || __msg("Team")})}>
       {showImage ? (
         <img
           src={logoSrc}
-          alt={`${team?.name || 'Team'} logo`}
+          alt={__msg("{value0} logo", {value0: team?.name || __msg("Team")})}
           className="team-avatar-img"
           onError={() => setImageFailed(true)}
         />
@@ -99,6 +101,7 @@ function MemberAvatars({ count }) {
 }
 
 function TeamCard({ team, onClick }) {
+  useInterfaceLanguage();
   const memberCount = team.member_count ?? 0;
   const { label, color } = deriveStatus(team);
 
@@ -106,23 +109,23 @@ function TeamCard({ team, onClick }) {
     <div className="team-card">
       <div className="team-card-header">
         <TeamAvatar team={team} />
-        <span className={`status-badge status-${color}`}>{label}</span>
+        <span className={`status-badge status-${color}`}>{__msg(label)}</span>
       </div>
 
       <h3 className="team-name">{team.name}</h3>
-      <p className="team-desc">{team.description || 'No description provided.'}</p>
+      <p className="team-desc">{team.description || __msg("No description provided.")}</p>
 
       <div className="team-meta">
         <div className="meta-box">
-          <span className="meta-label">MEMBERS</span>
-          <span className="meta-value">{memberCount} Total</span>
+          <span className="meta-label">{__msg("MEMBERS")}</span>
+          <span className="meta-value">{memberCount}{" "}{__msg("Total")}</span>
         </div>
         <div className="meta-box">
-          <span className="meta-label">CREATED</span>
+          <span className="meta-label">{__msg("CREATED")}</span>
           <span className="meta-value">
             {team.created_at
-              ? new Date(team.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-              : 'Unknown'}
+              ? new Date(team.created_at).toLocaleDateString(document.documentElement.lang, { month: 'short', year: 'numeric' })
+              : __msg("Unknown")}
           </span>
         </div>
       </div>
@@ -135,8 +138,7 @@ function TeamCard({ team, onClick }) {
             e.stopPropagation();
             onClick();
           }}
-        >
-          View Team <ArrowUpRight size={14}/>
+        >{" "}{__msg("View Team")}{" "}<ArrowUpRight size={14}/>
         </button>
       </div>
     </div>
@@ -212,6 +214,7 @@ export default function TeamsPage() {
 }
 
 export function TeamsPageView({model,actions}) {
+  useInterfaceLanguage();
   const navigate = useNavigate();
   const {activeTab, searchQuery, teams, loading, error, page, total, showCreateModal} = model;
   const {setActiveTab,setSearchQuery,setPage,setShowCreateModal,fetchTeams} = actions;
@@ -242,30 +245,28 @@ export function TeamsPageView({model,actions}) {
         <Topbar />
         <main className="page-body directory-main">
           <header className="page-title-row directory-heading">
-            <div><p className="directory-eyebrow">TEAMS · CONNECT & COLLABORATE</p><h1>Better questions. Together<span>.</span></h1><p>Find your people, share your skills, and build something worth exploring.</p></div>
+            <div><p className="directory-eyebrow">{__msg("TEAMS · CONNECT & COLLABORATE")}</p><h1>{__msg("Better questions. Together")}<span>.</span></h1><p>{__msg("Find your people, share your skills, and build something worth exploring.")}</p></div>
             <button className="create-btn" onClick={() => setShowCreateModal(true)}>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                 <path d="M7 1v12M1 7h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-              Create Team
-            </button>
+              </svg>{" "}{__msg("Create Team")}{" "}</button>
           </header>
-          <div className="teams-search"><Search size={17}/><input type="search" aria-label="Search teams" placeholder="Search teams by name…" value={searchQuery} onChange={e=>{setSearchQuery(e.target.value);setPage(1);}}/></div>
-          <div className="tabs" role="group" aria-label="Team membership filter">
+          <div className="teams-search"><Search size={17}/><input type="search" aria-label={__msg("Search teams")} placeholder={__msg("Search teams by name…")} value={searchQuery} onChange={e=>{setSearchQuery(e.target.value);setPage(1);}}/></div>
+          <div className="tabs" role="group" aria-label={__msg("Team membership filter")}>
             {['all', 'mine'].map((t) => (
               <button
                 key={t}
                 aria-pressed={activeTab === t} className={`tab${activeTab === t ? ' active' : ''}`}
                 onClick={() => setActiveTab(t)}
               >
-                {t === 'all' ? 'All Teams' : 'My Teams'}
+                {t === 'all' ? __msg("All Teams") : __msg("My Teams")}
               </button>
             ))}
           </div>
 
           {error && (
             <div className="teams-error" role="alert">
-              {error} <button onClick={fetchTeams}>Try again</button>
+              {__msg(error)} <button onClick={fetchTeams}>{__msg("Try again")}</button>
             </div>
           )}
 
@@ -276,7 +277,7 @@ export function TeamsPageView({model,actions}) {
               <div className="teams-empty-state">
                 <div className="teams-empty-icon"><Users size={25}/></div>
                 <div className="teams-empty-title">
-                  {activeTab === 'mine' ? "You haven't joined any teams yet." : 'No teams found.'}
+                  {activeTab === 'mine' ? __msg("You haven't joined any teams yet.") : __msg("No teams found.")}
                 </div>
               </div>
             ) : (
@@ -292,11 +293,9 @@ export function TeamsPageView({model,actions}) {
 
           {!loading && total > 0 && (
             <div className="pagination">
-              <span className="pagination-info">
-                Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total} Teams
-              </span>
+              <span className="pagination-info">{__msg("Showing {start}–{end} of {total} teams", {start:(page - 1) * PAGE_SIZE + 1,end:Math.min(page * PAGE_SIZE, total),total})}</span>
               <div className="pagination-controls">
-                <button className="page-btn" disabled={page === 1} onClick={() => setPage(p => p - 1)} aria-label="Previous page">‹</button>
+                <button className="page-btn" disabled={page === 1} onClick={() => setPage(p => p - 1)} aria-label={__msg("Previous page")}>‹</button>
                 {visiblePages().map((p, i) =>
                   p === '...' ? (
                     <span key={`ellipsis-${i}`} className="page-ellipsis">...</span>
@@ -310,7 +309,7 @@ export function TeamsPageView({model,actions}) {
                     </button>
                   )
                 )}
-                <button className="page-btn" disabled={page === totalPages} onClick={() => setPage(p => p + 1)} aria-label="Next page">›</button>
+                <button className="page-btn" disabled={page === totalPages} onClick={() => setPage(p => p + 1)} aria-label={__msg("Next page")}>›</button>
               </div>
             </div>
           )}

@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useRef } from "react";
 import "../styles/Modal.css";
 
@@ -6,6 +7,7 @@ import "../styles/Modal.css";
  * Used by the join dialog and the organizer dashboard's detail views.
  */
 export default function Modal({ title, subtitle, onClose, dismissible = true, wide = false, children, footer = null, className = "" }) {
+  useInterfaceLanguage();
   const panelRef = useRef(null);
   const closeRef = useRef(onClose);
   closeRef.current = () => { if (dismissible) onClose(); };
@@ -38,10 +40,10 @@ export default function Modal({ title, subtitle, onClose, dismissible = true, wi
       <div ref={panelRef} tabIndex={-1} className={`modal-panel ${wide ? "modal-wide" : ""} ${className}`} role="dialog" aria-modal="true" aria-label={title}>
         <header className="modal-head">
           <div>
-            <h2>{title}</h2>
+            <h2>{__msg(title)}</h2>
             {subtitle && <p>{subtitle}</p>}
           </div>
-          <button type="button" className="modal-close" onClick={onClose} disabled={!dismissible} aria-label="Close">✕</button>
+          <button type="button" className="modal-close" onClick={onClose} disabled={!dismissible} aria-label={__msg("Close")}>✕</button>
         </header>
         <div className="modal-body">{children}</div>
         {footer && <footer className="modal-foot">{footer}</footer>}

@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Modal from "../Modal";
@@ -11,6 +12,7 @@ const API = "http://127.0.0.1:8000";
  * and links into the Data Collection / Annotation pages.
  */
 export default function DataModal({ competition, competitionId, monitoring, datasets, onClose }) {
+  useInterfaceLanguage();
     const navigate = useNavigate();
     const [stats, setStats] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -28,28 +30,27 @@ export default function DataModal({ competition, competitionId, monitoring, data
     const go = (path) => navigate(`/competitions/${competitionId}/${path}`);
 
     return (
-        <Modal wide title="Data & annotation" subtitle={`${monitoring.samples_count ?? 0} sample(s) collected`} onClose={onClose}
+        <Modal wide title={__msg("Data & annotation")} subtitle={__msg("{value0} sample(s) collected", {value0: monitoring.samples_count ?? 0})} onClose={onClose}
             footer={
                 <>
-                    <button type="button" className="jc-btn jc-btn-ghost" onClick={() => go("dataset-hub")}>Dataset hub</button>
-                    <button type="button" className="jc-btn jc-btn-ghost" onClick={() => go("data-collection")}>Data collection</button>
-                    <button type="button" className="jc-btn jc-btn-primary" onClick={() => go("data-annotation")}>Annotation</button>
+                    <button type="button" className="jc-btn jc-btn-ghost" onClick={() => go("dataset-hub")}>{__msg("Dataset hub")}</button>
+                    <button type="button" className="jc-btn jc-btn-ghost" onClick={() => go("data-collection")}>{__msg("Data collection")}</button>
+                    <button type="button" className="jc-btn jc-btn-primary" onClick={() => go("data-annotation")}>{__msg("Annotation")}</button>
                 </>
             }>
-            <h4 className="detail-h">Annotation progress</h4>
+            <h4 className="detail-h">{__msg("Annotation progress")}</h4>
             {loading ? (
-                <p className="detail-empty">Loading…</p>
+                <p className="detail-empty">{__msg("Loading…")}</p>
             ) : !stats?.configured ? (
                 <p className="detail-empty">
                     {stats?.required_annotators == null
-                        ? "Annotation isn't set up: the number of annotators per sample hasn't been configured."
-                        : "Annotation isn't set up: this competition has no annotation tasks."}
+                        ? __msg("Annotation isn't set up: the number of annotators per sample hasn't been configured.")
+                        : __msg("Annotation isn't set up: this competition has no annotation tasks.")}
                 </p>
             ) : (
                 <>
-                    <p className="sub" style={{ marginTop: 0 }}>
-                        Each sample needs {stats.required_annotators} different annotator{stats.required_annotators === 1 ? "" : "s"}
-                        {stats.adjudication ? "; ties get one extra annotator." : "; ties are flagged for you to resolve."}
+                    <p className="sub" style={{ marginTop: 0 }}>{" "}{__msg("Each sample needs")}{" "}{stats.required_annotators}{" "}{__msg("different annotator")}{stats.required_annotators === 1 ? "" : "s"}
+                        {stats.adjudication ? __msg("; ties get one extra annotator.") : __msg("; ties are flagged for you to resolve.")}
                     </p>
                     <div className="mini-stats">
                         {[["Total", totals.total], ["Completed", totals.completed], ["Partial", totals.partial],
@@ -59,12 +60,12 @@ export default function DataModal({ competition, competitionId, monitoring, data
                         ))}
                     </div>
 
-                    <h4 className="detail-h">Annotators</h4>
+                    <h4 className="detail-h">{__msg("Annotators")}</h4>
                     {stats.annotators.length === 0 ? (
-                        <p className="detail-empty">Nobody has annotated yet.</p>
+                        <p className="detail-empty">{__msg("Nobody has annotated yet.")}</p>
                     ) : (
                         <table className="submission-table">
-                            <thead><tr><th>Annotator</th><th>Annotated</th><th>Completed</th><th>Partial</th><th>Conflicts handled</th><th>Resolved</th></tr></thead>
+                            <thead><tr><th>{__msg("Annotator")}</th><th>{__msg("Annotated")}</th><th>{__msg("Completed")}</th><th>{__msg("Partial")}</th><th>{__msg("Conflicts handled")}</th><th>{__msg("Resolved")}</th></tr></thead>
                             <tbody>
                                 {stats.annotators.map((a) => (
                                     <tr key={a.id}>
@@ -80,23 +81,23 @@ export default function DataModal({ competition, competitionId, monitoring, data
 
             {!monitoring.data_collection_enabled && (
                 <>
-                    <h4 className="detail-h">Organizer datasets</h4>
+                    <h4 className="detail-h">{__msg("Organizer datasets")}</h4>
                     {datasets.length === 0 ? (
-                        <p className="detail-empty">No datasets configured. Add them from the dataset hub.</p>
+                        <p className="detail-empty">{__msg("No datasets configured. Add them from the dataset hub.")}</p>
                     ) : (
                         <div className="dataset-grid">
                             {datasets.map((d) => (
                                 <div className="dataset-card" key={d.id}>
-                                    <strong>{d.original_filename || "Dataset file"}</strong>
+                                    <strong>{d.original_filename || __msg("Dataset file")}</strong>
                                     <p>{d.description || pretty(d.dataset_type)}</p>
-                                    <span>{d.dataset_type || "Private"}</span>
+                                    <span>{d.dataset_type || __msg("Private")}</span>
                                 </div>
                             ))}
                         </div>
                     )}
                 </>
             )}
-            {competition.assets?.length === 0 && <p className="detail-empty">No sample structure defined yet.</p>}
+            {competition.assets?.length === 0 && <p className="detail-empty">{__msg("No sample structure defined yet.")}</p>}
         </Modal>
     );
 }

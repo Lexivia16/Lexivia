@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 import { useState } from "react";
 import Modal from "../Modal";
 import { fmtDate } from "./format";
@@ -8,6 +9,7 @@ import { fmtDate } from "./format";
  *   Participants  every individual, with their team, skills and track
  */
 export default function TeamsModal({ competition, teamsData, loading, initialTab = "teams", onClose }) {
+  useInterfaceLanguage();
     const [tab, setTab] = useState(initialTab);
     const [open, setOpen] = useState({});
     const [filter, setFilter] = useState("");
@@ -27,26 +29,26 @@ export default function TeamsModal({ competition, teamsData, loading, initialTab
     return (
         <Modal
             wide
-            title="Teams & participants"
-            subtitle={teamsData ? `${teamsData.total_teams} team(s) · ${teamsData.total_solo_participants} solo · ${people.length} participant(s)` : ""}
+            title={__msg("Teams & participants")}
+            subtitle={teamsData ? __msg("{value0} team(s) · {value1} solo · {value2} participant(s)", {value0: teamsData.total_teams, value1: teamsData.total_solo_participants, value2: people.length}) : ""}
             onClose={onClose}
         >
             <div className="detail-toolbar">
                 <div className="detail-tabs">
-                    <button type="button" className={tab === "teams" ? "active" : ""} onClick={() => setTab("teams")}>Teams</button>
-                    <button type="button" className={tab === "people" ? "active" : ""} onClick={() => setTab("people")}>Participants</button>
+                    <button type="button" className={tab === "teams" ? "active" : ""} onClick={() => setTab("teams")}>{__msg("Teams")}</button>
+                    <button type="button" className={tab === "people" ? "active" : ""} onClick={() => setTab("people")}>{__msg("Participants")}</button>
                 </div>
-                <input className="detail-search" placeholder="Filter…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+                <input className="detail-search" placeholder={__msg("Filter…")} value={filter} onChange={(e) => setFilter(e.target.value)} />
             </div>
 
             {loading ? (
-                <p className="detail-empty">Loading…</p>
+                <p className="detail-empty">{__msg("Loading…")}</p>
             ) : entries.length === 0 ? (
-                <p className="detail-empty">Nobody has joined yet.</p>
+                <p className="detail-empty">{__msg("Nobody has joined yet.")}</p>
             ) : tab === "teams" ? (
                 <table className="submission-table">
                     <thead>
-                        <tr><th></th><th>Team</th><th>Size</th>{tracksOn && <th>Track</th>}<th>Joined</th></tr>
+                        <tr><th></th><th>{__msg("Team")}</th><th>{__msg("Size")}</th>{tracksOn && <th>{__msg("Track")}</th>}<th>{__msg("Joined")}</th></tr>
                     </thead>
                     <tbody>
                         {teamRows.map((t, i) => {
@@ -56,7 +58,7 @@ export default function TeamsModal({ competition, teamsData, loading, initialTab
                                 <FragmentRow key={key}>
                                     <tr className="row-click" onClick={() => setOpen((o) => ({ ...o, [key]: !o[key] }))}>
                                         <td>{isOpen ? "▾" : "▸"}</td>
-                                        <td style={{ fontWeight: 600 }}>{t.team_name || "Solo participant"}</td>
+                                        <td style={{ fontWeight: 600 }}>{t.team_name || __msg("Solo participant")}</td>
                                         <td>{t.size ?? t.members.length}</td>
                                         {tracksOn && <td>{t.track_name || "—"}</td>}
                                         <td>{fmtDate(t.joined_at)}</td>
@@ -68,7 +70,7 @@ export default function TeamsModal({ competition, teamsData, loading, initialTab
                                                 {t.members.map((m) => (
                                                     <div key={m.user_id} className="member-line">
                                                         <b>{m.username || m.user_id}</b>
-                                                        <span>{m.email || "no email"}</span>
+                                                        <span>{m.email || __msg("no email")}</span>
                                                         {(m.skills || []).length > 0 && <em>{m.skills.join(", ")}</em>}
                                                     </div>
                                                 ))}
@@ -83,13 +85,13 @@ export default function TeamsModal({ competition, teamsData, loading, initialTab
             ) : (
                 <table className="submission-table">
                     <thead>
-                        <tr><th>Name</th><th>Team</th><th>Skills</th>{tracksOn && <th>Track</th>}<th>Joined</th></tr>
+                        <tr><th>{__msg("Name")}</th><th>{__msg("Team")}</th><th>{__msg("Skills")}</th>{tracksOn && <th>{__msg("Track")}</th>}<th>{__msg("Joined")}</th></tr>
                     </thead>
                     <tbody>
                         {peopleRows.map((m) => (
                             <tr key={`${m.user_id}-${m.team_name}`}>
                                 <td style={{ fontWeight: 600 }}>{m.username || m.user_id}<div className="sub">{m.email}</div></td>
-                                <td>{m.team_name || "Solo"}</td>
+                                <td>{m.team_name || __msg("Solo")}</td>
                                 <td>{(m.skills || []).join(", ") || "—"}</td>
                                 {tracksOn && <td>{m.track_name || "—"}</td>}
                                 <td>{fmtDate(m.joined_at)}</td>

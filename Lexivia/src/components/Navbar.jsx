@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { Link, useLocation } from "react-router-dom"
 
 const NAV_LINKS = [
@@ -8,6 +9,7 @@ const NAV_LINKS = [
 ]
 
 export default function Navbar() {
+  useInterfaceLanguage();
   const token = localStorage.getItem("token")
   const location = useLocation()
 
@@ -54,7 +56,7 @@ export default function Navbar() {
                 paddingBottom: '2px',
               }}
             >
-              {link.label}
+              {__msg(link.label)}
             </a>
           )
         })}
@@ -71,7 +73,7 @@ export default function Navbar() {
             textDecoration: 'none',
             fontSize: '14px',
             fontWeight: 500,
-          }}>Profile</Link>
+          }}>{__msg("Profile")}</Link>
         ) : (
           <>
             <Link to="/login" style={{
@@ -79,7 +81,7 @@ export default function Navbar() {
               color: "var(--lx-ink, #1d2333)",
               textDecoration: 'none',
               fontWeight: 400,
-            }}>Log In</Link>
+            }}>{__msg("Log In")}</Link>
             <Link to="/signup" style={{
               background: '#0d0e14',
               color: '#fff',
@@ -88,7 +90,7 @@ export default function Navbar() {
               textDecoration: 'none',
               fontSize: '14px',
               fontWeight: 500,
-            }}>Sign Up</Link>
+            }}>{__msg("Sign Up")}</Link>
           </>
         )}
       </div>

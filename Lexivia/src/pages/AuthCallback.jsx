@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 // src/pages/AuthCallback.jsx
 
 import { useEffect, useState } from "react"
@@ -5,6 +6,7 @@ import { supabase } from "../config/supabase.js"
 import { syncProfile } from "../lib/syncProfile"
 
 export default function AuthCallback() {
+  useInterfaceLanguage();
   const [status, setStatus] = useState("Verifying your account…")
   const [error, setError] = useState("")
 
@@ -96,18 +98,14 @@ export default function AuthCallback() {
       {error ? (
         <div style={{ textAlign: "center", maxWidth: 400 }}>
           <p style={{ fontSize: "32px", marginBottom: 16 }}>⚠</p>
-          <h2 style={{ fontSize: "20px", color: "var(--lx-ink, #0d0e14)", marginBottom: 8 }}>
-            Verification failed
-          </h2>
+          <h2 style={{ fontSize: "20px", color: "var(--lx-ink, #0d0e14)", marginBottom: 8 }}>{" "}{__msg("Verification failed")}{" "}</h2>
           <p style={{ fontSize: "14px", color: "var(--lx-muted, #8892a4)", marginBottom: 24 }}>
-            {error}
+            {__msg(error)}
           </p>
           <a
             href="/signup"
             style={{ color: "var(--lx-teal, #1a2fff)", fontSize: "14px", fontWeight: 600 }}
-          >
-            Back to Sign Up
-          </a>
+          >{" "}{__msg("Back to Sign Up")}{" "}</a>
         </div>
       ) : (
         <div style={{ textAlign: "center" }}>
@@ -124,7 +122,7 @@ export default function AuthCallback() {
           />
           <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
           <p style={{ fontSize: "14px", color: "var(--lx-muted, #8892a4)", letterSpacing: "0.3px" }}>
-            {status}
+            {__msg(status)}
           </p>
         </div>
       )}

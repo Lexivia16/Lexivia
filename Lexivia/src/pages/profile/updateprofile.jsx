@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 /**
  * UpdateProfilePage.jsx  —  Edit your own profile
  *
@@ -321,6 +322,7 @@ export default function UpdateProfilePage() {
 }
 
 export function UpdateProfileView({model,actions,refs}) {
+  useInterfaceLanguage();
   const navigate = useNavigate();
   const {authReady,loading,saving,successMsg,errorMsg,picturePreview,institution,websiteUrl,bio,linkedinUrl,githubUrl,skills,skillInput,skillDropdown,suggestions,experiences,showExpForm,editingExpId,expError,expForm,expSaving,organizedComps,participatedComps}=model;
   const {handlePictureFile,setInstitution,setWebsite,setBio,setLinkedin,setGithub,removeSkill,setSkillInput,setSkillDropdown,addSkill,startEditExp,removeExp,setShowExpForm,setExpForm,submitExp,cancelExp,handleSave}=actions;
@@ -331,7 +333,7 @@ export function UpdateProfileView({model,actions,refs}) {
       <Sidebar />
       <div className="p-content p-center">
         <div className="p-spinner" />
-        <p className="p-muted">Loading…</p>
+        <p className="p-muted">{__msg("Loading…")}</p>
       </div>
     </div>
   )
@@ -345,27 +347,26 @@ export function UpdateProfileView({model,actions,refs}) {
         {/* ── Page header ── */}
         <div className="p-page-header">
           <div>
-            <p className="profile-edit-eyebrow">YOUR PROFILE · MAKE IT YOURS</p><h1 className="p-page-title">A little more of your story<span>.</span></h1>
-            <p className="p-page-subtitle">Share your perspective, your skills, and the experiences that brought you here.</p>
+            <p className="profile-edit-eyebrow">{__msg("YOUR PROFILE · MAKE IT YOURS")}</p><h1 className="p-page-title">{__msg("A little more of your story")}<span>.</span></h1>
+            <p className="p-page-subtitle">{__msg("Share your perspective, your skills, and the experiences that brought you here.")}</p>
           </div>
           <button
             className="p-btn p-btn--ghost p-btn--with-icon"
             onClick={() => navigate('/profile')}
             type="button"
           >
-            <ArrowLeftIcon /> Back to Profile
-          </button>
+            <ArrowLeftIcon />{" "}{__msg("Back to Profile")}{" "}</button>
         </div>
 
         {/* ── Basic Information ── */}
         <section className="ps-section">
-          <h2 className="ps-section-title">Basic Information</h2>
+          <h2 className="ps-section-title">{__msg("Basic Information")}</h2>
           <div className="ps-basic-grid">
 
             {/* Profile picture */}
             <div className="ps-avatar-wrap">
               {picturePreview ? (
-                <img src={picturePreview} alt="profile" className="p-avatar p-avatar--xl" />
+                <img src={picturePreview} alt={__msg("profile")} className="p-avatar p-avatar--xl" />
               ) : (
                 <div className="p-avatar p-avatar--xl p-avatar--ph">
                   <CameraIcon/>
@@ -376,8 +377,7 @@ export function UpdateProfileView({model,actions,refs}) {
                 onClick={() => fileRef.current?.click()}
                 type="button"
               >
-                <CameraIcon /> Change Photo
-              </button>
+                <CameraIcon />{" "}{__msg("Change Photo")}{" "}</button>
               <input
                 ref={fileRef}
                 type="file"
@@ -389,9 +389,7 @@ export function UpdateProfileView({model,actions,refs}) {
 
             {/* Fields */}
             <div className="ps-basic-fields">
-              <label className="p-label">
-                Institution / Organization
-                <input
+              <label className="p-label">{" "}{__msg("Institution / Organization")}{" "}<input
                   type="text"
                   className="p-input"
                   value={institution}
@@ -399,9 +397,7 @@ export function UpdateProfileView({model,actions,refs}) {
                   placeholder="Stanford University"
                 />
               </label>
-              <label className="p-label">
-                Website
-                <input
+              <label className="p-label">{" "}{__msg("Website")}{" "}<input
                   type="url"
                   className="p-input"
                   placeholder="https://yourwebsite.com"
@@ -415,14 +411,12 @@ export function UpdateProfileView({model,actions,refs}) {
 
         {/* ── Bio & Social Links ── */}
         <section className="ps-section">
-          <h2 className="ps-section-title">Bio &amp; Links</h2>
-          <label className="p-label">
-            Biography
-            <textarea
+          <h2 className="ps-section-title">{__msg("Bio & Links")}</h2>
+          <label className="p-label">{" "}{__msg("Biography")}{" "}<textarea
               className="p-input p-textarea"
               rows={4}
               maxLength={500}
-              placeholder="Write a short bio about yourself…"
+              placeholder={__msg("Write a short bio about yourself…")}
               value={bio}
               onChange={e => setBio(e.target.value)}
             />
@@ -454,8 +448,8 @@ export function UpdateProfileView({model,actions,refs}) {
 
         {/* ── Technical Proficiency ── */}
         <section className="ps-section">
-          <h2 className="ps-section-title">Technical Proficiency</h2>
-          <p className="ps-section-desc">Pick from suggestions or type a custom skill.</p>
+          <h2 className="ps-section-title">{__msg("Technical Proficiency")}</h2>
+          <p className="ps-section-desc">{__msg("Pick from suggestions or type a custom skill.")}</p>
 
           <div className="ps-skills-editor" ref={skillRef}>
             {skills.length > 0 && (
@@ -464,7 +458,7 @@ export function UpdateProfileView({model,actions,refs}) {
                   <span key={s} className="p-tag p-tag--editable">
                     {s}
                     <button
-                      aria-label={`Remove ${s}`} className="p-tag-remove"
+                      aria-label={__msg("Remove {value0}", {value0: s})} className="p-tag-remove"
                       onClick={() => removeSkill(s)}
                       type="button"
                     >
@@ -478,7 +472,7 @@ export function UpdateProfileView({model,actions,refs}) {
               <input
                 type="text"
                 className="p-input"
-                aria-label="Add a skill" placeholder="Add a skill (e.g. PyTorch) or type custom…"
+                aria-label={__msg("Add a skill")} placeholder={__msg("Add a skill (e.g. PyTorch) or type custom…")}
                 value={skillInput}
                 onChange={e => { setSkillInput(e.target.value); setSkillDropdown(true) }}
                 onFocus={() => setSkillDropdown(true)}
@@ -490,7 +484,7 @@ export function UpdateProfileView({model,actions,refs}) {
               {skillDropdown && (suggestions.length > 0 || skillInput.trim()) && (
                 <ul className="ps-skill-dropdown">
                   {skillInput.trim() && !PREDEFINED_SKILLS.includes(skillInput.trim()) && (
-                    <li><button type="button" className="ps-skill-opt ps-skill-opt--custom" onClick={() => addSkill(skillInput)}>Add "{skillInput.trim()}"</button></li>
+                    <li><button type="button" className="ps-skill-opt ps-skill-opt--custom" onClick={() => addSkill(skillInput)}>{__msg('Add "{skill}"', {skill:skillInput.trim()})}</button></li>
                   )}
                   {suggestions.map(s => (
                     <li key={s}><button type="button" className="ps-skill-opt" onClick={() => addSkill(s)}>{s}</button></li>
@@ -499,12 +493,12 @@ export function UpdateProfileView({model,actions,refs}) {
               )}
             </div>
           </div>
-          <p className="p-hint">Press Enter or select from suggestions.</p>
+          <p className="p-hint">{__msg("Press Enter or select from suggestions.")}</p>
         </section>
 
         {/* ── Experience ── */}
         <section className="ps-section">
-          <h2 className="ps-section-title">Experience</h2>
+          <h2 className="ps-section-title">{__msg("Experience")}</h2>
 
           {experiences.length > 0 && (
             <div className="ps-exp-list">
@@ -516,7 +510,7 @@ export function UpdateProfileView({model,actions,refs}) {
                       <p className="p-exp-org">{exp.organization}</p>
                     )}
                     <p className="p-exp-years">
-                      {exp.start_year} – {exp.end_year ?? 'Present'}
+                      {exp.start_year} – {exp.end_year ?? __msg("Present")}
                     </p>
                     {exp.description && (
                       <p className="p-exp-desc">{exp.description}</p>
@@ -527,16 +521,12 @@ export function UpdateProfileView({model,actions,refs}) {
                       className="p-btn p-btn--ghost p-btn--sm"
                       onClick={() => startEditExp(exp)}
                       type="button"
-                    >
-                      Edit
-                    </button>
+                    >{" "}{__msg("Edit")}{" "}</button>
                     <button
                       className="p-btn p-btn--danger p-btn--sm"
                       onClick={() => removeExp(exp.id)}
                       type="button"
-                    >
-                      Delete
-                    </button>
+                    >{" "}{__msg("Delete")}{" "}</button>
                   </div>
                 </div>
               ))}
@@ -548,31 +538,25 @@ export function UpdateProfileView({model,actions,refs}) {
               className="p-btn p-btn--secondary"
               onClick={() => setShowExpForm(true)}
               type="button"
-            >
-              + Add Experience
-            </button>
+            >{" "}{__msg("+ Add Experience")}{" "}</button>
           )}
 
           {showExpForm && (
             <div className="ps-exp-form">
               <h4 className="ps-exp-form-title">
-                {editingExpId ? 'Edit Experience' : 'Add Experience'}
+                {editingExpId ? __msg("Edit Experience") : __msg("Add Experience")}
               </h4>
               {expError && <p role="alert" className="p-msg p-msg--error">{expError}</p>}
 
-              <label className="p-label">
-                Job Title *
-                <input
+              <label className="p-label">{" "}{__msg("Job Title *")}{" "}<input
                   className="p-input"
                   type="text"
-                  placeholder="Senior Researcher"
+                  placeholder={__msg("Senior Researcher")}
                   value={expForm.title}
                   onChange={e => setExpForm(f => ({ ...f, title: e.target.value }))}
                 />
               </label>
-              <label className="p-label">
-                Organization
-                <input
+              <label className="p-label">{" "}{__msg("Organization")}{" "}<input
                   className="p-input"
                   type="text"
                   placeholder="Stanford University"
@@ -581,9 +565,7 @@ export function UpdateProfileView({model,actions,refs}) {
                 />
               </label>
               <div className="ps-exp-form-row">
-                <label className="p-label">
-                  Start Year *
-                  <input
+                <label className="p-label">{" "}{__msg("Start Year *")}{" "}<input
                     className="p-input"
                     type="number"
                     placeholder="2020"
@@ -593,9 +575,7 @@ export function UpdateProfileView({model,actions,refs}) {
                     onChange={e => setExpForm(f => ({ ...f, start_year: e.target.value }))}
                   />
                 </label>
-                <label className="p-label">
-                  End Year (blank = current)
-                  <input
+                <label className="p-label">{" "}{__msg("End Year (blank = current)")}{" "}<input
                     className="p-input"
                     type="number"
                     placeholder="2023"
@@ -606,12 +586,10 @@ export function UpdateProfileView({model,actions,refs}) {
                   />
                 </label>
               </div>
-              <label className="p-label">
-                Description
-                <textarea
+              <label className="p-label">{" "}{__msg("Description")}{" "}<textarea
                   className="p-input p-textarea"
                   rows={3}
-                  placeholder="What did you do in this role?"
+                  placeholder={__msg("What did you do in this role?")}
                   value={expForm.description}
                   onChange={e => setExpForm(f => ({ ...f, description: e.target.value }))}
                 />
@@ -623,15 +601,13 @@ export function UpdateProfileView({model,actions,refs}) {
                   disabled={expSaving}
                   type="button"
                 >
-                  {expSaving ? 'Saving…' : editingExpId ? 'Update' : 'Add'}
+                  {expSaving ? __msg("Saving…") : editingExpId ? __msg("Update") : __msg("Add")}
                 </button>
                 <button
                   className="p-btn p-btn--ghost"
                   onClick={cancelExp}
                   type="button"
-                >
-                  Cancel
-                </button>
+                >{" "}{__msg("Cancel")}{" "}</button>
               </div>
             </div>
           )}
@@ -639,17 +615,15 @@ export function UpdateProfileView({model,actions,refs}) {
 
         {/* ── Competitions (read-only) ── */}
         <section className="ps-section">
-          <h2 className="ps-section-title">Competitions</h2>
+          <h2 className="ps-section-title">{__msg("Competitions")}</h2>
 
           {organizedComps.length > 0 && (
             <>
-              <h3 className="ps-section-title" style={{ fontSize: '14px', marginBottom: '10px' }}>
-                Organized
-              </h3>
+              <h3 className="ps-section-title" style={{ fontSize: '14px', marginBottom: '10px' }}>{" "}{__msg("Organized")}{" "}</h3>
               <div className="ps-comp-list" style={{ marginBottom: '20px' }}>
                 {organizedComps.map(comp => (
                   <div key={comp.id} className="ps-comp-item">
-                    <span className="ps-comp-badge ps-comp-badge--organizer">Organizer</span>
+                    <span className="ps-comp-badge ps-comp-badge--organizer">{__msg("Organizer")}</span>
                     <div>
                       <p className="ps-comp-name">{comp.title}</p>
                       {comp.date && <p className="ps-comp-sub">{comp.date}</p>}
@@ -662,13 +636,11 @@ export function UpdateProfileView({model,actions,refs}) {
 
           {participatedComps.length > 0 && (
             <>
-              <h3 className="ps-section-title" style={{ fontSize: '14px', marginBottom: '10px' }}>
-                Participated
-              </h3>
+              <h3 className="ps-section-title" style={{ fontSize: '14px', marginBottom: '10px' }}>{" "}{__msg("Participated")}{" "}</h3>
               <div className="ps-comp-list">
                 {participatedComps.map(comp => (
                   <div key={comp.id} className="ps-comp-item">
-                    <span className="ps-comp-badge ps-comp-badge--participant">Participant</span>
+                    <span className="ps-comp-badge ps-comp-badge--participant">{__msg("Participant")}</span>
                     <div>
                       <p className="ps-comp-name">{comp.title}</p>
                       {comp.date && <p className="ps-comp-sub">{comp.date}</p>}
@@ -680,25 +652,23 @@ export function UpdateProfileView({model,actions,refs}) {
           )}
 
           {organizedComps.length === 0 && participatedComps.length === 0 && (
-            <p className="p-empty">No competitions yet.</p>
+            <p className="p-empty">{__msg("No competitions yet.")}</p>
           )}
 
-          <p className="ps-comp-readonly">
-            Competitions are automatically added when you organize or participate in one.
-          </p>
+          <p className="ps-comp-readonly">{" "}{__msg("Competitions are automatically added when you organize or participate in one.")}{" "}</p>
         </section>
 
         {/* ── Save row ── */}
         <div className="ps-save-row">
-          {successMsg && <p role="status" className="p-msg p-msg--success">{successMsg}</p>}
-          {errorMsg   && <p role="alert" className="p-msg p-msg--error">{errorMsg}</p>}
+          {successMsg && <p role="status" className="p-msg p-msg--success">{__msg(successMsg)}</p>}
+          {errorMsg   && <p role="alert" className="p-msg p-msg--error">{__msg(errorMsg)}</p>}
           <button
             className="p-btn p-btn--primary"
             onClick={handleSave}
             disabled={saving}
             type="button"
           >
-            {saving ? 'Saving…' : 'Save Changes'}
+            {saving ? __msg("Saving…") : __msg("Save Changes")}
           </button>
         </div>
 

@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 /**
  * Dataset detail — /datasets/:competitionId
  *
@@ -171,6 +172,7 @@ function Spinner({ size = 28 }) {
 }
 
 function StatCard({ Icon, value, label }) {
+  useInterfaceLanguage();
   return (
     <div className="dsd-stat">
       <div className="dsd-stat-icon">
@@ -178,13 +180,14 @@ function StatCard({ Icon, value, label }) {
       </div>
       <div>
         <div className="dsd-stat-value">{value}</div>
-        <div className="dsd-stat-label">{label}</div>
+        <div className="dsd-stat-label">{__msg(label)}</div>
       </div>
     </div>
   );
 }
 
 function DistBars({ items }) {
+  useInterfaceLanguage();
   const max = Math.max(1, ...items.map((i) => i.count));
   return (
     <div className="dsd-dist">
@@ -193,7 +196,7 @@ function DistBars({ items }) {
         return (
           <div className="dsd-dist-row" key={it.label}>
             <span className="dsd-dist-label" style={{ color: c.text }} title={it.label}>
-              {it.label}
+              {__msg(it.label)}
             </span>
             <div className="dsd-dist-track">
               <div style={{ width: `${(it.count / max) * 100}%`, background: c.solid }} />
@@ -231,13 +234,14 @@ function targetLabel(task, assetsByKey, tasksByKey) {
 // ── Audio with annotation timeline ───────────────────────────────────────────
 
 function AudioAsset({ asset, lanes }) {
+  useInterfaceLanguage();
   const ref = useRef(null);
   const [time, setTime] = useState(0);
   const [metaDur, setMetaDur] = useState(0);
   const [failed, setFailed] = useState(false);
 
   if (!asset.audio_url || failed) {
-    return <div className="dsd-empty-ann">Audio file unavailable.</div>;
+    return <div className="dsd-empty-ann">{__msg("Audio file unavailable.")}</div>;
   }
 
   const total = asset.duration || metaDur || 0;
@@ -264,7 +268,7 @@ function AudioAsset({ asset, lanes }) {
         <div className="dsd-lanes">
           {lanes.map((lane, li) => (
             <div key={li}>
-              <div className="dsd-lane-label">{lane.label}</div>
+              <div className="dsd-lane-label">{__msg(lane.label)}</div>
               <div className="dsd-lane-track">
                 {lane.spans.map((s, i) => {
                   const c = labelColor(s.label);
@@ -278,7 +282,7 @@ function AudioAsset({ asset, lanes }) {
                       style={{ left: `${left}%`, width: `${Math.min(width, 100 - left)}%`, background: c.solid, color: "#fff" }}
                       onClick={() => seek(s.start_time)}
                     >
-                      {s.label}
+                      {__msg(s.label)}
                     </button>
                   );
                 })}
@@ -295,6 +299,7 @@ function AudioAsset({ asset, lanes }) {
 // ── Text with highlighted spans ──────────────────────────────────────────────
 
 function HighlightedText({ text, spans }) {
+  useInterfaceLanguage();
   const sorted = [...spans]
     .filter((s) => typeof s.start === "number" && typeof s.end === "number")
     .sort((a, b) => a.start - b.start || a.end - b.end);
@@ -310,7 +315,7 @@ function HighlightedText({ text, spans }) {
     parts.push(
       <mark key={`m${i}`} style={{ background: c.bg, color: c.text, boxShadow: `inset 0 -2px 0 ${c.solid}` }}>
         {text.slice(start, end)}
-        <em>{s.label}</em>
+        <em>{__msg(s.label)}</em>
       </mark>
     );
     cursor = end;
@@ -327,6 +332,7 @@ function HighlightedText({ text, spans }) {
 // ── Annotations ──────────────────────────────────────────────────────────────
 
 function AnswerView({ task, value, targetText }) {
+  useInterfaceLanguage();
   const v = value || {};
 
   if (task.answer === "labels") {
@@ -346,7 +352,7 @@ function AnswerView({ task, value, targetText }) {
 
   if (task.answer === "spans") {
     const spans = v.spans || [];
-    if (v.none || spans.length === 0) return <div className="dsd-muted">No spans marked.</div>;
+    if (v.none || spans.length === 0) return <div className="dsd-muted">{__msg("No spans marked.")}</div>;
 
     if (spans[0].start_time !== undefined) {
       // audio spans: also drawn on the player's timeline
@@ -356,7 +362,7 @@ function AnswerView({ task, value, targetText }) {
             const c = labelColor(s.label);
             return (
               <span key={i} className="dsd-chip" style={{ background: c.bg, color: c.text }}>
-                {s.label} <small>{formatClock(s.start_time)}–{formatClock(s.end_time)}</small>
+                {__msg(s.label)} <small>{formatClock(s.start_time)}–{formatClock(s.end_time)}</small>
               </span>
             );
           })}
@@ -372,7 +378,7 @@ function AnswerView({ task, value, targetText }) {
           const c = labelColor(s.label);
           return (
             <span key={i} className="dsd-chip" style={{ background: c.bg, color: c.text }}>
-              {s.label} {s.text && <small>“{s.text}”</small>}
+              {__msg(s.label)} {s.text && <small>“{s.text}”</small>}
             </span>
           );
         })}
@@ -384,11 +390,11 @@ function AnswerView({ task, value, targetText }) {
     return (
       <div className="dsd-qa" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <div>
-          <b>Question</b>
+          <b>{__msg("Question")}</b>
           <p dir="auto" className="dsd-answer">{v.question}</p>
         </div>
         <div>
-          <b>Answer</b>
+          <b>{__msg("Answer")}</b>
           <p dir="auto" className="dsd-answer">{v.answer}</p>
         </div>
       </div>
@@ -413,6 +419,7 @@ function entryLabel(e) {
 }
 
 function AnnotationBlock({ task, entries, sample, assetsByKey, tasksByKey }) {
+  useInterfaceLanguage();
   const targetAsset = task.target?.type === "ASSET" ? sample.assets.find((a) => a.key === task.target.ref) : null;
   const targetText = targetAsset?.kind === "text" ? targetAsset.text : null;
 
@@ -429,8 +436,8 @@ function AnnotationBlock({ task, entries, sample, assetsByKey, tasksByKey }) {
           {(entries.length > 1 || e.basis || "agrees_with_final" in e) && (
             <div className="dsd-entry-who">
               {entryLabel(e)}
-              {e.agrees_with_final === true && " · matches the final decision"}
-              {e.agrees_with_final === false && " · differs from the final decision"}
+              {e.agrees_with_final === true && __msg(" · matches the final decision")}
+              {e.agrees_with_final === false && __msg(" · differs from the final decision")}
             </div>
           )}
           <AnswerView task={task} value={e.value} targetText={targetText} />
@@ -443,6 +450,7 @@ function AnnotationBlock({ task, entries, sample, assetsByKey, tasksByKey }) {
 // ── One sample ───────────────────────────────────────────────────────────────
 
 function SampleCard({ sample, tasks, assetsByKey, tasksByKey, competitionId }) {
+  useInterfaceLanguage();
   // Each annotator's own answers are only fetched when "Details" is pressed.
   const [showDetails, setShowDetails] = useState(false);
   const [details, setDetails] = useState(null);
@@ -482,19 +490,19 @@ function SampleCard({ sample, tasks, assetsByKey, tasksByKey, competitionId }) {
   return (
     <div className="dsd-sample">
       <div className="dsd-sample-head">
-        <span className="dsd-sample-num">Sample #{sample.number}</span>
+        <span className="dsd-sample-num">{__msg("Sample #")}{sample.number}</span>
         <span className="dsd-mono">{sample.id.slice(0, 8)}</span>
         <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--lx-muted, #94a3b8)", fontWeight: 600 }}>
           {annotatedTasks.length > 0
-            ? `Final decision · ${annotatedTasks.length}/${tasks.length} tasks`
-            : "No final decision"}
+            ? __msg("Final decision · {value0}/{value1} tasks", {value0: annotatedTasks.length, value1: tasks.length})
+            : __msg("No final decision")}
         </span>
       </div>
 
       <div className="dsd-sample-body">
         <div className="dsd-col">
-          <div className="dsd-col-title">Data</div>
-          {sample.assets.length === 0 && <div className="dsd-muted">No assets stored for this sample.</div>}
+          <div className="dsd-col-title">{__msg("Data")}</div>
+          {sample.assets.length === 0 && <div className="dsd-muted">{__msg("No assets stored for this sample.")}</div>}
           {sample.assets.map((a) => (
             <div key={a.key}>
               <div className="dsd-asset-name">
@@ -503,7 +511,7 @@ function SampleCard({ sample, tasks, assetsByKey, tasksByKey, competitionId }) {
                 <small>
                   {a.kind === "audio"
                     ? formatDuration(a.duration)
-                    : `${(a.text || "").trim().split(/\s+/).filter(Boolean).length} words`}
+                    : __msg("{value0} words", {value0: (a.text || "").trim().split(/\s+/).filter(Boolean).length})}
                   {a.language ? ` · ${a.language}` : ""}
                 </small>
               </div>
@@ -517,10 +525,10 @@ function SampleCard({ sample, tasks, assetsByKey, tasksByKey, competitionId }) {
         </div>
 
         <div className="dsd-col">
-          <div className="dsd-col-title">Final annotation</div>
-          {tasks.length === 0 && <div className="dsd-muted">This dataset has no annotation tasks.</div>}
+          <div className="dsd-col-title">{__msg("Final annotation")}</div>
+          {tasks.length === 0 && <div className="dsd-muted">{__msg("This dataset has no annotation tasks.")}</div>}
           {tasks.length > 0 && annotatedTasks.length === 0 && (
-            <div className="dsd-empty-ann">This sample has no final decision (annotation unfinished, or an unresolved tie).</div>
+            <div className="dsd-empty-ann">{__msg("This sample has no final decision (annotation unfinished, or an unresolved tie).")}</div>
           )}
           {annotatedTasks.map((t) => (
             <AnnotationBlock
@@ -534,7 +542,7 @@ function SampleCard({ sample, tasks, assetsByKey, tasksByKey, competitionId }) {
           ))}
           {annotatedTasks.length > 0 && (
             <button type="button" className="dsd-btn" style={{ marginTop: 10 }} onClick={toggleDetails}>
-              {showDetails ? "Hide details" : "Details"}
+              {showDetails ? __msg("Hide details") : __msg("Details")}
             </button>
           )}
         </div>
@@ -543,9 +551,9 @@ function SampleCard({ sample, tasks, assetsByKey, tasksByKey, competitionId }) {
       {showDetails && (
         <div className="dsd-sample-body" style={{ borderTop: "1px solid var(--lx-line, #e2e8f0)" }}>
           <div className="dsd-col" style={{ gridColumn: "1 / -1" }}>
-            <div className="dsd-col-title">What each annotator wrote</div>
-            {detailsLoading && <div className="dsd-muted">Loading…</div>}
-            {detailsError && <div className="dsd-error">Failed to load details: {detailsError}</div>}
+            <div className="dsd-col-title">{__msg("What each annotator wrote")}</div>
+            {detailsLoading && <div className="dsd-muted">{__msg("Loading…")}</div>}
+            {detailsError && <div className="dsd-error">{__msg("Failed to load details:")}{" "}{detailsError}</div>}
             {details && details.tasks.filter((d) => d.entries.length > 0).map((d) => {
               const task = tasksByKey[d.task_key];
               return task ? (
@@ -563,6 +571,7 @@ function SampleCard({ sample, tasks, assetsByKey, tasksByKey, competitionId }) {
 // ── Statistics ───────────────────────────────────────────────────────────────
 
 function Statistics({ detail }) {
+  useInterfaceLanguage();
   const { stats } = detail;
   const days = stats.samples_per_day.slice(-60);
   const maxDay = Math.max(1, ...days.map((d) => d.count));
@@ -573,19 +582,19 @@ function Statistics({ detail }) {
   return (
     <>
       <div className="dsd-stats">
-        <StatCard Icon={Database} value={formatNumber(stats.total_samples)} label="Samples" />
-        <StatCard Icon={UsersRound} value={formatNumber(stats.contributors)} label="Contributors" />
-        <StatCard Icon={CheckCircle2} value={`${coverage}%`} label={`Final decision (${formatNumber(finalCount)})`} />
-        <StatCard Icon={Tags} value={formatNumber(stats.annotations)} label={`Annotations · ${stats.annotators} annotators`} />
-        {hasAudio && <StatCard Icon={Clock} value={formatDuration(stats.audio_seconds)} label="Total audio" />}
+        <StatCard Icon={Database} value={formatNumber(stats.total_samples)} label={__msg("Samples")} />
+        <StatCard Icon={UsersRound} value={formatNumber(stats.contributors)} label={__msg("Contributors")} />
+        <StatCard Icon={CheckCircle2} value={`${coverage}%`} label={__msg("Final decision ({value0})", {value0: formatNumber(finalCount)})} />
+        <StatCard Icon={Tags} value={formatNumber(stats.annotations)} label={__msg("Annotations · {value0} annotators", {value0: stats.annotators})} />
+        {hasAudio && <StatCard Icon={Clock} value={formatDuration(stats.audio_seconds)} label={__msg("Total audio")} />}
       </div>
 
       {/* Structure */}
       <div className="dsd-section">
-        <h2 className="dsd-h2">Sample structure</h2>
+        <h2 className="dsd-h2">{__msg("Sample structure")}</h2>
         <div className="dsd-grid2">
           <div className="dsd-card">
-            <div className="dsd-card-title" style={{ marginBottom: 10 }}>Assets in each sample</div>
+            <div className="dsd-card-title" style={{ marginBottom: 10 }}>{__msg("Assets in each sample")}</div>
             <div className="dsd-struct">
               {detail.assets.map((a) => (
                 <div className="dsd-struct-row" key={a.key}>
@@ -594,25 +603,25 @@ function Statistics({ detail }) {
                   <small>{constraintText(a) || a.type}</small>
                 </div>
               ))}
-              {detail.assets.length === 0 && <span className="dsd-muted">No assets defined.</span>}
+              {detail.assets.length === 0 && <span className="dsd-muted">{__msg("No assets defined.")}</span>}
             </div>
           </div>
 
           <div className="dsd-card">
-            <div className="dsd-card-title" style={{ marginBottom: 10 }}>Annotation tasks</div>
+            <div className="dsd-card-title" style={{ marginBottom: 10 }}>{__msg("Annotation tasks")}</div>
             <div className="dsd-struct">
               {detail.tasks.map((t) => (
                 <div className="dsd-struct-row" key={t.key}>
                   <Tags size={15} color="#6d28d9" />
                   <b>{t.name}</b>
                   <small>
-                    {taskLabel(t.type, t.label)}
+                    {__msg(taskLabel(t.type, t.label))}
                     <br />
                     {targetLabel(t, Object.fromEntries(detail.assets.map((a) => [a.key, a])), Object.fromEntries(detail.tasks.map((x) => [x.key, x])))}
                   </small>
                 </div>
               ))}
-              {detail.tasks.length === 0 && <span className="dsd-muted">No annotation tasks defined.</span>}
+              {detail.tasks.length === 0 && <span className="dsd-muted">{__msg("No annotation tasks defined.")}</span>}
             </div>
           </div>
         </div>
@@ -620,27 +629,27 @@ function Statistics({ detail }) {
 
       {/* Data statistics */}
       <div className="dsd-section">
-        <h2 className="dsd-h2">Data statistics</h2>
+        <h2 className="dsd-h2">{__msg("Data statistics")}</h2>
         <div className="dsd-grid2">
           {stats.assets.map((a) => (
             <div className="dsd-card" key={a.key}>
               <div className="dsd-card-head">
                 <div>
                   <div className="dsd-card-title">{a.name}</div>
-                  <div className="dsd-card-note">{a.kind === "audio" ? "Audio clips" : "Text"}</div>
+                  <div className="dsd-card-note">{a.kind === "audio" ? __msg("Audio clips") : __msg("Text")}</div>
                 </div>
               </div>
               {a.kind === "audio" ? (
                 <div className="dsd-kv">
-                  <div><b>{formatNumber(a.count)}</b><span>Clips</span></div>
-                  <div><b>{formatDuration(a.total_seconds)}</b><span>Total</span></div>
-                  <div><b>{formatDuration(a.avg_seconds)}</b><span>Average</span></div>
+                  <div><b>{formatNumber(a.count)}</b><span>{__msg("Clips")}</span></div>
+                  <div><b>{formatDuration(a.total_seconds)}</b><span>{__msg("Total")}</span></div>
+                  <div><b>{formatDuration(a.avg_seconds)}</b><span>{__msg("Average")}</span></div>
                 </div>
               ) : (
                 <div className="dsd-kv">
-                  <div><b>{formatNumber(a.count)}</b><span>Texts</span></div>
-                  <div><b>{a.avg_words ?? "—"}</b><span>Avg words</span></div>
-                  <div><b>{formatNumber(a.max_words)}</b><span>Longest (words)</span></div>
+                  <div><b>{formatNumber(a.count)}</b><span>{__msg("Texts")}</span></div>
+                  <div><b>{a.avg_words ?? "—"}</b><span>{__msg("Avg words")}</span></div>
+                  <div><b>{formatNumber(a.max_words)}</b><span>{__msg("Longest (words)")}</span></div>
                 </div>
               )}
             </div>
@@ -650,7 +659,7 @@ function Statistics({ detail }) {
             <div className="dsd-card">
               <div className="dsd-card-head">
                 <div>
-                  <div className="dsd-card-title">Contributions over time</div>
+                  <div className="dsd-card-title">{__msg("Contributions over time")}</div>
                   <div className="dsd-card-note">
                     {formatDate(stats.first_submitted)} → {formatDate(stats.last_submitted)}
                   </div>
@@ -666,7 +675,7 @@ function Statistics({ detail }) {
 
           {stats.top_contributors.length > 0 && (
             <div className="dsd-card">
-              <div className="dsd-card-title" style={{ marginBottom: 12 }}>Top contributors</div>
+              <div className="dsd-card-title" style={{ marginBottom: 12 }}>{__msg("Top contributors")}</div>
               <DistBars items={stats.top_contributors.map((c) => ({ label: c.name, count: c.count }))} />
             </div>
           )}
@@ -676,31 +685,31 @@ function Statistics({ detail }) {
       {/* Annotation statistics */}
       {stats.tasks.length > 0 && (
         <div className="dsd-section">
-          <h2 className="dsd-h2">Annotation statistics</h2>
+          <h2 className="dsd-h2">{__msg("Annotation statistics")}</h2>
           <div className="dsd-grid2">
             {stats.tasks.map((t) => (
               <div className="dsd-card" key={t.key}>
                 <div className="dsd-card-head">
                   <div>
                     <div className="dsd-card-title">{t.name}</div>
-                    <div className="dsd-card-note">{taskLabel(t.type, t.label)}</div>
+                    <div className="dsd-card-note">{__msg(taskLabel(t.type, t.label))}</div>
                   </div>
                 </div>
 
                 <div className="dsd-kv" style={{ marginBottom: t.distribution.length || t.avg_words != null ? 14 : 0 }}>
-                  <div><b>{formatNumber(t.annotations)}</b><span>Annotations</span></div>
-                  <div><b>{formatNumber(t.samples)}</b><span>Samples</span></div>
+                  <div><b>{formatNumber(t.annotations)}</b><span>{__msg("Annotations")}</span></div>
+                  <div><b>{formatNumber(t.samples)}</b><span>{__msg("Samples")}</span></div>
                   {t.total_spans != null ? (
-                    <div><b>{formatNumber(t.total_spans)}</b><span>Spans</span></div>
+                    <div><b>{formatNumber(t.total_spans)}</b><span>{__msg("Spans")}</span></div>
                   ) : t.avg_words != null ? (
-                    <div><b>{t.avg_words}</b><span>Avg words</span></div>
+                    <div><b>{t.avg_words}</b><span>{__msg("Avg words")}</span></div>
                   ) : (
-                    <div><b>{formatNumber(t.annotators)}</b><span>Annotators</span></div>
+                    <div><b>{formatNumber(t.annotators)}</b><span>{__msg("Annotators")}</span></div>
                   )}
                 </div>
 
                 {t.distribution.length > 0 && <DistBars items={t.distribution} />}
-                {t.annotations === 0 && <div className="dsd-muted">No annotations yet.</div>}
+                {t.annotations === 0 && <div className="dsd-muted">{__msg("No annotations yet.")}</div>}
               </div>
             ))}
           </div>
@@ -713,6 +722,7 @@ function Statistics({ detail }) {
 // ── Sample browser ───────────────────────────────────────────────────────────
 
 function SampleBrowser({ detail }) {
+  useInterfaceLanguage();
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState("yes");
   const [data, setData] = useState(null);
@@ -748,9 +758,7 @@ function SampleBrowser({ detail }) {
   return (
     <div className="dsd-section" ref={topRef} style={{ scrollMarginTop: 70 }}>
       <div className="dsd-toolbar">
-        <h2 className="dsd-h2">
-          Samples
-          {data && <small>{formatNumber(data.total)} {filter === "all" ? "total" : "matching"}</small>}
+        <h2 className="dsd-h2">{" "}{__msg("Samples")}{" "}{data && <small>{formatNumber(data.total)} {filter === "all" ? __msg("total") : __msg("matching")}</small>}
         </h2>
         <select
           className="dsd-select"
@@ -760,20 +768,20 @@ function SampleBrowser({ detail }) {
             setPage(1);
           }}
         >
-          <option value="yes">With a final decision (the dataset)</option>
-          <option value="no">No final decision</option>
-          <option value="all">All samples</option>
+          <option value="yes">{__msg("With a final decision (the dataset)")}</option>
+          <option value="no">{__msg("No final decision")}</option>
+          <option value="all">{__msg("All samples")}</option>
         </select>
       </div>
 
-      {error && <div className="dsd-error">Failed to load samples: {error}</div>}
+      {error && <div className="dsd-error">{__msg("Failed to load samples:")}{" "}{__msg(error)}</div>}
 
       {loading && !data && (
         <div className="dsd-loading"><Spinner /></div>
       )}
 
       {data && data.items.length === 0 && !loading && (
-        <div className="dsd-card dsd-muted" style={{ textAlign: "center" }}>No samples match this filter.</div>
+        <div className="dsd-card dsd-muted" style={{ textAlign: "center" }}>{__msg("No samples match this filter.")}</div>
       )}
 
       {data && (
@@ -787,11 +795,9 @@ function SampleBrowser({ detail }) {
       {data && data.pages > 1 && (
         <div className="dsd-pager">
           <button className="dsd-btn" disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)}>
-            <ChevronLeft size={14} /> Previous
-          </button>
-          <span>Page {data.page} of {data.pages}</span>
-          <button className="dsd-btn" disabled={page >= data.pages || loading} onClick={() => setPage((p) => p + 1)}>
-            Next <ChevronRight size={14} />
+            <ChevronLeft size={14} />{" "}{__msg("Previous")}{" "}</button>
+          <span>{__msg("Page")}{" "}{data.page}{" "}{__msg("of")}{" "}{data.pages}</span>
+          <button className="dsd-btn" disabled={page >= data.pages || loading} onClick={() => setPage((p) => p + 1)}>{" "}{__msg("Next")}{" "}<ChevronRight size={14} />
           </button>
         </div>
       )}
@@ -841,6 +847,7 @@ export default function DatasetDetail() {
 }
 
 export function DatasetDetailView({detail, loading=false, error=null, exporting=null, handleExport=()=>{}, load=()=>{}, competitionId}) {
+  useInterfaceLanguage();
   const navigate = useNavigate();
   return (
     <>
@@ -850,19 +857,18 @@ export function DatasetDetailView({detail, loading=false, error=null, exporting=
         <Sidebar />
 
         <div style={{ flex: 1, minWidth: 0 }}>
-          <Topbar title="Datasets" subtitle={detail ? detail.title : "Dataset details"} />
+          <Topbar title={__msg("Datasets")} subtitle={detail ? detail.title : __msg("Dataset details")} />
 
           <main className="dsd-page">
             <button className="dsd-back" onClick={() => navigate("/datasets")}>
-              <ArrowLeft size={14} strokeWidth={2.5} /> All datasets
-            </button>
+              <ArrowLeft size={14} strokeWidth={2.5} />{" "}{__msg("All datasets")}{" "}</button>
 
-            {loading && <div className="dsd-loading"><Spinner /><div style={{ marginTop: 12 }}>Loading dataset…</div></div>}
+            {loading && <div className="dsd-loading"><Spinner /><div style={{ marginTop: 12 }}>{__msg("Loading dataset…")}</div></div>}
 
             {error && !loading && (
               <div className="dsd-error">
                 {error.status === 403 && <Lock size={14} style={{ marginRight: 8, verticalAlign: "-2px" }} />}
-                {error.message}
+                {__msg(error.message)}
               </div>
             )}
 
@@ -871,11 +877,10 @@ export function DatasetDetailView({detail, loading=false, error=null, exporting=
                 <div className="dsd-head">
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <h1 className="dsd-title">{detail.title}</h1>
-                    <p className="dsd-sub">{detail.description || "No description provided."}</p>
+                    <p className="dsd-sub">{detail.description || __msg("No description provided.")}</p>
                     <div className="dsd-meta">
-                      <span className="dsd-badge"><Lock size={11} /> Competition closed {formatDate(detail.ended_at)}</span>
-                      <span>
-                        Source:{" "}
+                      <span className="dsd-badge"><Lock size={11} />{" "}{__msg("Competition closed")}{" "}{formatDate(detail.ended_at)}</span>
+                      <span>{" "}{__msg("Source:")}{" "}
                         <span className="dsd-link" onClick={() => navigate(`/competitions/${detail.source_competition_id}`)}>
                           {detail.source_competition_title}
                         </span>
@@ -885,10 +890,10 @@ export function DatasetDetailView({detail, loading=false, error=null, exporting=
 
                   <div className="dsd-actions">
                     <button className="dsd-btn" disabled={!!exporting} onClick={() => handleExport("jsonl")}>
-                      <Download size={13} strokeWidth={2.5} /> {exporting === "jsonl" ? "Exporting…" : "JSONL"}
+                      <Download size={13} strokeWidth={2.5} /> {exporting === "jsonl" ? __msg("Exporting…") : "JSONL"}
                     </button>
                     <button className="dsd-btn" disabled={!!exporting} onClick={() => handleExport("csv")}>
-                      <Download size={13} strokeWidth={2.5} /> {exporting === "csv" ? "Exporting…" : "CSV"}
+                      <Download size={13} strokeWidth={2.5} /> {exporting === "csv" ? __msg("Exporting…") : "CSV"}
                     </button>
                   </div>
                 </div>

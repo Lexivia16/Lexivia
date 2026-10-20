@@ -1,5 +1,6 @@
 .logo { --logo-height:54px; display:inline-block; position:relative; width:calc(var(--logo-height) * 2.419); height:var(--logo-height); flex-shrink:0; vertical-align:middle; line-height:1; overflow:hidden; transition:width .45s cubic-bezier(.22,.61,.36,1); }
-:global(html[data-theme="dark"]) .logo { background:#fbfcfd; border-radius:8px; }
+:global(html[data-theme="dark"]) .canvas,:global(html[data-theme="dark"]) .reference { filter:var(--logo-dark-filter); }
+:global(html[data-theme="dark"]) .reference { mix-blend-mode:normal; }
 .canvas { display:block; width:calc(var(--logo-height) * 2.419); height:var(--logo-height); max-width:none; overflow:visible; }
 .letter { fill:#211f54; font-family:'Plus Jakarta Sans',Inter,sans-serif; font-size:580px; font-weight:750; letter-spacing:0; transform-origin:0 0; transition:transform .45s cubic-bezier(.22,.61,.36,1),font-size .45s cubic-bezier(.22,.61,.36,1); }
 .e { transform:translate(1040px,1050px); }

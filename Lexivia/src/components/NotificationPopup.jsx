@@ -1,3 +1,5 @@
+import { relativeTime } from '../i18n/format.js';
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { BellDot } from "lucide-react";
@@ -36,24 +38,13 @@ function typeConfig(type) {
   return TYPE_CONFIG[type] || TYPE_CONFIG.general;
 }
 
-function timeAgo(dateStr) {
-  if (!dateStr) return "";
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const m = Math.floor(diff / 60000);
-  const h = Math.floor(m / 60);
-  const d = Math.floor(h / 24);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m}m ago`;
-  if (h < 24) return `${h}h ago`;
-  if (d === 1) return "yesterday";
-  if (d < 7) return `${d}d ago`;
-  return new Date(dateStr).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
+function timeAgo(iso) { return relativeTime(iso); }
 
 
 // ── Single notification row ───────────────────────────────────────────────────
 
 function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
+  useInterfaceLanguage();
   const cfg = typeConfig(notif.type);
   const [actioning, setActioning] = useState(false);
 
@@ -129,7 +120,7 @@ function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
             color: cfg.color, background: cfg.bg,
             padding: "1px 6px", borderRadius: 4,
           }}>
-            {cfg.label}
+            {__msg(cfg.label)}
           </span>
           <span style={{ fontSize: 11, color: "var(--lx-muted, #bbb)", marginLeft: "auto" }}>
             {timeAgo(notif.created_at)}
@@ -140,7 +131,7 @@ function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
           margin: "0 0 6px", fontSize: 12.5, color: "var(--lx-ink, #333)",
           lineHeight: 1.45, fontWeight: notif.is_read ? 400 : 600,
         }}>
-          {notif.title}
+          {__msg(notif.title)}
         </p>
         <p style={{
           margin: 0, fontSize: 11.5, color: "var(--lx-muted, #777)",
@@ -148,7 +139,7 @@ function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
           display: "-webkit-box", WebkitLineClamp: 2,
           WebkitBoxOrient: "vertical",
         }}>
-          {notif.message}
+          {__msg(notif.message)}
         </p>
 
         {/* Action buttons */}
@@ -164,9 +155,7 @@ function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
                 border: "none", borderRadius: 6, cursor: "pointer",
                 opacity: actioning ? 0.6 : 1,
               }}
-            >
-              Accept
-            </button>
+            >{" "}{__msg("Accept")}{" "}</button>
             <button
               onClick={e => { e.stopPropagation(); doAction(hasInviteAction ? "decline-invitation" : "decline-join-request"); }}
               disabled={actioning}
@@ -176,9 +165,7 @@ function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
                 border: "none", borderRadius: 6, cursor: "pointer",
                 opacity: actioning ? 0.6 : 1,
               }}
-            >
-              Decline
-            </button>
+            >{" "}{__msg("Decline")}{" "}</button>
           </div>
         )}
 
@@ -200,7 +187,7 @@ function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
       <div
         style={{ display: "flex", flexDirection: "column", gap: 4, flexShrink: 0 }}>
         <button
-          title={notif.is_read ? "Mark unread" : "Mark read"}
+          title={notif.is_read ? __msg("Mark unread") : __msg("Mark read")}
           onClick={e => { e.stopPropagation(); onRead(notif.id, !notif.is_read); }}
           style={{
             width: 22, height: 22, border: "none", background: "transparent",
@@ -212,7 +199,7 @@ function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
           {notif.is_read ? "○" : "●"}
         </button>
         <button
-          title="Delete"
+          title={__msg("Delete")}
           onClick={e => { e.stopPropagation(); onDelete(notif.id); }}
           style={{
             width: 22, height: 22, border: "none", background: "transparent",
@@ -233,6 +220,7 @@ function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
 // ── Main popup component ──────────────────────────────────────────────────────
 
 export default function NotificationPopup() {
+  useInterfaceLanguage();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [notifs, setNotifs] = useState([]);
@@ -361,7 +349,7 @@ export default function NotificationPopup() {
       {/* Bell button */}
       <button
         type="button"
-        aria-label="Notifications"
+        aria-label={__msg("Notifications")}
         aria-expanded={open}
         onClick={handleToggle}
         style={{
@@ -423,16 +411,13 @@ export default function NotificationPopup() {
             }}>
             <div
               style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 14, fontWeight: 700, color: "var(--lx-ink, #1a1c20)" }}>
-                Notifications
-              </span>
+              <span style={{ fontSize: 14, fontWeight: 700, color: "var(--lx-ink, #1a1c20)" }}>{" "}{__msg("Notifications")}{" "}</span>
               {unread > 0 && (
                 <span style={{
                   fontSize: 10, fontWeight: 700, background: "#2d5cf6",
                   color: "#fff", padding: "1px 7px", borderRadius: 10,
                 }}>
-                  {unread} new
-                </span>
+                  {unread}{" "}{__msg("new")}{" "}</span>
               )}
             </div>
             {unread > 0 && (
@@ -443,9 +428,7 @@ export default function NotificationPopup() {
                   background: "none", border: "none", cursor: "pointer",
                   padding: "3px 6px", borderRadius: 5,
                 }}
-              >
-                Mark all read
-              </button>
+              >{" "}{__msg("Mark all read")}{" "}</button>
             )}
           </div>
 
@@ -454,18 +437,14 @@ export default function NotificationPopup() {
             style={{ overflowY: "auto", flex: 1 }}>
             {loading ? (
               <div
-                style={{ padding: "32px 16px", textAlign: "center", color: "var(--lx-muted, #bbb)", fontSize: 13 }}>
-                Loading…
-              </div>
+                style={{ padding: "32px 16px", textAlign: "center", color: "var(--lx-muted, #bbb)", fontSize: 13 }}>{" "}{__msg("Loading…")}{" "}</div>
             ) : notifs.length === 0 ? (
               <div
                 style={{ padding: "40px 16px", textAlign: "center" }}>
                 <div
                   style={{ fontSize: 32, marginBottom: 8 }}>🔔</div>
                 <div
-                  style={{ fontSize: 13, color: "var(--lx-muted, #bbb)", fontWeight: 500 }}>
-                  You're all caught up!
-                </div>
+                  style={{ fontSize: 13, color: "var(--lx-muted, #bbb)", fontWeight: 500 }}>{" "}{__msg("You're all caught up!")}{" "}</div>
               </div>
             ) : (
               notifs.map(n => (
@@ -500,9 +479,7 @@ export default function NotificationPopup() {
               }}
               onMouseEnter={e => e.currentTarget.style.background = "#eef2ff"}
               onMouseLeave={e => e.currentTarget.style.background = "#f5f7fe"}
-            >
-              See all notifications →
-            </button>
+            >{" "}{__msg("See all notifications →")}{" "}</button>
           </div>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Modal from "./Modal";
@@ -89,6 +90,7 @@ export default function JoinCompetitionModal({ competitionId, competitionTitle, 
 }
 
 export function JoinCompetitionDialog({ model, actions, competitionTitle }) {
+  useInterfaceLanguage();
   const { opts, loadError, mode, teamId, trackId, message, submitting, error, showIneligible, acceptRules, manual, needsTrack, eligibleTeams, ineligibleTeams, canSubmit } = model;
   const { onClose, submit, setMode, setTeamId, setTrackId, setMessage, setShowIneligible, setAcceptRules, navigate } = actions;
   const rules = opts?.rules || { skills: [] };
@@ -97,22 +99,22 @@ export function JoinCompetitionDialog({ model, actions, competitionTitle }) {
   return (
     <Modal
       className="join-dialog"
-      title={`Join ${competitionTitle || "competition"}`}
-      subtitle={manual ? "The organizer reviews every request." : "You join as soon as you meet the requirements."}
+      title={__msg("Join {value0}", {value0: competitionTitle || __msg("competition")})}
+      subtitle={manual ? __msg("The organizer reviews every request.") : __msg("You join as soon as you meet the requirements.")}
       onClose={onClose}
       footer={
         opts?.can_join && (
           <>
-            <button type="button" className="jc-btn jc-btn-ghost" onClick={onClose}>Cancel</button>
+            <button type="button" className="jc-btn jc-btn-ghost" onClick={onClose}>{__msg("Cancel")}</button>
             <button type="button" className="jc-btn jc-btn-primary" disabled={!canSubmit} onClick={submit}>
-              {submitting ? "Submitting…" : manual ? "Send join request" : mode === "team" ? "Join with this team" : "Join competition"}
+              {submitting ? "Submitting…" : manual ? "Send join request" : mode === "team" ? "Join with this team" : __msg("Join competition")}
             </button>
           </>
         )
       }
     >
       {loadError && <p className="jc-error" role="alert">{loadError}</p>}
-      {!opts && !loadError && <p className="jc-muted">Checking requirements…</p>}
+      {!opts && !loadError && <p className="jc-muted">{__msg("Checking requirements…")}</p>}
 
       {opts && !opts.can_join && <p className="jc-notice">{opts.blocked_reason}</p>}
 
@@ -120,11 +122,11 @@ export function JoinCompetitionDialog({ model, actions, competitionTitle }) {
         <>
           {(rules.team_size || rules.skills.length > 0 || rules.max_teams) && (
             <div className="jc-rules">
-              <strong>Requirements</strong>
+              <strong>{__msg("Requirements")}</strong>
               <ul>
-                {rules.team_size && <li>Teams: {rules.team_size}</li>}
+                {rules.team_size && <li>{__msg("Teams:")}{" "}{rules.team_size}</li>}
                 {rules.skills.map((s) => <li key={s.skill}>{s.text}</li>)}
-                {rules.max_teams && <li>Limited to {rules.max_teams} places</li>}
+                {rules.max_teams && <li>{__msg("Limited to")}{" "}{rules.max_teams}{" "}{__msg("places")}</li>}
               </ul>
             </div>
           )}
@@ -142,11 +144,11 @@ export function JoinCompetitionDialog({ model, actions, competitionTitle }) {
                 className={`jc-choice-btn ${mode === key ? "active" : ""}`}
                 onClick={() => setMode(key)}
               >
-                <span className="jc-choice-icon" aria-hidden="true">{key === "individual" ? "01" : "02"}</span><b>{label}</b>
+                <span className="jc-choice-icon" aria-hidden="true">{key === "individual" ? "01" : "02"}</span><b>{__msg(label)}</b>
                 <span>
                   {!available
-                    ? key === "individual" ? "This competition requires teams" : "Individuals only"
-                    : ok ? "Eligible" : key === "team" ? "No eligible team" : "Not eligible"}
+                    ? key === "individual" ? __msg("This competition requires teams") : __msg("Individuals only")
+                    : ok ? __msg("Eligible") : key === "team" ? __msg("No eligible team") : __msg("Not eligible")}
                 </span>
               </button>
             ))}
@@ -154,7 +156,7 @@ export function JoinCompetitionDialog({ model, actions, competitionTitle }) {
 
           {mode === "individual" && (
             opts.individual.eligible ? (
-              <p className="jc-muted">You meet the requirements to join on your own.</p>
+              <p className="jc-muted">{__msg("You meet the requirements to join on your own.")}</p>
             ) : (
               <ul className="jc-reasons">{opts.individual.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
             )
@@ -162,7 +164,7 @@ export function JoinCompetitionDialog({ model, actions, competitionTitle }) {
 
           {mode === "team" && (
             <>
-              <p className="jc-muted">Only a team's leader can join on its behalf.</p>
+              <p className="jc-muted">{__msg("Only a team's leader can join on its behalf.")}</p>
 
               {eligibleTeams.length > 0 ? (
                 <div className="jc-teams">
@@ -171,22 +173,20 @@ export function JoinCompetitionDialog({ model, actions, competitionTitle }) {
                       <input type="radio" name="team" checked={teamId === String(t.id)} onChange={() => setTeamId(String(t.id))} />
                       <div>
                         <b>{t.name}</b>
-                        <span>{t.member_count} members · {t.members.map((m) => m.name).join(", ")}</span>
+                        <span>{t.member_count}{" "}{__msg("members ·")}{" "}{t.members.map((m) => m.name).join(", ")}</span>
                       </div>
                     </label>
                   ))}
                 </div>
               ) : (
-                <div className="jc-notice">
-                  None of the teams you lead can join this competition.
-                  {opts.team.teams.length === 0 && " You don't lead any team yet."}
+                <div className="jc-notice">{" "}{__msg("None of the teams you lead can join this competition.")}{" "}{opts.team.teams.length === 0 && __msg(" You don't lead any team yet.")}
                 </div>
               )}
 
               {ineligibleTeams.length > 0 && (
                 <div style={{ marginTop: 10 }}>
                   <button type="button" className="jc-link" onClick={() => setShowIneligible((v) => !v)}>
-                    {showIneligible ? "Hide" : "Why aren't my other teams listed?"} ({ineligibleTeams.length})
+                    {showIneligible ? __msg("Hide") : __msg("Why aren't my other teams listed?")} ({ineligibleTeams.length})
                   </button>
                   {showIneligible && ineligibleTeams.map((t) => (
                     <div key={t.id} className="jc-ineligible">
@@ -199,30 +199,29 @@ export function JoinCompetitionDialog({ model, actions, competitionTitle }) {
 
               {opts.team.not_leader_count > 0 && (
                 <p className="jc-muted" style={{ marginTop: 10 }}>
-                  {opts.team.not_leader_count} team{opts.team.not_leader_count === 1 ? "" : "s"} you belong to {opts.team.not_leader_count === 1 ? "isn't" : "aren't"} listed because you aren't the leader.
-                </p>
+                  {opts.team.not_leader_count}{" "}{__msg("team")}{opts.team.not_leader_count === 1 ? "" : "s"}{" "}{__msg("you belong to")}{" "}{opts.team.not_leader_count === 1 ? __msg("isn't") : __msg("aren't")}{" "}{__msg("listed because you aren't the leader.")}{" "}</p>
               )}
 
-              <button type="button" className="jc-link" onClick={() => navigate("/teams")}>Create or manage teams →</button>
+              <button type="button" className="jc-link" onClick={() => navigate("/teams")}>{__msg("Create or manage teams →")}</button>
             </>
           )}
 
           {needsTrack && (
             <div className="jc-field">
-              <label htmlFor="join-track">Track <span style={{ color: "var(--lx-gold, #c0392b)" }}>*</span></label>
+              <label htmlFor="join-track">{__msg("Track")}{" "}<span style={{ color: "var(--lx-gold, #c0392b)" }}>*</span></label>
               <select id="join-track" value={trackId} onChange={(e) => setTrackId(e.target.value)}>
-                <option value="">Select a track…</option>
+                <option value="">{__msg("Select a track…")}</option>
                 {opts.tracks.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
               {opts.tracks.find((t) => String(t.id) === String(trackId))?.description && (
                 <p className="jc-muted">{opts.tracks.find((t) => String(t.id) === String(trackId)).description}</p>
               )}
-              <p className="jc-muted">You compete on one track; it can't be changed after joining.</p>
+              <p className="jc-muted">{__msg("You compete on one track; it can't be changed after joining.")}</p>
             </div>
           )}
 
           <div className="jc-rulesbox">
-            <strong>Competition rules</strong>
+            <strong>{__msg("Competition rules")}</strong>
             <div className="jc-rulesbox-list">
               {opts.rules_to_accept.map((r) => (
                 <div key={r.key} className="jc-rule">
@@ -233,22 +232,20 @@ export function JoinCompetitionDialog({ model, actions, competitionTitle }) {
             </div>
             <label className="jc-agree">
               <input type="checkbox" checked={acceptRules} onChange={(e) => setAcceptRules(e.target.checked)} />
-              <span>
-                I have read and agree to all the rules above
-                {mode === "team" ? ", on behalf of my team" : ""}.
+              <span>{" "}{__msg("I have read and agree to all the rules above")}{" "}{mode === "team" ? __msg(", on behalf of my team") : ""}.
               </span>
             </label>
           </div>
 
           {manual && (
             <div className="jc-field">
-              <label htmlFor="join-message">Message to the organizer <span className="jc-muted">(optional)</span></label>
+              <label htmlFor="join-message">{__msg("Message to the organizer")}{" "}<span className="jc-muted">{__msg("(optional)")}</span></label>
               <textarea id="join-message" rows={3} value={message} onChange={(e) => setMessage(e.target.value)}
-                placeholder={mode === "team" ? "Tell the organizer why your team should be accepted…" : "Tell the organizer why you'd like to join…"} />
+                placeholder={mode === "team" ? __msg("Tell the organizer why your team should be accepted…") : __msg("Tell the organizer why you'd like to join…")} />
             </div>
           )}
 
-          {error && <p className="jc-error" role="alert">{error}</p>}
+          {error && <p className="jc-error" role="alert">{__msg(error)}</p>}
         </>
       )}
     </Modal>

@@ -1,3 +1,5 @@
+import { relativeTime } from '../../i18n/format.js';
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import './TeamDetailPage.css';
@@ -27,25 +29,16 @@ const ROLE_STYLES = {
 const AVATAR_COLORS = ['#3b5bdb', '#7048e8', '#0c8599', '#2f9e44', '#e8590c', '#c2255c'];
 
 function RoleBadge({ role }) {
+  useInterfaceLanguage();
   const s = ROLE_STYLES[role] || ROLE_STYLES.member;
   return (
     <span className="role-badge" style={{ background: s.bg, color: s.fg }}>
-      {role.charAt(0).toUpperCase() + role.slice(1)}
+      {__msg(role)}
     </span>
   );
 }
 
-function timeAgo(dateStr) {
-  if (!dateStr) return 'Unknown';
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  const hrs  = Math.floor(mins / 60);
-  const days = Math.floor(hrs / 24);
-  if (mins < 60)  return `${mins}m ago`;
-  if (hrs < 24)   return `${hrs}h ago`;
-  if (days === 1) return 'Yesterday';
-  return `${days} days ago`;
-}
+function timeAgo(iso) { return relativeTime(iso); }
 
 function initials(name) {
   if (!name) return '??';
@@ -93,6 +86,7 @@ function DefaultTeamLogo({ team }) {
 }
 
 function TeamLogoUploader({ team, canEdit, uploading, removing, error, onUpload, onRemove }) {
+  useInterfaceLanguage();
   const [imageFailed, setImageFailed] = useState(false);
   const logoSrc = resolveTeamLogo(team);
   const hasCustomLogo = Boolean(team?.logo_url || team?.logoUrl || team?.picture_url || team?.avatar_url);
@@ -114,7 +108,7 @@ function TeamLogoUploader({ team, canEdit, uploading, removing, error, onUpload,
         {showImage ? (
           <img
             src={logoSrc}
-            alt={`${team?.name || 'Team'} logo`}
+            alt={__msg("{value0} logo", {value0: team?.name || __msg("Team")})}
             className="team-detail-logo-img"
             onError={() => setImageFailed(true)}
           />
@@ -134,7 +128,7 @@ function TeamLogoUploader({ team, canEdit, uploading, removing, error, onUpload,
               onChange={handleFileChange}
               disabled={uploading || removing}
             />
-            {uploading ? 'Uploading…' : hasCustomLogo ? 'Change picture' : 'Add picture'}
+            {uploading ? __msg("Uploading…") : hasCustomLogo ? __msg("Change picture") : __msg("Add picture")}
           </label>
 
           {hasCustomLogo && (
@@ -144,13 +138,13 @@ function TeamLogoUploader({ team, canEdit, uploading, removing, error, onUpload,
               onClick={onRemove}
               disabled={uploading || removing}
             >
-              {removing ? 'Removing…' : 'Remove picture'}
+              {removing ? __msg("Removing…") : __msg("Remove picture")}
             </button>
           )}
         </div>
       )}
 
-      {error && <div className="logo-upload-error">{error}</div>}
+      {error && <div className="logo-upload-error">{__msg(error)}</div>}
     </div>
   );
 }
@@ -159,6 +153,7 @@ function TeamLogoUploader({ team, canEdit, uploading, removing, error, onUpload,
 // ── Remove member button ───────────────────────────────────────────────────────
 
 function RemoveMemberBtn({ teamId, userId, username, onRemoved }) {
+  useInterfaceLanguage();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
   const [loading, setLoading]       = useState(false);
@@ -188,14 +183,12 @@ function RemoveMemberBtn({ teamId, userId, username, onRemoved }) {
           disabled={loading}
           style={{ padding: '4px 10px', fontSize: 11.5, fontWeight: 600, background: '#b96864', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer' }}
         >
-          {loading ? '…' : 'Confirm'}
+          {loading ? '…' : __msg("Confirm")}
         </button>
         <button
           onClick={() => setConfirming(false)}
           style={{ padding: '4px 10px', fontSize: 11.5, fontWeight: 600, background: "var(--lx-canvas, #f0f1f4)", color: "var(--lx-muted, #555)", border: 'none', borderRadius: 6, cursor: 'pointer' }}
-        >
-          Cancel
-        </button>
+        >{" "}{__msg("Cancel")}{" "}</button>
       </div>
     );
   }
@@ -203,18 +196,17 @@ function RemoveMemberBtn({ teamId, userId, username, onRemoved }) {
   return (
     <button
       className="action-dots"
-      title={`Remove ${username}`}
+      title={__msg("Remove {value0}", {value0: username})}
       onClick={() => setConfirming(true)}
       style={{ fontSize: 13, color: "var(--lx-coral, #b96864)" }}
-    >
-      Remove
-    </button>
+    >{" "}{__msg("Remove")}{" "}</button>
   );
 }
 
 // ── Join Request panel (non-members only) ──────────────────────────────────────
 
 function JoinRequestPanel({ teamId }) {
+  useInterfaceLanguage();
   const navigate = useNavigate();
   const [message, setMessage]   = useState('');
   const [sending, setSending]   = useState(false);
@@ -248,19 +240,17 @@ function JoinRequestPanel({ teamId }) {
 
   return (
     <div className="invite-panel">
-      <h3 className="panel-title">Request to Join</h3>
-      <p className="panel-desc">
-        Send a join request to the team leaders. They'll be notified and can accept or decline.
-      </p>
+      <h3 className="panel-title">{__msg("Request to Join")}</h3>
+      <p className="panel-desc">{" "}{__msg("Send a join request to the team leaders. They'll be notified and can accept or decline.")}{" "}</p>
 
       {!requested && (
         <>
           <div className="form-field">
-            <label className="field-label">MESSAGE (OPTIONAL)</label>
+            <label className="field-label">{__msg("MESSAGE (OPTIONAL)")}</label>
             <textarea
               id="join-request-msg"
               className="field-input"
-              placeholder="Introduce yourself or explain why you'd like to join…"
+              placeholder={__msg("Introduce yourself or explain why you'd like to join…")}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               style={{ resize: 'vertical', minHeight: 72, fontSize: 13 }}
@@ -286,7 +276,7 @@ function JoinRequestPanel({ teamId }) {
           onClick={handleRequest}
           disabled={sending}
         >
-          {sending ? 'Sending…' : 'Send Join Request'}
+          {sending ? __msg("Sending…") : __msg("Send Join Request")}
         </button>
       )}
     </div>
@@ -296,6 +286,7 @@ function JoinRequestPanel({ teamId }) {
 // ── Invite panel (leader / admin only) ────────────────────────────────────────
 
 function InvitePanel({ teamId, onInvited }) {
+  useInterfaceLanguage();
   const navigate = useNavigate();
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole]   = useState('member');
@@ -331,11 +322,11 @@ function InvitePanel({ teamId, onInvited }) {
 
   return (
     <div className="invite-panel">
-      <h3 className="panel-title">Invite New Member</h3>
-      <p className="panel-desc">Add a registered user to this team by their email address.</p>
+      <h3 className="panel-title">{__msg("Invite New Member")}</h3>
+      <p className="panel-desc">{__msg("Add a registered user to this team by their email address.")}</p>
 
       <div className="form-field">
-        <label className="field-label">EMAIL ADDRESS</label>
+        <label className="field-label">{__msg("EMAIL ADDRESS")}</label>
         <input
           id="invite-email"
           type="email"
@@ -348,12 +339,12 @@ function InvitePanel({ teamId, onInvited }) {
       </div>
 
       <div className="form-field">
-        <label className="field-label">TEAM ROLE</label>
+        <label className="field-label">{__msg("TEAM ROLE")}</label>
         <div className="select-wrap">
           <select className="field-select" value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}>
-            <option value="member">Member</option>
-            <option value="admin">Admin</option>
-            <option value="leader">Leader</option>
+            <option value="member">{__msg("Member")}</option>
+            <option value="admin">{__msg("Admin")}</option>
+            <option value="leader">{__msg("Leader")}</option>
           </select>
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="select-arrow">
             <path d="M3 4.5L6 7.5L9 4.5" stroke="#888" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
@@ -377,7 +368,7 @@ function InvitePanel({ teamId, onInvited }) {
         onClick={handleInvite}
         disabled={inviting || !inviteEmail.trim()}
       >
-        {inviting ? 'Sending…' : 'Send Invitation'}
+        {inviting ? __msg("Sending…") : __msg("Send Invitation")}
       </button>
     </div>
   );
@@ -390,6 +381,7 @@ export default function TeamDetailPage() {
 }
 
 export function TeamDetailContent() {
+  useInterfaceLanguage();
   const { teamId } = useParams();
   const navigate   = useNavigate();
 
@@ -585,9 +577,7 @@ export function TeamDetailContent() {
             <Link to="/teams" className="back-link">
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                 <path d="M9 2L4 7l5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              Back to Teams
-            </Link>
+              </svg>{" "}{__msg("Back to Teams")}{" "}</Link>
           </div>
         </header>
         <div className="detail-body">
@@ -613,21 +603,19 @@ export function TeamDetailContent() {
       <div className="detail-root">
         <header className="detail-topbar">
           <div className="detail-topbar-left">
-            <Link to="/teams" className="back-link">← Back to Teams</Link>
+            <Link to="/teams" className="back-link">{__msg("← Back to Teams")}</Link>
           </div>
         </header>
         <div className="detail-body" style={{ textAlign: 'center', paddingTop: 80 }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>⚠️</div>
-          <div style={{ fontSize: 16, color: "var(--lx-coral, #b96864)", fontWeight: 600 }}>{error || 'Team not found.'}</div>
-          <Link to="/teams" style={{ display: 'inline-block', marginTop: 20, color: "var(--lx-ink, #211f54)", fontWeight: 600 }}>
-            ← Return to Teams
-          </Link>
+          <div style={{ fontSize: 16, color: "var(--lx-coral, #b96864)", fontWeight: 600 }}>{error || __msg("Team not found.")}</div>
+          <Link to="/teams" style={{ display: 'inline-block', marginTop: 20, color: "var(--lx-ink, #211f54)", fontWeight: 600 }}>{" "}{__msg("← Return to Teams")}{" "}</Link>
         </div>
       </div>
     );
   }
 
-  const createdMonth = new Date(team.created_at).toLocaleString('en-US', { month: 'short', year: 'numeric' });
+  const createdMonth = new Date(team.created_at).toLocaleString(document.documentElement.lang, { month: 'short', year: 'numeric' });
 
   return (
     <div className="detail-root">
@@ -638,12 +626,10 @@ export function TeamDetailContent() {
           <Link to="/teams" className="back-link">
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
               <path d="M9 2L4 7l5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            Back to Teams
-          </Link>
+            </svg>{" "}{__msg("Back to Teams")}{" "}</Link>
         </div>
         <nav className="detail-topnav">
-          <Link to="/resources" className="topnav-link">Guides</Link>
+          <Link to="/resources" className="topnav-link">{__msg("Guides")}</Link>
 
 
         </nav>
@@ -651,7 +637,7 @@ export function TeamDetailContent() {
           <div className="user-avatar-sm">
             {currentUser?.user_metadata?.full_name
               ? initials(currentUser.user_metadata.full_name)
-              : 'ME'}
+              : __msg("ME")}
           </div>
         </div>
       </header>
@@ -673,17 +659,17 @@ export function TeamDetailContent() {
             <div className="team-tags">
               <span className="tag-chip">ID-{String(team.id).padStart(4, '0')}</span>
               <span className="tag-sep">•</span>
-              <span className="tag-date">Created {createdMonth}</span>
+              <span className="tag-date">{__msg("Created")}{" "}{createdMonth}</span>
               {isLeader && (
                 <>
                   <span className="tag-sep">•</span>
-                  <span className="tag-chip" style={{ background: "var(--lx-teal-soft, #fff6df)", color: "var(--lx-ink, #a38645)" }}>LEADER</span>
+                  <span className="tag-chip" style={{ background: "var(--lx-teal-soft, #fff6df)", color: "var(--lx-ink, #a38645)" }}>{__msg("LEADER")}</span>
                 </>
               )}
               {isAdmin && (
                 <>
                   <span className="tag-sep">•</span>
-                  <span className="tag-chip" style={{ background: "var(--lx-teal-soft, #edf8f6)", color: "var(--lx-teal, #398c92)" }}>ADMIN</span>
+                  <span className="tag-chip" style={{ background: "var(--lx-teal-soft, #edf8f6)", color: "var(--lx-teal, #398c92)" }}>{__msg("ADMIN")}</span>
                 </>
               )}
             </div>
@@ -695,20 +681,20 @@ export function TeamDetailContent() {
                   style={{ fontSize: 24, fontWeight: 800, marginBottom: 10, letterSpacing: '-0.03em' }}
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  placeholder="Team name"
+                  placeholder={__msg("Team name")}
                 />
                 <textarea
                   className="field-input"
                   style={{ resize: 'vertical', minHeight: 72, fontSize: 14, lineHeight: 1.6 }}
                   value={editDesc}
                   onChange={(e) => setEditDesc(e.target.value)}
-                  placeholder="Team description"
+                  placeholder={__msg("Team description")}
                 />
               </>
             ) : (
               <>
                 <h1 className="detail-title">{team.name}</h1>
-                <p className="detail-desc">{team.description || 'No description provided.'}</p>
+                <p className="detail-desc">{team.description || __msg("No description provided.")}</p>
               </>
             )}
           </div>
@@ -717,16 +703,14 @@ export function TeamDetailContent() {
             {isLeader && (
               editMode ? (
                 <>
-                  <button className="btn-outline" onClick={() => { setEditMode(false); setEditName(team.name); setEditDesc(team.description || ''); }}>
-                    Cancel
-                  </button>
+                  <button className="btn-outline" onClick={() => { setEditMode(false); setEditName(team.name); setEditDesc(team.description || ''); }}>{" "}{__msg("Cancel")}{" "}</button>
                   <button className="btn-primary" onClick={handleSaveEdit} disabled={saving}>
-                    {saving ? 'Saving…' : 'Save Changes'}
+                    {saving ? __msg("Saving…") : __msg("Save Changes")}
                   </button>
                 </>
               ) : (
                 <>
-                  <button className="btn-outline" onClick={() => setEditMode(true)}>Edit Team</button>
+                  <button className="btn-outline" onClick={() => setEditMode(true)}>{__msg("Edit Team")}</button>
                   <button
                     onClick={() => setShowDeleteConfirm(true)}
                     style={{
@@ -743,9 +727,7 @@ export function TeamDetailContent() {
                     }}
                     onMouseOver={e => { e.currentTarget.style.background = '#ffe4e4'; e.currentTarget.style.borderColor = '#b96864'; }}
                     onMouseOut={e => { e.currentTarget.style.background = '#fff0f0'; e.currentTarget.style.borderColor = '#fcc'; }}
-                  >
-                    Delete Team
-                  </button>
+                  >{" "}{__msg("Delete Team")}{" "}</button>
                 </>
               )
             )}
@@ -755,9 +737,7 @@ export function TeamDetailContent() {
               <button className="btn-primary" onClick={() => document.getElementById('join-request-msg')?.focus()}>
                 <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
                   <path d="M6.5 1v11M1 6.5h11" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                </svg>
-                Request to Join
-              </button>
+                </svg>{" "}{__msg("Request to Join")}{" "}</button>
             )}
 
             {/* Leader or admin → Invite Member */}
@@ -765,9 +745,7 @@ export function TeamDetailContent() {
               <button className="btn-primary" onClick={() => document.getElementById('invite-email')?.focus()}>
                 <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
                   <path d="M6.5 1v11M1 6.5h11" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                </svg>
-                Invite Member
-              </button>
+                </svg>{" "}{__msg("Invite Member")}{" "}</button>
             )}
 
             {/* Regular member (not leader/admin) → no CTA */}
@@ -777,31 +755,31 @@ export function TeamDetailContent() {
         {/* ── Stats ── */}
         <div className="stats-row">
           <div className="stat-card">
-            <span className="stat-label">TOTAL MEMBERS</span>
+            <span className="stat-label">{__msg("TOTAL MEMBERS")}</span>
             <div className="stat-value-row">
               <span className="stat-value">{members.length}</span>
             </div>
-            <span className="stat-sub">Active team size</span>
+            <span className="stat-sub">{__msg("Active team size")}</span>
           </div>
           <div className="stat-card">
-            <span className="stat-label">LEADERS</span>
+            <span className="stat-label">{__msg("LEADERS")}</span>
             <span className="stat-value">{members.filter(m => m.role === 'leader').length}</span>
-            <span className="stat-sub">Team leads</span>
+            <span className="stat-sub">{__msg("Team leads")}</span>
           </div>
           <div className="stat-card">
-            <span className="stat-label">ADMINS</span>
+            <span className="stat-label">{__msg("ADMINS")}</span>
             <span className="stat-value">{members.filter(m => m.role === 'admin').length}</span>
-            <span className="stat-sub">Moderators</span>
+            <span className="stat-sub">{__msg("Moderators")}</span>
           </div>
           <div className="stat-card">
-            <span className="stat-label">YOUR ROLE</span>
+            <span className="stat-label">{__msg("YOUR ROLE")}</span>
             <span className="stat-value stat-role-value">
               {currentUserRole
                 ? currentUserRole.charAt(0).toUpperCase() + currentUserRole.slice(1)
                 : '—'}
             </span>
             <span className="stat-sub">
-              {currentUserRole ? 'Member of this team' : 'Not a member'}
+              {currentUserRole ? __msg("Member of this team") : __msg("Not a member")}
             </span>
           </div>
         </div>
@@ -824,16 +802,16 @@ export function TeamDetailContent() {
             {activeTab === 'members' && (
               <div className="members-table-wrap">
                 {members.length === 0 ? (
-                  <div className="empty-tab">No members in this team yet.</div>
+                  <div className="empty-tab">{__msg("No members in this team yet.")}</div>
                 ) : (
                   <>
                     <table className="members-table">
                       <thead>
                         <tr>
-                          <th>MEMBER NAME</th>
-                          <th>ROLE</th>
-                          <th>JOINED</th>
-                          {isLeader && <th>ACTION</th>}
+                          <th>{__msg("MEMBER NAME")}</th>
+                          <th>{__msg("ROLE")}</th>
+                          <th>{__msg("JOINED")}</th>
+                          {isLeader && <th>{__msg("ACTION")}</th>}
                         </tr>
                       </thead>
                       <tbody>
@@ -851,9 +829,7 @@ export function TeamDetailContent() {
                                   <div className="member-n">
                                     {m.username}
                                     {m.userId === currentUserId && (
-                                      <span style={{ fontSize: 10, fontWeight: 700, background: "var(--lx-teal-soft, #edf8f6)", color: "var(--lx-teal, #398c92)", borderRadius: 4, padding: '1px 6px', marginLeft: 6 }}>
-                                        YOU
-                                      </span>
+                                      <span style={{ fontSize: 10, fontWeight: 700, background: "var(--lx-teal-soft, #edf8f6)", color: "var(--lx-teal, #398c92)", borderRadius: 4, padding: '1px 6px', marginLeft: 6 }}>{" "}{__msg("YOU")}{" "}</span>
                                     )}
                                   </div>
                                 </div>
@@ -882,8 +858,7 @@ export function TeamDetailContent() {
                       </tbody>
                     </table>
                     <div style={{ padding: '12px 18px', borderTop: "1px solid var(--lx-line, #eaeaea)", fontSize: 12, color: "var(--lx-muted, #aaa)" }}>
-                      {members.length} member{members.length !== 1 ? 's' : ''} total
-                    </div>
+                      {members.length}{" "}{__msg("member")}{members.length !== 1 ? 's' : ''}{" "}{__msg("total")}{" "}</div>
                   </>
                 )}
               </div>
@@ -891,7 +866,7 @@ export function TeamDetailContent() {
 
             {activeTab !== 'members' && (
               <div className="empty-tab">
-                <p>No {activeTab} content to display yet.</p>
+                <p>{__msg('No {section} content to display yet.', {section:__msg(activeTab)})}</p>
               </div>
             )}
           </div>
@@ -913,7 +888,7 @@ export function TeamDetailContent() {
 
             {/* Team composition */}
             <div className="activity-panel">
-              <h4 className="activity-title">TEAM COMPOSITION</h4>
+              <h4 className="activity-title">{__msg("TEAM COMPOSITION")}</h4>
               <div className="activity-list">
                 {[
                   { label: 'Leaders', role: 'leader', color: "var(--lx-ink, #a38645)" },
@@ -926,7 +901,7 @@ export function TeamDetailContent() {
                       <div className="activity-dot" style={{ background: color }} />
                       <div style={{ flex: 1 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div className="activity-text">{label}</div>
+                          <div className="activity-text">{__msg(label)}</div>
                           <span style={{ fontSize: 12, fontWeight: 700, color: "var(--lx-ink, #333)" }}>{count}</span>
                         </div>
                         <div style={{ marginTop: 4, height: 4, borderRadius: 4, background: "var(--lx-canvas, #f0f1f4)", overflow: 'hidden' }}>
@@ -959,10 +934,9 @@ export function TeamDetailContent() {
           }}>
             <div style={{ fontSize: 36, marginBottom: 12, textAlign: 'center' }}>⚠️</div>
             <h2 style={{ fontSize: 18, fontWeight: 700, color: "var(--lx-ink, #1a1c20)", margin: '0 0 10px', textAlign: 'center' }}>
-              Delete "{team.name}"?
+              {__msg('Delete "{name}"?', {name:team.name})}
             </h2>
-            <p style={{ fontSize: 13.5, color: "var(--lx-muted, #666)", lineHeight: 1.6, margin: '0 0 24px', textAlign: 'center' }}>
-              This will permanently remove the team and all its members. This action <strong>cannot be undone</strong>.
+            <p style={{ fontSize: 13.5, color: "var(--lx-muted, #666)", lineHeight: 1.6, margin: '0 0 24px', textAlign: 'center' }}>{" "}{__msg("This will permanently remove the team and all its members. This action")}{" "}<strong>{__msg("cannot be undone")}</strong>.
             </p>
             <div style={{ display: 'flex', gap: 10 }}>
               <button
@@ -973,9 +947,7 @@ export function TeamDetailContent() {
                   background: "var(--lx-surface, #fff)", borderRadius: 9, fontSize: 14,
                   fontWeight: 600, color: "var(--lx-ink, #444)", cursor: 'pointer', fontFamily: 'inherit',
                 }}
-              >
-                Cancel
-              </button>
+              >{" "}{__msg("Cancel")}{" "}</button>
               <button
                 onClick={handleDeleteTeam}
                 disabled={deleting}
@@ -987,7 +959,7 @@ export function TeamDetailContent() {
                   transition: 'background 0.15s',
                 }}
               >
-                {deleting ? 'Deleting…' : 'Yes, Delete Team'}
+                {deleting ? __msg("Deleting…") : __msg("Yes, Delete Team")}
               </button>
             </div>
           </div>

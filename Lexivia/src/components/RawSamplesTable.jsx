@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 /**
  * RawSamplesTable.jsx — updated
  *
@@ -22,6 +23,7 @@ function authHeader() {
 
 // ── Score breakdown popover ──────────────────────────────────────────────────
 function ScoreBreakdownPopover({ score, breakdown }) {
+  useInterfaceLanguage();
     const [open, setOpen] = useState(false);
     const ref = useRef(null);
 
@@ -51,7 +53,7 @@ function ScoreBreakdownPopover({ score, breakdown }) {
             }}>
                 <span style={{ fontSize:12, fontWeight:500, color }}>{pct}%</span>
                 <span style={{ fontSize:9, fontWeight:500, color:"#fff", background:color,
-                    borderRadius:99, padding:"1px 5px" }}>WHY?</span>
+                    borderRadius:99, padding:"1px 5px" }}>{__msg("WHY?")}</span>
             </button>
             {open && (
                 <div style={{
@@ -71,9 +73,7 @@ function ScoreBreakdownPopover({ score, breakdown }) {
                     <div style={{ display:"flex", alignItems:"center",
                         justifyContent:"space-between", marginBottom:10 }}>
                         <p style={{ margin:0, fontSize:11, fontWeight:500,
-                            letterSpacing:".08em", textTransform:"uppercase", color:"var(--lx-muted, #4f586f)" }}>
-                            Score Breakdown
-                        </p>
+                            letterSpacing:".08em", textTransform:"uppercase", color:"var(--lx-muted, #4f586f)" }}>{" "}{__msg("Score Breakdown")}{" "}</p>
                         <span style={{ fontSize:18, fontWeight:600, color }}>{pct}%</span>
                     </div>
                     <div style={{ height:5, background:"var(--lx-teal-soft, #eef3ff)", borderRadius:99,
@@ -91,7 +91,7 @@ function ScoreBreakdownPopover({ score, breakdown }) {
                                     justifyContent:"space-between", marginBottom:3 }}>
                                     <span style={{ fontSize:11, fontWeight:500,
                                         color:sevColor[rule.severity]||"#4f586f" }}>
-                                        {rule.passed ? "✓" : "✗"} {rule.label}
+                                        {rule.passed ? "✓" : "✗"} {__msg(rule.label)}
                                     </span>
                                     <span style={{ fontSize:11, fontWeight:500,
                                         color:sevColor[rule.severity]||"#4f586f" }}>{rule.score_pct}%</span>
@@ -115,6 +115,7 @@ function ScoreBreakdownPopover({ score, breakdown }) {
 
 // ── Approval progress dots ───────────────────────────────────────────────────
 function ApprovalProgress({ approvalCount, needed, approvals }) {
+  useInterfaceLanguage();
     const [open, setOpen] = useState(false);
     const ref = useRef(null);
 
@@ -159,9 +160,7 @@ function ApprovalProgress({ approvalCount, needed, approvals }) {
                     boxShadow:"0 6px 24px rgba(0,0,0,.15)", zIndex:9999, padding:"12px 14px",
                 }}>
                     <p style={{ margin:"0 0 8px", fontSize:10, fontWeight:500,
-                        letterSpacing:".08em", textTransform:"uppercase", color:"var(--lx-muted, #4f586f)" }}>
-                        Annotator Actions
-                    </p>
+                        letterSpacing:".08em", textTransform:"uppercase", color:"var(--lx-muted, #4f586f)" }}>{" "}{__msg("Annotator Actions")}{" "}</p>
                     {approvals.map((a, i) => {
                         const ac = a.action==="approve" ? "#398C92" : a.action==="reject" ? "#B96864" : "#B49146";
                         const ai = a.action==="approve" ? "✓" : a.action==="reject" ? "✗" : "△";
@@ -176,7 +175,7 @@ function ApprovalProgress({ approvalCount, needed, approvals }) {
                                 <div>
                                     <p style={{ margin:0, fontSize:12, fontWeight:500 }}>{a.name}</p>
                                     <p style={{ margin:"1px 0 0", fontSize:10, color:"var(--lx-muted, #6b7280)" }}>
-                                        {a.timestamp ? new Date(a.timestamp).toLocaleString() : ""}
+                                        {a.timestamp ? new Date(a.timestamp).toLocaleString(document.documentElement.lang) : ""}
                                     </p>
                                     {a.note && (
                                         <p style={{ margin:"2px 0 0", fontSize:11,
@@ -194,6 +193,7 @@ function ApprovalProgress({ approvalCount, needed, approvals }) {
 
 // ── Status pill ──────────────────────────────────────────────────────────────
 function StatusPill({ status, flags, score, approvalCount }) {
+  useInterfaceLanguage();
     const [open, setOpen] = useState(false);
     const ref = useRef(null);
 
@@ -233,7 +233,7 @@ function StatusPill({ status, flags, score, approvalCount }) {
     return (
         <span ref={ref} style={{ position:"relative", display:"inline-flex", alignItems:"center", gap:3 }}>
             <span style={{ ...p, fontSize:11, fontWeight:500, padding:"3px 10px",
-                borderRadius:99, whiteSpace:"nowrap", letterSpacing:".02em" }}>{p.label}</span>
+                borderRadius:99, whiteSpace:"nowrap", letterSpacing:".02em" }}>{__msg(p.label)}</span>
             <button onClick={() => setOpen(o => !o)} style={{
                 fontSize:9, fontWeight:500, padding:"1px 5px", borderRadius:99,
                 border:`1px solid ${p.color}`, background:"transparent",
@@ -266,6 +266,7 @@ function StatusPill({ status, flags, score, approvalCount }) {
 
 // ── Approve/Flag/Reject actions (for scored/flagged/can_be_validated samples) ─
 function ApproveActions({ sample, onAction, updating }) {
+  useInterfaceLanguage();
     const [showNoteFor, setShowNoteFor] = useState(null);
     const [note, setNote] = useState("");
 
@@ -285,26 +286,26 @@ function ApproveActions({ sample, onAction, updating }) {
                     fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:500,
                     border:"0.5px solid #398C92", color:"var(--lx-teal, #398C92)",
                     background:"rgba(43,184,191,.08)", cursor:"pointer",
-                }}>✓ Approve</button>
+                }}>{__msg("✓ Approve")}</button>
                 <button onClick={() => setShowNoteFor(showNoteFor==="flag" ? null : "flag")}
                     disabled={updating} style={{
                     fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:500,
                     border:"0.5px solid var(--lx-line, #BB8B51)", color:"var(--lx-gold, #BB8B51)",
                     background:"rgba(248,179,33,.08)", cursor:"pointer",
-                }}>△ Flag</button>
+                }}>{__msg("△ Flag")}</button>
                 <button onClick={() => setShowNoteFor(showNoteFor==="reject" ? null : "reject")}
                     disabled={updating} style={{
                     fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:500,
                     border:"0.5px solid var(--lx-line, #B96864)", color:"var(--lx-coral, #B96864)",
                     background:"color-mix(in srgb, var(--lx-coral-soft, #f26461) 7.84%, transparent)", cursor:"pointer",
-                }}>✕ Reject</button>
+                }}>{__msg("✕ Reject")}</button>
             </div>
             {showNoteFor && (
                 <div style={{ display:"flex", gap:4 }}>
                     <input
                         style={{ fontSize:11, padding:"3px 7px", borderRadius:5, flex:1,
                             border:"1px solid var(--lx-line, #e8edf8)", outline:"none" }}
-                        placeholder={`Reason for ${showNoteFor}…`}
+                        placeholder={__msg("Reason for {value0}…", {value0: showNoteFor})}
                         value={note}
                         onChange={e => setNote(e.target.value)}
                         onKeyDown={e => e.key === "Enter" && doAction(showNoteFor)}
@@ -314,7 +315,7 @@ function ApproveActions({ sample, onAction, updating }) {
                         fontSize:10, padding:"3px 8px", borderRadius:5, fontWeight:500,
                         border:"1px solid #211F54", color:"var(--lx-ink, #211F54)",
                         background:"rgba(33,31,84,.08)", cursor:"pointer",
-                    }}>Send</button>
+                    }}>{__msg("Send")}</button>
                 </div>
             )}
         </div>
@@ -325,6 +326,7 @@ function ApproveActions({ sample, onAction, updating }) {
 // Replaces the old OrgActions (organizer-only validate button).
 // Everyone can: validate ready samples, restore rejected, un-validate, re-flag.
 function StatusActions({ sample, onStatusChange, updating }) {
+  useInterfaceLanguage();
     const { status } = sample;
 
     const btn = (label, newStatus, opts = {}) => (
@@ -339,7 +341,7 @@ function StatusActions({ sample, onStatusChange, updating }) {
                 cursor:"pointer", whiteSpace:"nowrap",
                 ...(opts.solid ? { background: opts.border, color:"#fff" } : {}),
             }}
-        >{label}</button>
+        >{__msg(label)}</button>
     );
 
     if (status === "can_be_validated") {
@@ -386,6 +388,7 @@ function StatusActions({ sample, onStatusChange, updating }) {
 
 // ── Dynamic cell renderer ────────────────────────────────────────────────────
 function CellValue({ colKey, sample }) {
+  useInterfaceLanguage();
     const DATA_KEY_MAP = {
         "content":  "content_snippet",
         "document": "document",
@@ -430,7 +433,7 @@ function CellValue({ colKey, sample }) {
                 }}>{sample.annotator?.initials || "?"}</div>
                 <span style={{ fontSize:12, overflow:"hidden",
                     textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
-                    {sample.annotator?.name || "Unknown"}
+                    {sample.annotator?.name || __msg("Unknown")}
                 </span>
             </div>
         );
@@ -539,6 +542,7 @@ export default function RawSamplesTable({ competitionId, isOrganizer, version })
 }
 
 export function RawSamplesTableView({ model, actions }) {
+  useInterfaceLanguage();
     const { samples, columns, taskType, total, page, pageCount, status, search, loading, updating, revalidating, revalMsg, error } = model;
     const { setSearch, setStatus, setPage, triggerRevalidate, handleApprove, handleStatusChange, load } = actions;
     const visibleCols = columns.filter(c => c.key !== "actions");
@@ -557,13 +561,12 @@ export function RawSamplesTableView({ model, actions }) {
                 <div style={{ display:"flex", alignItems:"center", gap:8 }}>
                     <span style={{ fontSize:11, fontWeight:500, letterSpacing:".08em",
                         textTransform:"uppercase", color:"var(--color-text-secondary)" }}>
-                        {taskType.replace(/_/g," ")} Samples
-                    </span>
+                        {taskType.replace(/_/g," ")}{" "}{__msg("Samples")}{" "}</span>
                     <span style={{ fontSize:11, fontWeight:500, padding:"1px 8px",
                         background:"var(--color-background-secondary)",
                         border:"0.5px solid var(--color-border-tertiary)",
                         borderRadius:99, color:"var(--color-text-secondary)" }}>
-                        {total.toLocaleString()}
+                        {total.toLocaleString(document.documentElement.lang)}
                     </span>
                 </div>
 
@@ -573,11 +576,11 @@ export function RawSamplesTableView({ model, actions }) {
                             border:"0.5px solid var(--color-border-tertiary)",
                             background:"var(--color-background-secondary)",
                             color:"var(--color-text-primary)", width:170, outline:"none" }}
-                        aria-label="Search samples" placeholder="Search samples…"
+                        aria-label={__msg("Search samples")} placeholder={__msg("Search samples…")}
                         value={search}
                         onChange={e => { setSearch(e.target.value); setPage(1); }}
                     />
-                    <select aria-label="Filter sample status"
+                    <select aria-label={__msg("Filter sample status")}
                         style={{ fontSize:13, padding:"5px 10px", borderRadius:7,
                             border:"0.5px solid var(--color-border-tertiary)",
                             background:"var(--color-background-secondary)",
@@ -587,9 +590,9 @@ export function RawSamplesTableView({ model, actions }) {
                     >
                         {["all","pending","scored","can_be_validated","validated","flagged","rejected"].map(s => (
                             <option key={s} value={s}>
-                                {s==="all" ? "All statuses"
-                                    : s==="can_be_validated" ? "Ready to validate"
-                                    : s==="scored" ? "Scored (needs approval)"
+                                {s==="all" ? __msg("All statuses")
+                                    : s==="can_be_validated" ? __msg("Ready to validate")
+                                    : s==="scored" ? __msg("Scored (needs approval)")
                                     : s.charAt(0).toUpperCase()+s.slice(1)}
                             </option>
                         ))}
@@ -607,7 +610,7 @@ export function RawSamplesTableView({ model, actions }) {
                         cursor: revalidating ? "not-allowed" : "pointer",
                         fontWeight:500, whiteSpace:"nowrap",
                     }}>
-                        {revalidating ? "Running…" : "⟳ Re-score All"}
+                        {revalidating ? __msg("Running…") : __msg("⟳ Re-score All")}
                     </button>
                 </div>
             </div>
@@ -628,7 +631,7 @@ export function RawSamplesTableView({ model, actions }) {
                         <span style={{ width:7, height:7, borderRadius:"50%",
                             background:color, flexShrink:0 }} />
                         <b style={{ color }}>
-                            {s === "can_be_validated" ? "Ready" : s.charAt(0).toUpperCase()+s.slice(1)}
+                            {s === "can_be_validated" ? __msg("Ready") : s.charAt(0).toUpperCase()+s.slice(1)}
                         </b>
                         {" — "}{t}
                     </span>
@@ -645,37 +648,35 @@ export function RawSamplesTableView({ model, actions }) {
             )}
 
             {/* Table */}
-            <div className="raw-table-scroll" role="region" aria-label="Validation samples table" tabIndex={0} style={{ overflowX:"auto" }}>
-                <table aria-label="Validation samples" style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
+            <div className="raw-table-scroll" role="region" aria-label={__msg("Validation samples table")} tabIndex={0} style={{ overflowX:"auto" }}>
+                <table aria-label={__msg("Validation samples")} style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
                     <thead>
                         <tr style={{ borderBottom:"0.5px solid var(--color-border-tertiary)" }}>
                             {visibleCols.map(c => (
                                 <th key={c.key} style={{ padding:"10px 14px", textAlign:"left",
                                     fontSize:10, fontWeight:500, letterSpacing:".07em",
                                     color:"var(--color-text-secondary)", textTransform:"uppercase",
-                                    whiteSpace:"nowrap" }}>{c.label}</th>
+                                    whiteSpace:"nowrap" }}>{__msg(c.label)}</th>
                             ))}
                             <th style={{ padding:"10px 14px", textAlign:"left",
                                 fontSize:10, fontWeight:500, letterSpacing:".07em",
                                 color:"var(--color-text-secondary)", textTransform:"uppercase",
-                                whiteSpace:"nowrap", minWidth:200 }}>Actions</th>
+                                whiteSpace:"nowrap", minWidth:200 }}>{__msg("Actions")}</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {error && !loading ? <tr><td colSpan={visibleCols.length+1} role="alert" style={{padding:25}}>{error} <button type="button" onClick={load}>Try again</button></td></tr> : loading ? (
+                        {error && !loading ? <tr><td colSpan={visibleCols.length+1} role="alert" style={{padding:25}}>{__msg(error)} <button type="button" onClick={load}>{__msg("Try again")}</button></td></tr> : loading ? (
                             <tr><td colSpan={visibleCols.length + 1}
                                 style={{ padding:"32px 0", textAlign:"center",
-                                    color:"var(--color-text-secondary)" }}>Loading…</td></tr>
+                                    color:"var(--color-text-secondary)" }}>{__msg("Loading…")}</td></tr>
                         ) : samples.length === 0 ? (
                             <tr><td colSpan={visibleCols.length + 1}
                                 style={{ padding:"40px 0", textAlign:"center",
-                                    color:"var(--color-text-secondary)" }}>
-                                No samples found.
-                                {status !== "all" && (
+                                    color:"var(--color-text-secondary)" }}>{" "}{__msg("No samples found.")}{" "}{status !== "all" && (
                                     <span>&nbsp;<button onClick={() => setStatus("all")} style={{
                                         fontSize:12, color:"var(--color-text-info,var(--lx-teal, #185fa5))",
                                         background:"none", border:"none", cursor:"pointer",
-                                        textDecoration:"underline" }}>Clear filter</button></span>
+                                        textDecoration:"underline" }}>{__msg("Clear filter")}</button></span>
                                 )}
                             </td></tr>
                         ) : samples.map((s, i) => (
@@ -727,9 +728,8 @@ export function RawSamplesTableView({ model, actions }) {
                     background:"var(--color-background-secondary)",
                     color: page<=1 ? "var(--color-text-secondary)" : "var(--color-text-primary)",
                     cursor: page<=1 ? "not-allowed" : "pointer",
-                }}>← Prev</button>
-                <span style={{ fontSize:12, color:"var(--color-text-secondary)" }}>
-                    Page {page} / {pageCount}
+                }}>{__msg("← Prev")}</button>
+                <span style={{ fontSize:12, color:"var(--color-text-secondary)" }}>{" "}{__msg("Page")}{" "}{page} / {pageCount}
                 </span>
                 <button disabled={page>=pageCount || loading} onClick={() => setPage(p => p+1)} style={{
                     fontSize:13, padding:"5px 14px", borderRadius:7,
@@ -737,7 +737,7 @@ export function RawSamplesTableView({ model, actions }) {
                     background:"var(--color-background-secondary)",
                     color: page>=pageCount ? "var(--color-text-secondary)" : "var(--color-text-primary)",
                     cursor: page>=pageCount ? "not-allowed" : "pointer",
-                }}>Next →</button>
+                }}>{__msg("Next →")}</button>
             </div>
         </div>
     );

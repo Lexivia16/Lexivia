@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 /**
  * ProfilePage.jsx  —  View a user profile
  *
@@ -148,38 +149,40 @@ function ProfileFrame({children}) {
   return <div className="p-shell p-refresh"><Sidebar/><div className="p-content"><Topbar/><main className="p-body">{children}</main></div></div>
 }
 
-function CompetitionHistory({title, Icon, items, error, own}) {
-  return <section className="p-card"><div className="p-section-heading"><span className="p-section-icon"><Icon size={19}/></span><div><h2 className="p-card-title">{title}</h2><p>{title === 'Organized competitions' ? 'Challenges brought to life.' : 'Questions explored with the community.'}</p></div>{Array.isArray(items) && !error && <span className="p-section-count">{items.length}</span>}</div>
-    {error ? <p className="p-empty" role="status">Competition history is unavailable right now.</p> : items === null ? <p className="p-empty" role="status">Loading competition history…</p> : items.length ? <ul className="p-competition-list">{items.map(comp=><li key={comp.id}><Link to={`/competitions/${comp.id}`}><span><strong>{comp.title}</strong>{comp.date && <small>{comp.date}</small>}</span><ArrowUpRight size={16}/></Link></li>)}</ul> : <div className="p-empty-block"><p>{title === 'Organized competitions' ? 'No competitions organized yet.' : 'No competitions joined yet.'}</p>{own && <Link to={title === 'Organized competitions' ? '/create-competition' : '/competitions'}>{title === 'Organized competitions' ? 'Create your first challenge' : 'Find your next challenge'} <ArrowUpRight size={13}/></Link>}</div>}
+function CompetitionHistory({title, Icon, items, error, own, organized = false}) {
+  useInterfaceLanguage();
+  return <section className="p-card"><div className="p-section-heading"><span className="p-section-icon"><Icon size={19}/></span><div><h2 className="p-card-title">{__msg(title)}</h2><p>{organized ? __msg("Challenges brought to life.") : __msg("Questions explored with the community.")}</p></div>{Array.isArray(items) && !error && <span className="p-section-count">{items.length}</span>}</div>
+    {error ? <p className="p-empty" role="status">{__msg("Competition history is unavailable right now.")}</p> : items === null ? <p className="p-empty" role="status">{__msg("Loading competition history…")}</p> : items.length ? <ul className="p-competition-list">{items.map(comp=><li key={comp.id}><Link to={`/competitions/${comp.id}`}><span><strong>{comp.title}</strong>{comp.date && <small>{comp.date}</small>}</span><ArrowUpRight size={16}/></Link></li>)}</ul> : <div className="p-empty-block"><p>{organized ? __msg("No competitions organized yet.") : __msg("No competitions joined yet.")}</p>{own && <Link to={organized ? '/create-competition' : '/competitions'}>{organized ? __msg("Create your first challenge") : __msg("Find your next challenge")} <ArrowUpRight size={13}/></Link>}</div>}
   </section>
 }
 
 export function ProfilePageView({profileData, organizedComps=null, participatedComps=null, competitionErrors={}, isOwnProfile=false, loading=false, error=null}) {
-  if (loading) return <ProfileFrame><div className="p-state" role="status"><LoaderCircle size={26} className="p-loading-icon"/><h1>Gathering your story…</h1><p>Your profile will be here in a moment.</p></div></ProfileFrame>
-  if (error || !profileData) return <ProfileFrame><div className="p-state" role="alert"><UserRound size={28}/><h1>Profile unavailable.</h1><p>{error || 'This profile could not be found.'}</p><Link className="p-profile-button" to="/dashboard">Back to workspace <ArrowUpRight size={15}/></Link></div></ProfileFrame>
+  useInterfaceLanguage();
+  if (loading) return <ProfileFrame><div className="p-state" role="status"><LoaderCircle size={26} className="p-loading-icon"/><h1>{__msg("Gathering your story…")}</h1><p>{__msg("Your profile will be here in a moment.")}</p></div></ProfileFrame>
+  if (error || !profileData) return <ProfileFrame><div className="p-state" role="alert"><UserRound size={28}/><h1>{__msg("Profile unavailable.")}</h1><p>{error || __msg("This profile could not be found.")}</p><Link className="p-profile-button" to="/dashboard">{__msg("Back to workspace")}{" "}<ArrowUpRight size={15}/></Link></div></ProfileFrame>
   const {full_name, name, username, profile_picture, institution, bio, skills, experiences, linkedin_url, github_url, website_url} = profileData
-  const displayName = full_name || name || username || 'Lexivia member'
+  const displayName = full_name || name || username || __msg('Lexivia member')
   const links = [
     {url:linkedin_url,label:'LinkedIn',icon:<LinkedInIcon/>},
     {url:github_url,label:'GitHub',icon:<GitHubIcon/>},
     {url:website_url,label:'Website',icon:<WebIcon/>},
   ].filter(link=>link.url)
   return <ProfileFrame>
-    <header className="p-page-header"><div><p className="p-eyebrow">{isOwnProfile ? 'YOUR PROFILE · YOUR PERSPECTIVE' : 'COMMUNITY · MEMBER PROFILE'}</p><h1 className="p-page-title">{isOwnProfile ? 'Your story, still unfolding' : 'Meet '+displayName}<span>.</span></h1><p className="p-page-subtitle">The skills, experiences, and shared discoveries that make a profile yours.</p></div>{isOwnProfile && <Link className="p-profile-button" to="/profile/update"><EditIcon/> Edit profile</Link>}</header>
+    <header className="p-page-header"><div><p className="p-eyebrow">{isOwnProfile ? __msg("YOUR PROFILE · YOUR PERSPECTIVE") : __msg("COMMUNITY · MEMBER PROFILE")}</p><h1 className="p-page-title">{isOwnProfile ? __msg("Your story, still unfolding") : __msg('Meet {name}', {name:displayName})}<span>.</span></h1><p className="p-page-subtitle">{__msg("The skills, experiences, and shared discoveries that make a profile yours.")}</p></div>{isOwnProfile && <Link className="p-profile-button" to="/profile/update"><EditIcon/>{" "}{__msg("Edit profile")}</Link>}</header>
     <div className="p-overview">
       <aside className="p-sidebar-card">
         <div className="p-profile-cover" aria-hidden="true"><span/><i/></div>
-        {profile_picture ? <img src={profile_picture} alt={displayName} className="p-avatar p-avatar--xl"/> : <div className="p-avatar p-avatar--xl p-avatar--ph" aria-label={`${displayName} profile picture`}>{displayName.charAt(0).toUpperCase()}</div>}
-        <span className="p-member-label">LEXIVIA COMMUNITY</span><h2 className="p-sidebar-name">{displayName}</h2>
+        {profile_picture ? <img src={profile_picture} alt={displayName} className="p-avatar p-avatar--xl"/> : <div className="p-avatar p-avatar--xl p-avatar--ph" aria-label={__msg('{name} profile picture', {name:displayName})}>{displayName.charAt(0).toUpperCase()}</div>}
+        <span className="p-member-label">{__msg("LEXIVIA COMMUNITY")}</span><h2 className="p-sidebar-name">{displayName}</h2>
         {institution && <div className="p-sidebar-meta"><span className="p-meta-item"><BuildingIcon/>{institution}</span></div>}
-        <div className="p-sidebar-section"><h3 className="p-card-title">A little about {isOwnProfile ? 'you' : displayName}</h3><p className="p-bio">{bio || (isOwnProfile ? 'Share what you’re curious about, what you’re building, or what brings you here.' : 'No biography shared yet.')}</p>{!bio && isOwnProfile && <Link className="p-inline-link" to="/profile/update">Add a biography <ArrowUpRight size={13}/></Link>}</div>
-        {links.length > 0 && <div className="p-sidebar-links">{links.map(link=><a key={link.label} href={link.url} className="p-ext-link">{link.icon}{link.label}<ArrowUpRight size={12}/></a>)}</div>}
+        <div className="p-sidebar-section"><h3 className="p-card-title">{isOwnProfile ? __msg('A little about you') : __msg('A little about {name}', {name:displayName})}</h3><p className="p-bio">{bio || (isOwnProfile ? __msg("Share what you’re curious about, what you’re building, or what brings you here.") : __msg("No biography shared yet."))}</p>{!bio && isOwnProfile && <Link className="p-inline-link" to="/profile/update">{__msg("Add a biography")}{" "}<ArrowUpRight size={13}/></Link>}</div>
+        {links.length > 0 && <div className="p-sidebar-links">{links.map(link=><a key={link.label} href={link.url} className="p-ext-link">{link.icon}{__msg(link.label)}<ArrowUpRight size={12}/></a>)}</div>}
       </aside>
       <div className="p-main">
-        <section className="p-card"><div className="p-section-heading"><span className="p-section-icon"><Sparkles size={19}/></span><div><h2 className="p-card-title">Skills & expertise</h2><p>The tools and ideas you bring to the table.</p></div></div>{skills?.length ? <div className="p-tags">{skills.map(skill=><span key={skill} className="p-tag">{skill}</span>)}</div> : <div className="p-empty-block"><p>No skills added yet.</p>{isOwnProfile && <Link to="/profile/update">Add your skills <ArrowUpRight size={13}/></Link>}</div>}</section>
-        <section className="p-card"><div className="p-section-heading"><span className="p-section-icon"><BriefcaseBusiness size={19}/></span><div><h2 className="p-card-title">Experience</h2><p>The chapters that shaped your perspective.</p></div></div>{experiences?.length ? <ul className="p-exp-list">{experiences.map(exp=><li key={exp.id} className="p-exp-item"><div className="p-exp-header"><div><p className="p-exp-title">{exp.title}</p>{exp.organization && <p className="p-exp-org">{exp.organization}</p>}</div><span className="p-exp-years">{exp.start_year} – {exp.end_year ?? 'Present'}</span></div>{exp.description && <p className="p-exp-desc">{exp.description}</p>}</li>)}</ul> : <div className="p-empty-block"><p>No experience added yet.</p>{isOwnProfile && <Link to="/profile/update">Share your experience <ArrowUpRight size={13}/></Link>}</div>}</section>
-        <CompetitionHistory title="Organized competitions" Icon={Flag} items={organizedComps} error={competitionErrors.organizer} own={isOwnProfile}/>
-        <CompetitionHistory title="Participated competitions" Icon={Trophy} items={participatedComps} error={competitionErrors.participant} own={isOwnProfile}/>
+        <section className="p-card"><div className="p-section-heading"><span className="p-section-icon"><Sparkles size={19}/></span><div><h2 className="p-card-title">{__msg("Skills & expertise")}</h2><p>{__msg("The tools and ideas you bring to the table.")}</p></div></div>{skills?.length ? <div className="p-tags">{skills.map(skill=><span key={skill} className="p-tag">{skill}</span>)}</div> : <div className="p-empty-block"><p>{__msg("No skills added yet.")}</p>{isOwnProfile && <Link to="/profile/update">{__msg("Add your skills")}{" "}<ArrowUpRight size={13}/></Link>}</div>}</section>
+        <section className="p-card"><div className="p-section-heading"><span className="p-section-icon"><BriefcaseBusiness size={19}/></span><div><h2 className="p-card-title">{__msg("Experience")}</h2><p>{__msg("The chapters that shaped your perspective.")}</p></div></div>{experiences?.length ? <ul className="p-exp-list">{experiences.map(exp=><li key={exp.id} className="p-exp-item"><div className="p-exp-header"><div><p className="p-exp-title">{exp.title}</p>{exp.organization && <p className="p-exp-org">{exp.organization}</p>}</div><span className="p-exp-years">{exp.start_year} – {exp.end_year ?? __msg("Present")}</span></div>{exp.description && <p className="p-exp-desc">{exp.description}</p>}</li>)}</ul> : <div className="p-empty-block"><p>{__msg("No experience added yet.")}</p>{isOwnProfile && <Link to="/profile/update">{__msg("Share your experience")}{" "}<ArrowUpRight size={13}/></Link>}</div>}</section>
+        <CompetitionHistory organized title={__msg("Organized competitions")} Icon={Flag} items={organizedComps} error={competitionErrors.organizer} own={isOwnProfile}/>
+        <CompetitionHistory title={__msg("Participated competitions")} Icon={Trophy} items={participatedComps} error={competitionErrors.participant} own={isOwnProfile}/>
       </div>
     </div>
   </ProfileFrame>

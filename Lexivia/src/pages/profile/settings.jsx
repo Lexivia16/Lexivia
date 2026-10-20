@@ -1,9 +1,11 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import "../../styles/settings.css";
 import Sidebar from "../../components/Sidebar.jsx";
 import Topbar from "../../components/Topbar.jsx";
-import { UserRound, Mail, ShieldCheck, LogOut, ArrowLeft, Check, Sun } from "lucide-react";
+import { UserRound, Mail, ShieldCheck, LogOut, ArrowLeft, Check, Sun, Languages } from "lucide-react";
+import LanguageSettings from '../../components/LanguageSettings.jsx';
 import AppearanceSettings from '../../components/AppearanceSettings.jsx';
 import LogoutDialog from '../../components/LogoutDialog.jsx';
 import { supabase } from "../../config/supabase.js";
@@ -238,6 +240,7 @@ const res = await fetch(`${API}/settings/change-email`, {
 }
 
 export function SettingsView({ model, actions }) {
+  useInterfaceLanguage();
   const navigate = useNavigate();
   const [showLogout, setShowLogout] = useState(false);
   const { fullName, email, originalEmail, passwords, loadingUser, saveStatus, emailStatus, pwStatus, errorMsg, emailErrorMsg, emailSuccessMsg, pwErrorMsg, emailConfirmed } = model;
@@ -250,71 +253,67 @@ export function SettingsView({ model, actions }) {
       <div className="settings-container">
 
         <header className="settings-header">
-          <div><p className="settings-eyebrow">YOUR SPACE, YOUR WAY</p>
-          <h1 className="settings-title">A little more you<span>.</span></h1>
-          <p className="settings-subtitle">Make your workspace feel like you, and keep your account secure.</p></div>
-          <button className="settings-btn-back" onClick={() => navigate("/dashboard")}><ArrowLeft size={15}/> Back to workspace</button>
+          <div><p className="settings-eyebrow">{__msg("YOUR SPACE, YOUR WAY")}</p>
+          <h1 className="settings-title">{__msg("A little more you")}<span>.</span></h1>
+          <p className="settings-subtitle">{__msg("Make your workspace feel like you, and keep your account secure.")}</p></div>
+          <button className="settings-btn-back" onClick={() => navigate("/dashboard")}><ArrowLeft size={15}/>{" "}{__msg("Back to workspace")}</button>
         </header>
         <div className="settings-grid">
-        <aside className="settings-nav" aria-label="Settings sections">
-          <span>ACCOUNT SETTINGS</span>
-          <a href="#appearance"><Sun size={16}/> Appearance</a>
-          <a href="#account"><UserRound size={16}/> Your profile</a>
-          <a href="#email"><Mail size={16}/> Email address</a>
-          <a href="#security"><ShieldCheck size={16}/> Password & security</a>
-          <a href="#session"><LogOut size={16}/> Session</a>
-          <div className="settings-note"><ShieldCheck size={22}/><h2>Make yourself at home.</h2><p>Your name helps teammates recognise you. Keep your email current so you can always get back in.</p></div>
+        <aside className="settings-nav" aria-label={__msg("Settings sections")}>
+          <span>{__msg("ACCOUNT SETTINGS")}</span>
+          <a href="#appearance"><Sun size={16}/>{" "}{__msg("Appearance")}</a>
+          <a href="#language"><Languages size={16}/>{" "}{__msg("Language")}</a>
+          <a href="#account"><UserRound size={16}/>{" "}{__msg("Your profile")}</a>
+          <a href="#email"><Mail size={16}/>{" "}{__msg("Email address")}</a>
+          <a href="#security"><ShieldCheck size={16}/>{" "}{__msg("Password & security")}</a>
+          <a href="#session"><LogOut size={16}/>{" "}{__msg("Session")}</a>
+          <div className="settings-note"><ShieldCheck size={22}/><h2>{__msg("Make yourself at home.")}</h2><p>{__msg("Your name helps teammates recognise you. Keep your email current so you can always get back in.")}</p></div>
         </aside>
         <div className="settings-content">
 
           <AppearanceSettings />
+          <LanguageSettings />
 
-          {loadingUser && <p className="settings-loading" role="status">Loading your settings…</p>}
+          {loadingUser && <p className="settings-loading" role="status">{__msg("Loading your settings…")}</p>}
           <fieldset className="settings-fields" disabled={loadingUser}>
           {/* ── Email confirmed banner (redirected from AuthCallback) ── */}
           {emailConfirmed && (
-            <div className="settings-message settings-message--success" role="status">
-              ✓ Your email address has been updated successfully.
-            </div>
+            <div className="settings-message settings-message--success" role="status">{" "}{__msg("✓ Your email address has been updated successfully.")}{" "}</div>
           )}
 
           {/* ── Account Information ── */}
           <section className="settings-card" id="account">
-            <div className="settings-section-head"><span><UserRound size={19}/></span><div><h2 className="settings-card-title">Your profile</h2><p>The name your teammates will see around Lexivia.</p></div></div>
+            <div className="settings-section-head"><span><UserRound size={19}/></span><div><h2 className="settings-card-title">{__msg("Your profile")}</h2><p>{__msg("The name your teammates will see around Lexivia.")}</p></div></div>
 
             <div className="settings-field">
-              <label className="settings-label" htmlFor="settings-name">Full Name</label>
+              <label className="settings-label" htmlFor="settings-name">{__msg("Full Name")}</label>
               <input id="settings-name"
                 className="settings-input"
                 type="text"
                 autoComplete="name" value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Your full name"
+                placeholder={__msg("Your full name")}
               />
             </div>
 
-            <button className="settings-btn-save" onClick={handleSaveChanges} disabled={loadingUser || saveStatus === "saving"}>{saveStatus === "saving" ? "Saving…" : saveStatus === "saved" ? <><Check size={15}/> Name saved</> : "Save name"}</button>
+            <button className="settings-btn-save" onClick={handleSaveChanges} disabled={loadingUser || saveStatus === "saving"}>{saveStatus === "saving" ? __msg("Saving…") : saveStatus === "saved" ? <><Check size={15}/>{" "}{__msg("Name saved")}</> : __msg("Save name")}</button>
             {errorMsg && (
               <div className="settings-message settings-message--error" role="alert">
-                {errorMsg}
+                {__msg(errorMsg)}
               </div>
             )}
             {saveStatus === "saved" && (
-              <div className="settings-message settings-message--success" role="status">
-                Name updated successfully ✓
-              </div>
+              <div className="settings-message settings-message--success" role="status">{" "}{__msg("Name updated successfully ✓")}{" "}</div>
             )}
           </section>
 
           {/* ── Email ── */}
           <section className="settings-card" id="email">
-            <div className="settings-section-head"><span><Mail size={19}/></span><div><h2 className="settings-card-title">Email Address</h2><p>Manage the address you use to sign in.</p></div></div>
-            <p style={{ fontSize: "13px", color: "var(--lx-muted, #8892a4)", marginTop: "-12px", marginBottom: "16px" }}>
-              A confirmation link will be sent to the new address. Your email won't change until you click it.
-            </p>
+            <div className="settings-section-head"><span><Mail size={19}/></span><div><h2 className="settings-card-title">{__msg("Email Address")}</h2><p>{__msg("Manage the address you use to sign in.")}</p></div></div>
+            <p style={{ fontSize: "13px", color: "var(--lx-muted, #8892a4)", marginTop: "-12px", marginBottom: "16px" }}>{" "}{__msg("A confirmation link will be sent to the new address. Your email won't change until you click it.")}{" "}</p>
 
             <div className="settings-field" style={{ marginBottom: "12px" }}>
-              <label className="settings-label" htmlFor="settings-email">Email</label>
+              <label className="settings-label" htmlFor="settings-email">{__msg("Email")}</label>
               <input id="settings-email"
                 className="settings-input"
                 type="email"
@@ -333,12 +332,12 @@ export function SettingsView({ model, actions }) {
 
             {emailErrorMsg && (
               <div className="settings-message settings-message--error" role="alert">
-                {emailErrorMsg}
+                {__msg(emailErrorMsg)}
               </div>
             )}
             {emailSuccessMsg && (
               <div className="settings-message settings-message--success" role="status">
-                {emailSuccessMsg}
+                {__msg(emailSuccessMsg)}
               </div>
             )}
 
@@ -355,15 +354,14 @@ export function SettingsView({ model, actions }) {
               }}
             >
               {emailStatus === "saving"
-                ? "Sending…"
+                ? __msg("Sending…")
                 : emailStatus === "sent"
-                ? "Verification sent ✓"
-                : "Update Email"}
+                ? __msg("Verification sent ✓")
+                : __msg("Update Email")}
             </button>
 
             {emailStatus === "sent" && (
-              <p style={{ fontSize: "12px", color: "var(--lx-muted, #8892a4)", marginTop: "10px" }}>
-                Didn't receive it? Check your spam folder, or{" "}
+              <p style={{ fontSize: "12px", color: "var(--lx-muted, #8892a4)", marginTop: "10px" }}>{" "}{__msg("Didn't receive it? Check your spam folder, or")}{" "}
                 <button
                   style={{ background: "none", border: "none", color: "var(--lx-teal, #4f6ef7)", cursor: "pointer", fontSize: "12px", padding: 0 }}
                   onClick={() => {
@@ -371,9 +369,7 @@ export function SettingsView({ model, actions }) {
                     setEmailSuccessMsg("");
                     setEmail(originalEmail);
                   }}
-                >
-                  reset and try again
-                </button>
+                >{" "}{__msg("reset and try again")}{" "}</button>
                 .
               </p>
             )}
@@ -381,48 +377,46 @@ export function SettingsView({ model, actions }) {
 
           {/* ── Change Password ── */}
           <section className="settings-card" id="security">
-            <div className="settings-section-head"><span><ShieldCheck size={19}/></span><div><h2 className="settings-card-title">Change Password</h2><p>Choose a strong password to protect your account.</p></div></div>
+            <div className="settings-section-head"><span><ShieldCheck size={19}/></span><div><h2 className="settings-card-title">{__msg("Change Password")}</h2><p>{__msg("Choose a strong password to protect your account.")}</p></div></div>
 
             {pwErrorMsg && (
               <div className="settings-message settings-message--error" role="alert">
-                {pwErrorMsg}
+                {__msg(pwErrorMsg)}
               </div>
             )}
             {pwStatus === "saved" && (
-              <div className="settings-message settings-message--success" role="status">
-                Password updated successfully ✓
-              </div>
+              <div className="settings-message settings-message--success" role="status">{" "}{__msg("Password updated successfully ✓")}{" "}</div>
             )}
 
             <div className="settings-field">
-              <label className="settings-label" htmlFor="settings-current">Current Password</label>
+              <label className="settings-label" htmlFor="settings-current">{__msg("Current Password")}</label>
               <input id="settings-current"
                 className="settings-input"
                 type="password"
                 autoComplete="current-password" name="current"
-                placeholder="Enter current password"
+                placeholder={__msg("Enter current password")}
                 value={passwords.current}
                 onChange={(e) => setPasswords(p => ({ ...p, current: e.target.value }))}
               />
             </div>
             <div className="settings-field">
-              <label className="settings-label" htmlFor="settings-new">New Password</label>
+              <label className="settings-label" htmlFor="settings-new">{__msg("New Password")}</label>
               <input id="settings-new"
                 className="settings-input"
                 type="password"
                 autoComplete="new-password" name="newPassword"
-                placeholder="Enter new password"
+                placeholder={__msg("Enter new password")}
                 value={passwords.newPassword}
                 onChange={(e) => setPasswords(p => ({ ...p, newPassword: e.target.value }))}
               />
             </div>
             <div className="settings-field">
-              <label className="settings-label" htmlFor="settings-confirm">Confirm New Password</label>
+              <label className="settings-label" htmlFor="settings-confirm">{__msg("Confirm New Password")}</label>
               <input id="settings-confirm"
                 className="settings-input"
                 type="password"
                 autoComplete="new-password" name="confirm"
-                placeholder="Confirm new password"
+                placeholder={__msg("Confirm new password")}
                 value={passwords.confirm}
                 onChange={(e) => setPasswords(p => ({ ...p, confirm: e.target.value }))}
               />
@@ -433,21 +427,19 @@ export function SettingsView({ model, actions }) {
               onClick={handleUpdatePassword}
               disabled={pwStatus === "saving"}
             >
-              {pwStatus === "saving" ? "Updating…" : "Update Password"}
+              {pwStatus === "saving" ? __msg("Updating…") : __msg("Update Password")}
             </button>
           </section>
 
           {/* ── Actions ── */}
           <section className="settings-card" id="session">
-            <div className="settings-section-head"><span><LogOut size={19}/></span><div><h2 className="settings-card-title">Session</h2><p>Finished for now? Sign out of your account here.</p></div></div>
+            <div className="settings-section-head"><span><LogOut size={19}/></span><div><h2 className="settings-card-title">{__msg("Session")}</h2><p>{__msg("Finished for now? Sign out of your account here.")}</p></div></div>
             <button className="settings-btn-danger" onClick={() => setShowLogout(true)}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
                 <polyline points="16 17 21 12 16 7"/>
                 <line x1="21" y1="12" x2="9" y2="12"/>
-              </svg>
-              Log Out
-            </button>
+              </svg>{" "}{__msg("Log Out")}{" "}</button>
           </section>
 
           </fieldset>

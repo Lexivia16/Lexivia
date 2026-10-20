@@ -1,4 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+:global(html[dir="rtl"]) .page { text-align:right; }
+:global(html[dir="rtl"]) .backLink>svg { transform:scaleX(-1); }
+:global(html[dir="rtl"]) .passwordToggle { right:auto; left:10px; }
+:global(html[dir="rtl"]) .passwordInput { padding-left:48px; padding-right:16px; }
 
 .page { --navy:#211f54; --teal:#2bb8bf; --muted:#717487; display:grid; grid-template-columns:1fr 1fr; min-height:100svh; width:100%; background:#fbfcfd; color:var(--navy); font:14px/1.6 'Inter',sans-serif; isolation:isolate; text-align:left; }
 .page * { box-sizing:border-box; }

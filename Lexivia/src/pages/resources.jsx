@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -128,6 +129,7 @@ const FAQS = [
 const CATEGORY_LABELS = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
 
 export default function Resources() {
+  const [language] = useInterfaceLanguage();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
@@ -150,12 +152,12 @@ export default function Resources() {
       if (!normalizedQuery) return true;
       const text = [guide.title, guide.description, guide.audience,
         CATEGORY_LABELS[guide.category],
-        ...guide.steps.flatMap((step) => [step.title, step.body])].join(" ").toLocaleLowerCase();
+        ...guide.steps.flatMap((step) => [step.title, step.body])].flatMap(value => [value, __msg(value)]).join(" ").toLocaleLowerCase();
       return text.includes(normalizedQuery);
     });
-  }, [normalizedQuery, category]);
+  }, [normalizedQuery, category, language]);
   const filteredFaqs = useMemo(() => FAQS.map((faq, idx) => ({ ...faq, idx }))
-    .filter((faq) => !normalizedQuery || `${faq.q} ${faq.a}`.toLocaleLowerCase().includes(normalizedQuery)), [normalizedQuery]);
+    .filter((faq) => !normalizedQuery || `${__msg(faq.q)} ${__msg(faq.a)}`.toLocaleLowerCase().includes(normalizedQuery)), [normalizedQuery, language]);
 
 
   return (
@@ -166,31 +168,31 @@ export default function Resources() {
         <main className="res-main">
           {selected ? (
             <>
-              <button type="button" className="res-back" onClick={() => setSelectedId(null)}><ArrowLeft size={17} /> All resources</button>
+              <button type="button" className="res-back" onClick={() => setSelectedId(null)}><ArrowLeft size={17} />{" "}{__msg("All resources")}</button>
               <article className="res-article">
-                <div className="res-article-top"><span className="res-eyebrow">{CATEGORY_LABELS[selected.category]}</span><span className="res-meta">{selected.minutes} min read · {selected.audience}</span></div>
-                <h1 ref={articleHeading} tabIndex={-1}>{selected.title}</h1>
-                <p className="res-article-lede">{selected.description}</p>
+                <div className="res-article-top"><span className="res-eyebrow">{__msg(CATEGORY_LABELS[selected.category])}</span><span className="res-meta">{__msg("{count} min read", {count:selected.minutes})} · {__msg(selected.audience)}</span></div>
+                <h1 ref={articleHeading} tabIndex={-1}>{__msg(selected.title)}</h1>
+                <p className="res-article-lede">{__msg(selected.description)}</p>
                 <div className="res-article-steps">
-                  {selected.steps.map((step, idx) => <section key={step.title} className="res-step"><span className="res-step-number">{idx + 1}</span><div><h2>{step.title}</h2><p>{step.body}</p></div></section>)}
+                  {selected.steps.map((step, idx) => <section key={step.title} className="res-step"><span className="res-step-number">{idx + 1}</span><div><h2>{__msg(step.title)}</h2><p>{__msg(step.body)}</p></div></section>)}
                 </div>
-                {selected.action && <button type="button" className="res-primary" onClick={() => navigate(selected.action.path)}>{selected.action.label}<ArrowRight size={17} /></button>}
+                {selected.action && <button type="button" className="res-primary" onClick={() => navigate(selected.action.path)}>{__msg(selected.action.label)}<ArrowRight size={17} /></button>}
               </article>
             </>
           ) : (
             <>
               <header className="res-header">
-                <div><div className="res-eyebrow"><Sparkles size={14} /> LEXIVIA HELP CENTER</div><h1>A little guidance. A lot of possibility<span>.</span></h1><p>Find your next step with practical guides to learning, building, and collaborating on Lexivia.</p></div>
+                <div><div className="res-eyebrow"><Sparkles size={14} />{" "}{__msg("LEXIVIA HELP CENTER")}</div><h1>{__msg("A little guidance. A lot of possibility")}<span>.</span></h1><p>{__msg("Find your next step with practical guides to learning, building, and collaborating on Lexivia.")}</p></div>
                 <div className="res-header-mark" aria-hidden="true"><BookOpen size={34} /></div>
               </header>
-              <div className="res-search-wrap"><Search size={20} aria-hidden="true" /><input type="search" aria-label="Search resources" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search all guides and FAQs…" />{query && <button type="button" aria-label="Clear resource search" onClick={() => setQuery("")}><X size={18} /></button>}</div>
-              <section className="res-section" aria-label="Guides">
-                <div className="res-section-heading"><div><h2>Explore guides</h2><p>{normalizedQuery ? "Searching across all categories" : "Start with a topic or search for something specific."}</p></div><span className="res-count">{filtered.length} guide{filtered.length === 1 ? "" : "s"}</span></div>
-                <div className="res-filters" role="group" aria-label="Guide categories">{CATEGORIES.map((item) => <button key={item.id} type="button" aria-pressed={category === item.id} className={category === item.id ? "selected" : ""} onClick={() => { setCategory(item.id); setQuery(""); }}>{item.label}</button>)}</div>
-                {filtered.length ? <div className="res-grid">{filtered.map((guide) => { const Icon = guide.icon; return <button key={guide.id} type="button" className="res-guide" onClick={() => setSelectedId(guide.id)}><div className="res-guide-head"><span className="res-guide-icon"><Icon size={21} /></span><ChevronRight size={19} className="res-guide-chevron" /></div><span className="res-guide-category">{CATEGORY_LABELS[guide.category]}</span><h3>{guide.title}</h3><p>{guide.description}</p><div className="res-guide-footer">{guide.audience}<span>{guide.minutes} min read</span></div></button>; })}</div> : <div className="res-no-results"><Search size={24} /><strong>No matching guides</strong><p>Try a shorter term, or clear your search to browse all guides.</p><button type="button" onClick={() => { setQuery(""); setCategory("all"); }}>Show all guides</button></div>}
+              <div className="res-search-wrap"><Search size={20} aria-hidden="true" /><input type="search" aria-label={__msg("Search resources")} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={__msg("Search all guides and FAQs…")} />{query && <button type="button" aria-label={__msg("Clear resource search")} onClick={() => setQuery("")}><X size={18} /></button>}</div>
+              <section className="res-section" aria-label={__msg("Guides")}>
+                <div className="res-section-heading"><div><h2>{__msg("Explore guides")}</h2><p>{normalizedQuery ? __msg("Searching across all categories") : __msg("Start with a topic or search for something specific.")}</p></div><span className="res-count">{__msg("{count} guides", {count:filtered.length})}</span></div>
+                <div className="res-filters" role="group" aria-label={__msg("Guide categories")}>{CATEGORIES.map((item) => <button key={item.id} type="button" aria-pressed={category === item.id} className={category === item.id ? "selected" : ""} onClick={() => { setCategory(item.id); setQuery(""); }}>{__msg(item.label)}</button>)}</div>
+                {filtered.length ? <div className="res-grid">{filtered.map((guide) => { const Icon = guide.icon; return <button key={guide.id} type="button" className="res-guide" onClick={() => setSelectedId(guide.id)}><div className="res-guide-head"><span className="res-guide-icon"><Icon size={21} /></span><ChevronRight size={19} className="res-guide-chevron" /></div><span className="res-guide-category">{__msg(CATEGORY_LABELS[guide.category])}</span><h3>{__msg(guide.title)}</h3><p>{__msg(guide.description)}</p><div className="res-guide-footer">{__msg(guide.audience)}<span>{__msg("{count} min read", {count:guide.minutes})}</span></div></button>; })}</div> : <div className="res-no-results"><Search size={24} /><strong>{__msg("No matching guides")}</strong><p>{__msg("Try a shorter term, or clear your search to browse all guides.")}</p><button type="button" onClick={() => { setQuery(""); setCategory("all"); }}>{__msg("Show all guides")}</button></div>}
               </section>
-              <section className="res-faq-section" aria-labelledby="res-faq-title"><div className="res-section-heading"><div><h2 id="res-faq-title"><CircleHelp size={21} /> Frequently asked questions</h2><p>Quick answers to common platform questions.</p></div></div><div className="res-faq-list">{filteredFaqs.map((faq) => <div key={faq.q} className="res-faq-item"><button type="button" aria-expanded={openFaq === faq.idx} onClick={() => setOpenFaq(openFaq === faq.idx ? -1 : faq.idx)}>{faq.q}<ChevronDown className={openFaq === faq.idx ? "expanded" : ""} size={19} /></button>{openFaq === faq.idx && <p>{faq.a}</p>}</div>)}</div>{filteredFaqs.length === 0 && <p className="res-faq-empty">No matching FAQs.</p>}</section>
-              <aside className="res-note"><ShieldCheck size={20} /><div><strong>Guidance aligned with Lexivia</strong><p>These guides describe supported platform workflows. Competition-specific eligibility, datasets, and evaluation settings are determined by each organizer.</p></div></aside>
+              <section className="res-faq-section" aria-labelledby="res-faq-title"><div className="res-section-heading"><div><h2 id="res-faq-title"><CircleHelp size={21} />{" "}{__msg("Frequently asked questions")}</h2><p>{__msg("Quick answers to common platform questions.")}</p></div></div><div className="res-faq-list">{filteredFaqs.map((faq) => <div key={faq.q} className="res-faq-item"><button type="button" aria-expanded={openFaq === faq.idx} onClick={() => setOpenFaq(openFaq === faq.idx ? -1 : faq.idx)}>{__msg(faq.q)}<ChevronDown className={openFaq === faq.idx ? "expanded" : ""} size={19} /></button>{openFaq === faq.idx && <p>{__msg(faq.a)}</p>}</div>)}</div>{filteredFaqs.length === 0 && <p className="res-faq-empty">{__msg("No matching FAQs.")}</p>}</section>
+              <aside className="res-note"><ShieldCheck size={20} /><div><strong>{__msg("Guidance aligned with Lexivia")}</strong><p>{__msg("These guides describe supported platform workflows. Competition-specific eligibility, datasets, and evaluation settings are determined by each organizer.")}</p></div></aside>
             </>
           )}
         </main>

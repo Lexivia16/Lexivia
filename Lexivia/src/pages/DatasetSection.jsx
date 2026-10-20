@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 // components/DatasetSection.jsx
 import { useState, useEffect, useRef } from "react";
 import axios from "axios";
@@ -41,6 +42,7 @@ const TYPE_LABELS = {
 
 /* ─── UploadedFileRow ─── */
 function UploadedFileRow({ file, onDelete, token, competitionId }) {
+  useInterfaceLanguage();
   const [deleting, setDeleting] = useState(false);
 
   const handleDelete = async () => {
@@ -85,8 +87,8 @@ function UploadedFileRow({ file, onDelete, token, competitionId }) {
         </div>
       </div>
       <div className="ds-flex ds-items-center ds-gap-3 ds-flex-shrink-0 ds-ml-4">
-        <span className="ds-file-badge" style={badge.activeStyle}>{badge.label}</span>
-        <button type="button" onClick={handleDelete} disabled={deleting} className="ds-del-btn" title="Delete">
+        <span className="ds-file-badge" style={badge.activeStyle}>{__msg(badge.label)}</span>
+        <button type="button" onClick={handleDelete} disabled={deleting} className="ds-del-btn" title={__msg("Delete")}>
           {deleting ? (
             <svg width="16" height="16" className="ds-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -106,6 +108,7 @@ function UploadedFileRow({ file, onDelete, token, competitionId }) {
 
 /* ─── Main Component ─── */
 export default function DatasetSection({ competitionId }) {
+  useInterfaceLanguage();
   const [token, setToken] = useState(null);
 
   // Fetch fresh token from Supabase on mount
@@ -215,9 +218,7 @@ export default function DatasetSection({ competitionId }) {
       <svg width="18" height="18" className="ds-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
           d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-      </svg>
-      Loading dataset configuration…
-    </div>
+      </svg>{" "}{__msg("Loading dataset configuration…")}{" "}</div>
   );
 
   /* ── Error state — now shows the REAL error message ── */
@@ -239,9 +240,7 @@ export default function DatasetSection({ competitionId }) {
 token exists  : ${!!token}
 API           : ${API}`}
         </pre>
-        <p style={{ fontSize: 12, color: "var(--lx-muted, #9ca3af)", margin: 0 }}>
-          Check the browser console (F12) for full error details and share them so we can fix this.
-        </p>
+        <p style={{ fontSize: 12, color: "var(--lx-muted, #9ca3af)", margin: 0 }}>{" "}{__msg("Check the browser console (F12) for full error details and share them so we can fix this.")}{" "}</p>
       </div>
     </div>
   );
@@ -252,12 +251,12 @@ API           : ${API}`}
 
       {/* ── Upload panel ── */}
       <div className="ds-upload-panel">
-        <p className="ds-upload-panel-title">Upload Dataset File</p>
+        <p className="ds-upload-panel-title">{__msg("Upload Dataset File")}</p>
         <p className="ds-upload-panel-sub">{config?.hidden_dataset_instructions}</p>
 
         {/* Type selector */}
         <div style={{ marginBottom: 16 }}>
-          <label className="ds-field-label">Dataset Type</label>
+          <label className="ds-field-label">{__msg("Dataset Type")}</label>
           <div className="ds-type-selector">
             {Object.entries(TYPE_LABELS).map(([val, meta]) => (
               <button key={val} type="button" onClick={() => setSelectedType(val)}
@@ -267,18 +266,18 @@ API           : ${API}`}
                   : { background: "var(--lx-surface, #fff)", color: "var(--lx-muted, #6b7280)", borderColor: "var(--lx-line, #e5e7eb)" }
                 }>
                 <span className="ds-type-dot" style={{ background: meta.dotColor }} />
-                {meta.label}
+                {__msg(meta.label)}
               </button>
             ))}
           </div>
-          <p className="ds-type-hint">{TYPE_LABELS[selectedType].hint}</p>
+          <p className="ds-type-hint">{__msg(TYPE_LABELS[selectedType].hint)}</p>
         </div>
 
         {/* Description */}
         <div style={{ marginBottom: 16 }}>
-          <label className="ds-field-label">Description (optional)</label>
+          <label className="ds-field-label">{__msg("Description (optional)")}</label>
           <input type="text" value={description} onChange={e => setDescription(e.target.value)}
-            placeholder="e.g. 'Test set v1 — 500 samples, balanced classes'"
+            placeholder={__msg("e.g. 'Test set v1 — 500 samples, balanced classes'")}
             className="ds-input" />
         </div>
 
@@ -305,7 +304,7 @@ API           : ${API}`}
                 </svg>
               </div>
               <p className="ds-dropzone-filename">{file.name}</p>
-              <p className="ds-dropzone-filemeta">{formatBytes(file.size)} · click to change</p>
+              <p className="ds-dropzone-filemeta">{formatBytes(file.size)}{" "}{__msg("· click to change")}</p>
             </div>
           ) : (
             <div>
@@ -315,7 +314,7 @@ API           : ${API}`}
                     d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                 </svg>
               </div>
-              <p className="ds-dropzone-main"><span>Click to upload</span> or drag & drop</p>
+              <p className="ds-dropzone-main"><span>{__msg("Click to upload")}</span>{" "}{__msg("or drag & drop")}</p>
               <p className="ds-dropzone-sub">{(config?.allowed_extensions ?? []).join(", ")}</p>
             </div>
           )}
@@ -328,17 +327,13 @@ API           : ${API}`}
               <svg width="16" height="16" className="ds-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                   d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-              Uploading…
-            </>
+              </svg>{" "}{__msg("Uploading…")}{" "}</>
           ) : (
             <>
               <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                   d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-              </svg>
-              Upload {TYPE_LABELS[selectedType].label} Dataset
-            </>
+              </svg>{" "}{__msg("Upload")}{" "}{__msg(TYPE_LABELS[selectedType].label)}{" "}{__msg("Dataset")}{" "}</>
           )}
         </button>
 
@@ -362,21 +357,19 @@ API           : ${API}`}
 
       {/* ── Uploaded files ── */}
       <div className="ds-files-section">
-        <p className="ds-section-label">
-          Uploaded Datasets
-          {uploads.length > 0 && (
+        <p className="ds-section-label">{" "}{__msg("Uploaded Datasets")}{" "}{uploads.length > 0 && (
             <span style={{ marginLeft: 8, fontWeight: 400, textTransform: "none", letterSpacing: 0, color: "var(--lx-muted, #c4c9d4)" }}>
-              ({uploads.length} file{uploads.length !== 1 ? "s" : ""})
+              ({uploads.length}{" "}{__msg("file")}{uploads.length !== 1 ? "s" : ""})
             </span>
           )}
         </p>
 
         {loadingUploads ? (
-          <p style={{ fontSize: 13, color: "var(--lx-muted, #9ca3af)", textAlign: "center", padding: "24px 0" }}>Loading…</p>
+          <p style={{ fontSize: 13, color: "var(--lx-muted, #9ca3af)", textAlign: "center", padding: "24px 0" }}>{__msg("Loading…")}</p>
         ) : uploads.length === 0 ? (
           <div className="ds-empty">
-            <p className="ds-empty-title">No datasets uploaded yet.</p>
-            <p className="ds-empty-sub">Upload the hidden test set above to enable scoring.</p>
+            <p className="ds-empty-title">{__msg("No datasets uploaded yet.")}</p>
+            <p className="ds-empty-sub">{__msg("Upload the hidden test set above to enable scoring.")}</p>
           </div>
         ) : (
           <div className="ds-space-y-2">

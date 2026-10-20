@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowUpRight, Search, X } from 'lucide-react'
@@ -6,6 +7,7 @@ import { workspaceIdentity } from '../utils/workspaceIdentity'
 import s from '../styles/workspace.module.css'
 
 export default function Topbar({ title = '', subtitle = '', showBrowseButton = false }) {
+  useInterfaceLanguage();
   const navigate = useNavigate()
   const location = useLocation()
   const currentQuery = new URLSearchParams(location.search).get('q') || ''
@@ -33,9 +35,9 @@ export default function Topbar({ title = '', subtitle = '', showBrowseButton = f
 
   return <>
     <header className={s.topbar}>
-      <form className={s.searchForm} role="search" aria-label="Search Lexivia" onSubmit={handleSearch}><button className={s.searchButton} type="submit" aria-label="Search"><Search size={19} strokeWidth={1.7} /></button><input ref={input} type="search" aria-label="Search competitions, datasets, and teams" value={search} placeholder="Search competitions, datasets, teams…" onChange={event => { const value = event.target.value; setSearch(value); if (location.pathname === '/search') navigate(value.trim() ? `/search?q=${encodeURIComponent(value)}` : '/search') }} />{search ? <button type="button" className={s.clearSearch} aria-label="Clear search" onClick={clear}><X size={15} /></button> : <kbd className={s.searchShortcut}>/</kbd>}</form>
-      <div className={s.topbarActions}><div className={s.notification}><NotificationPopup /></div><Link className={s.topbarProfile} to="/profile" title={identity.name} aria-label="Open your profile">{identity.initials}</Link></div>
+      <form className={s.searchForm} role="search" aria-label={__msg("Search Lexivia")} onSubmit={handleSearch}><button className={s.searchButton} type="submit" aria-label={__msg("Search")}><Search size={19} strokeWidth={1.7} /></button><input ref={input} type="search" aria-label={__msg("Search competitions, datasets, and teams")} value={search} placeholder={__msg("Search competitions, datasets, teams…")} onChange={event => { const value = event.target.value; setSearch(value); if (location.pathname === '/search') navigate(value.trim() ? `/search?q=${encodeURIComponent(value)}` : '/search') }} />{search ? <button type="button" className={s.clearSearch} aria-label={__msg("Clear search")} onClick={clear}><X size={15} /></button> : <kbd className={s.searchShortcut}>/</kbd>}</form>
+      <div className={s.topbarActions}><div className={s.notification}><NotificationPopup /></div><Link className={s.topbarProfile} to="/profile" title={identity.name} aria-label={__msg("Open your profile")}>{identity.initials}</Link></div>
     </header>
-    {(title || subtitle || showBrowseButton) && <section className={s.pageHeading}><div>{title && <h1>{title}</h1>}{subtitle && <p>{subtitle}</p>}</div>{showBrowseButton && <Link className={s.browseButton} to="/competitions">Browse competitions <ArrowUpRight size={16} /></Link>}</section>}
+    {(title || subtitle || showBrowseButton) && <section className={s.pageHeading}><div>{title && <h1>{__msg(title)}</h1>}{subtitle && <p>{subtitle}</p>}</div>{showBrowseButton && <Link className={s.browseButton} to="/competitions">{__msg("Browse competitions")}{" "}<ArrowUpRight size={16} /></Link>}</section>}
   </>
 }

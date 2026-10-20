@@ -7,7 +7,7 @@ export function fmtScore(value) {
 export function fmtDate(value) {
     if (!value) return "—";
     try {
-        return new Date(value).toLocaleDateString();
+        return new Date(value).toLocaleDateString(document.documentElement.lang);
     } catch {
         return value;
     }

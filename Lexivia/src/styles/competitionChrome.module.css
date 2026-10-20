@@ -101,6 +101,12 @@
  .notification>div>div { position:fixed!important; top:70px!important; right:12px!important; width:min(360px,calc(100vw - 24px))!important; max-height:calc(100svh - 100px)!important; }
 }
 @media(prefers-reduced-motion:reduce) { .slot { transition:none; } }
+:global(html[dir="rtl"]) .sidebar { border-right:0; border-left:1px solid #e9edf0; text-align:right; }
+:global(html[dir="rtl"]) .toggle>svg,:global(html[dir="rtl"]) .back>svg { transform:scaleX(-1); }
+:global(html[dir="rtl"]) .context,:global(html[dir="rtl"]) .identity { text-align:start; }
+:global(html[dir="rtl"]) .lock { margin-left:0; margin-inline-start:auto; }
+:global(html[dir="rtl"]) .notification>div>div { right:auto!important; left:0!important; text-align:start; }
+@media(max-width:760px) { :global(html[dir="rtl"]) .open .sidebar { left:auto; right:0; } :global(html[dir="rtl"]) .notification>div>div { left:12px!important; right:auto!important; } }
 
 @media(max-height:850px) {
  .sidebar { padding-top:22px; } .brandRow { margin-bottom:20px; } .back { margin-bottom:12px; }

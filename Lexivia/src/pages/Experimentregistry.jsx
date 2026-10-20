@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 /**
  * ExperimentRegistry.jsx
  *
@@ -116,7 +117,7 @@ function IconWarning({ size = 28 }) {
 function fmtDate(iso) {
     if (!iso) return "—";
     try {
-        return new Date(iso).toLocaleString(undefined, {
+        return new Date(iso).toLocaleString(document.documentElement.lang, {
             month: "short", day: "numeric",
             hour: "2-digit", minute: "2-digit",
         });
@@ -134,51 +135,46 @@ function metricBadgeClass(val) {
 // ─── Submit Modal ─────────────────────────────────────────────────────────────
 
 export function SubmitModal({ run, primaryMetric, onClose, onConfirm, submitting, result }) {
+  useInterfaceLanguage();
     return (
-        <Modal className="er-modal" title="Submit model for evaluation" subtitle="Review your saved run before evaluation." onClose={() => { if (!submitting) onClose(); }}>
+        <Modal className="er-modal" title={__msg("Submit model for evaluation")} subtitle={__msg("Review your saved run before evaluation.")} onClose={() => { if (!submitting) onClose(); }}>
                 {!result ? (
                     <>
                         <div className="er-modal-body">
                             <div className="er-modal-info-row">
-                                <span className="er-modal-label">Experiment</span>
+                                <span className="er-modal-label">{__msg("Experiment")}</span>
                                 <span className="er-modal-val">{run.name}</span>
                             </div>
                             <div className="er-modal-info-row">
-                                <span className="er-modal-label">Model file</span>
+                                <span className="er-modal-label">{__msg("Model file")}</span>
                                 <code className="er-modal-code">{run.model_filename || "model.pkl"}</code>
                             </div>
                             <div className="er-modal-info-row">
-                                <span className="er-modal-label">Local metric</span>
+                                <span className="er-modal-label">{__msg("Local metric")}</span>
                                 <span className="er-modal-val">
-                                    {run.metric_name ? `${run.metric_name} = ${run.metric_value}` : "not recorded"}
+                                    {run.metric_name ? `${run.metric_name} = ${run.metric_value}` : __msg("not recorded")}
                                 </span>
                             </div>
                             <div className="er-modal-info-row">
-                                <span className="er-modal-label">Evaluated by</span>
+                                <span className="er-modal-label">{__msg("Evaluated by")}</span>
                                 <span className="er-modal-val er-modal-val--metric">
-                                    {primaryMetric || "accuracy"}
+                                    {primaryMetric || __msg("accuracy")}
                                 </span>
                             </div>
-                            <div className="er-modal-note">
-                                The model will be evaluated against the{" "}
-                                <strong>hidden test dataset</strong> inside an{" "}
-                                <strong>offline Docker container</strong> (no internet access).
-                                Score will be calculated using{" "}
-                                <strong>{primaryMetric || "the competition metric"}</strong>.
+                            <div className="er-modal-note">{" "}{__msg("The model will be evaluated against the")}{" "}
+                                <strong>{__msg("hidden test dataset")}</strong>{" "}{__msg("inside an")}{" "}
+                                <strong>{__msg("offline Docker container")}</strong>{" "}{__msg("(no internet access). Score will be calculated using")}{" "}
+                                <strong>{primaryMetric || __msg("the competition metric")}</strong>.
                                 This may take up to 5 minutes.
                             </div>
                         </div>
                         <div className="er-modal-footer">
-                            <button className="er-btn er-btn--ghost" onClick={onClose} disabled={submitting}>
-                                Cancel
-                            </button>
+                            <button className="er-btn er-btn--ghost" onClick={onClose} disabled={submitting}>{" "}{__msg("Cancel")}{" "}</button>
                             <button className="er-btn er-btn--primary" onClick={onConfirm} disabled={submitting}>
                                 {submitting ? (
                                     <span className="er-spinner-row">
-                                        <span className="er-spinner" />
-                                        Evaluating…
-                                    </span>
-                                ) : "Submit & Evaluate"}
+                                        <span className="er-spinner" />{" "}{__msg("Evaluating…")}{" "}</span>
+                                ) : __msg("Submit & Evaluate")}
                             </button>
                         </div>
                     </>
@@ -187,29 +183,28 @@ export function SubmitModal({ run, primaryMetric, onClose, onConfirm, submitting
                         {result.error ? (
                             <div className="er-result er-result--fail">
                                 <div className="er-result-icon"><IconXClose size={20} /></div>
-                                <div className="er-result-title">Evaluation Failed</div>
+                                <div className="er-result-title">{__msg("Evaluation Failed")}</div>
                                 <pre className="er-result-detail">{result.error}</pre>
                             </div>
                         ) : (
                             <div className="er-result er-result--ok">
                                 <div className="er-result-icon"><IconCheck size={20} /></div>
-                                <div className="er-result-title">Evaluation Complete</div>
+                                <div className="er-result-title">{__msg("Evaluation Complete")}</div>
                                 <div className="er-result-score">
                                     <span className="er-result-metric">{result.metric_name}</span>
                                     <span className="er-result-num">
                                         {parseFloat(result.score).toFixed(4)}
                                     </span>
                                 </div>
-                                <div className="er-result-sub">
-                                    Task: <strong>{result.task_type_used}</strong>
+                                <div className="er-result-sub">{" "}{__msg("Task:")}{" "}<strong>{result.task_type_used}</strong>
                                     {result.dataset_columns?.length > 0 && (
-                                        <> · Columns: <code>{result.dataset_columns.join(", ")}</code></>
+                                        <>{" "}{__msg("· Columns:")}{" "}<code>{result.dataset_columns.join(", ")}</code></>
                                     )}
                                 </div>
                             </div>
                         )}
                         <div className="er-modal-footer">
-                            <button className="er-btn er-btn--primary" onClick={onClose}>Close</button>
+                            <button className="er-btn er-btn--primary" onClick={onClose}>{__msg("Close")}</button>
                         </div>
                     </div>
                 )}
@@ -220,6 +215,7 @@ export function SubmitModal({ run, primaryMetric, onClose, onConfirm, submitting
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 function ExperimentRegistry() {
+  useInterfaceLanguage();
     const { competitionId } = useParams();
     const navigate = useNavigate();
 
@@ -355,7 +351,7 @@ function ExperimentRegistry() {
 
                     <div className="er-loading">
                         <span className="er-spinner er-spinner--lg" />
-                        <p>Loading experiment registry…</p>
+                        <p>{__msg("Loading experiment registry…")}</p>
                     </div>
                 </div>
             </div>
@@ -376,14 +372,10 @@ function ExperimentRegistry() {
 
                     <div className="er-error">
                         <IconWarning size={28} />
-                        <p>Your session has expired.</p>
+                        <p>{__msg("Your session has expired.")}</p>
                         <div style={{ display: "flex", gap: 10 }}>
-                            <button className="er-btn er-btn--ghost" onClick={fetchRegistry}>
-                                Retry
-                            </button>
-                            <button className="er-btn er-btn--primary" onClick={clearAuthAndGoLogin}>
-                                Log in again
-                            </button>
+                            <button className="er-btn er-btn--ghost" onClick={fetchRegistry}>{" "}{__msg("Retry")}{" "}</button>
+                            <button className="er-btn er-btn--primary" onClick={clearAuthAndGoLogin}>{" "}{__msg("Log in again")}{" "}</button>
                         </div>
                     </div>
                 </div>
@@ -405,10 +397,8 @@ function ExperimentRegistry() {
 
                     <div className="er-error">
                         <IconWarning size={28} />
-                        <p>{error}</p>
-                        <button className="er-btn er-btn--ghost" onClick={fetchRegistry}>
-                            Retry
-                        </button>
+                        <p>{__msg(error)}</p>
+                        <button className="er-btn er-btn--ghost" onClick={fetchRegistry}>{" "}{__msg("Retry")}{" "}</button>
                     </div>
                 </div>
             </div>
@@ -429,6 +419,7 @@ function ExperimentRegistry() {
 }
 
 export function ExperimentRegistryView({bindings, sidebar=null}) {
+  useInterfaceLanguage();
     const {competitionId, data, taskType, primaryMetric, isOrganizerView, teamName, teamMemberCount, navigate, fetchRegistry, totalAll, myRunsCount, uniqueContributors, search, setSearch, onlyMine, setOnlyMine, toggleSort, sortArrow, experiments, setSelectedRun, setSubmitResult, selectedRun, closeModal, handleSubmit, submitting, submitResult, toast} = bindings;
     return (
         <div className="er-root">
@@ -449,27 +440,26 @@ export function ExperimentRegistryView({bindings, sidebar=null}) {
                     {/* ── Header ── */}
                     <div className="er-page-header">
                         <div className="er-page-header-left">
-                            <div className="er-page-eyebrow">EXPERIMENTAL WORKFLOW</div>
-                            <h1 className="er-page-title">Every run tells a story<span>.</span></h1>
+                            <div className="er-page-eyebrow">{__msg("EXPERIMENTAL WORKFLOW")}</div>
+                            <h1 className="er-page-title">{__msg("Every run tells a story")}<span>.</span></h1>
                             <div className="er-header-chips">
                                 {taskType && (
                                     <span className="er-task-chip">{taskType.replace(/_/g, " ")}</span>
                                 )}
-                                <span className="er-metric-chip">
-                                    Scored by: <strong>{primaryMetric}</strong>
+                                <span className="er-metric-chip">{" "}{__msg("Scored by:")}{" "}<strong>{primaryMetric}</strong>
                                 </span>
                                 {isOrganizerView ? (
-                                    <span className="er-organizer-chip">Organizer View</span>
+                                    <span className="er-organizer-chip">{__msg("Organizer View")}</span>
                                 ) : teamName ? (
                                     <span className="er-team-chip">
                                         <IconTag size={11} />
                                         {teamName}
                                         {teamMemberCount > 0 && (
-                                            <span className="er-team-count"> · {teamMemberCount} members</span>
+                                            <span className="er-team-count"> · {teamMemberCount}{" "}{__msg("members")}</span>
                                         )}
                                     </span>
                                 ) : (
-                                    <span className="er-team-chip er-team-chip--solo">Solo</span>
+                                    <span className="er-team-chip er-team-chip--solo">{__msg("Solo")}</span>
                                 )}
                             </div>
                         </div>
@@ -479,15 +469,13 @@ export function ExperimentRegistryView({bindings, sidebar=null}) {
                                 className="er-btn er-btn--outline"
                                 onClick={() => navigate(`/competitions/${competitionId}/leaderboard`)}
                             >
-                                <IconTrophy size={13} /> Leaderboard
-                            </button>
+                                <IconTrophy size={13} />{" "}{__msg("Leaderboard")}{" "}</button>
                             <button
                                 className="er-btn er-btn--outline"
                                 onClick={() => navigate(`/competitions/${competitionId}/experiments`)}
                             >
-                                <IconChevronLeft size={13} /> Workspace
-                            </button>
-                            <button className="er-btn er-btn--outline" onClick={fetchRegistry} title="Refresh">
+                                <IconChevronLeft size={13} />{" "}{__msg("Workspace")}{" "}</button>
+                            <button className="er-btn er-btn--outline" onClick={fetchRegistry} title={__msg("Refresh")}>
                                 <IconRefresh size={13} />
                             </button>
                         </div>
@@ -500,15 +488,15 @@ export function ExperimentRegistryView({bindings, sidebar=null}) {
                     <div className="er-stats-strip">
                         <div className="er-stat">
                             <span className="er-stat-num">{totalAll}</span>
-                            <span className="er-stat-lbl">{isOrganizerView ? "Total Runs" : "Team Runs"}</span>
+                            <span className="er-stat-lbl">{isOrganizerView ? __msg("Total Runs") : __msg("Team Runs")}</span>
                         </div>
                         <div className="er-stat">
                             <span className="er-stat-num">{myRunsCount}</span>
-                            <span className="er-stat-lbl">My Runs</span>
+                            <span className="er-stat-lbl">{__msg("My Runs")}</span>
                         </div>
                         <div className="er-stat">
                             <span className="er-stat-num">{uniqueContributors}</span>
-                            <span className="er-stat-lbl">{isOrganizerView ? "All Contributors" : "Teammates"}</span>
+                            <span className="er-stat-lbl">{isOrganizerView ? __msg("All Contributors") : __msg("Teammates")}</span>
                         </div>
                         <div className="er-stat">
                             <span className="er-stat-num">
@@ -516,7 +504,7 @@ export function ExperimentRegistryView({bindings, sidebar=null}) {
                                     (r) => r.metric_value && parseFloat(r.metric_value) >= 0.9
                                 ).length ?? 0}
                             </span>
-                            <span className="er-stat-lbl">High-score Runs</span>
+                            <span className="er-stat-lbl">{__msg("High-score Runs")}</span>
                         </div>
                     </div>
 
@@ -525,8 +513,8 @@ export function ExperimentRegistryView({bindings, sidebar=null}) {
                         <div className="er-search-wrap">
                             <span className="er-search-icon"><IconSearch size={14} /></span>
                             <input
-                                aria-label="Search experiments" className="er-search"
-                                placeholder="Search by name, notes, resource tier…"
+                                aria-label={__msg("Search experiments")} className="er-search"
+                                placeholder={__msg("Search by name, notes, resource tier…")}
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                             />
@@ -539,7 +527,7 @@ export function ExperimentRegistryView({bindings, sidebar=null}) {
                                 onChange={(e) => setOnlyMine(e.target.checked)}
                             />
                             <span className="er-toggle-track"><span className="er-toggle-thumb" /></span>
-                            <span className="er-toggle-text">My runs only</span>
+                            <span className="er-toggle-text">{__msg("My runs only")}</span>
                         </label>
                     </div>
 
@@ -549,21 +537,18 @@ export function ExperimentRegistryView({bindings, sidebar=null}) {
                             <thead>
                                 <tr>
                                     <th className="er-th er-th--check" />
-                                    <th className="er-th er-th--sortable" onClick={() => toggleSort("name")}>
-                                        Run {sortArrow("name")}
+                                    <th className="er-th er-th--sortable" onClick={() => toggleSort("name")}>{" "}{__msg("Run")}{" "}{sortArrow("name")}
                                     </th>
                                     <th className="er-th er-th--sortable" onClick={() => toggleSort("user_name")}>
-                                        {isOrganizerView ? "User" : "Teammate"} {sortArrow("user_name")}
+                                        {isOrganizerView ? __msg("User") : __msg("Teammate")} {sortArrow("user_name")}
                                     </th>
-                                    <th className="er-th">Model File</th>
-                                    <th className="er-th er-th--sortable" onClick={() => toggleSort("metric_value")}>
-                                        Local Metric {sortArrow("metric_value")}
+                                    <th className="er-th">{__msg("Model File")}</th>
+                                    <th className="er-th er-th--sortable" onClick={() => toggleSort("metric_value")}>{" "}{__msg("Local Metric")}{" "}{sortArrow("metric_value")}
                                     </th>
-                                    <th className="er-th">Resource Tier</th>
-                                    <th className="er-th er-th--sortable" onClick={() => toggleSort("created_at")}>
-                                        Saved At {sortArrow("created_at")}
+                                    <th className="er-th">{__msg("Resource Tier")}</th>
+                                    <th className="er-th er-th--sortable" onClick={() => toggleSort("created_at")}>{" "}{__msg("Saved At")}{" "}{sortArrow("created_at")}
                                     </th>
-                                    <th className="er-th er-th--action">Submit</th>
+                                    <th className="er-th er-th--action">{__msg("Submit")}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -571,17 +556,17 @@ export function ExperimentRegistryView({bindings, sidebar=null}) {
                                     <tr>
                                         <td colSpan={8} className="er-empty">
                                             {onlyMine
-                                                ? "You have no saved experiment runs yet. Train a model in your workspace and click Save Model."
+                                                ? __msg("You have no saved experiment runs yet. Train a model in your workspace and click Save Model.")
                                                 : teamName
-                                                    ? `No experiment runs from team "${teamName}" yet.`
-                                                    : "No experiment runs found yet."}
+                                                    ? __msg("No experiment runs from team \"{value0}\" yet.", {value0: teamName})
+                                                    : __msg("No experiment runs found yet.")}
                                         </td>
                                     </tr>
                                 ) : (
                                     experiments.map((run) => (
                                         <tr key={run.id} className={`er-row ${run.is_mine ? "er-row--mine" : ""}`}>
                                             <td className="er-td er-td--check">
-                                                {run.is_mine && <span className="er-mine-dot" title="Your run" />}
+                                                {run.is_mine && <span className="er-mine-dot" title={__msg("Your run")} />}
                                             </td>
                                             <td className="er-td">
                                                 <div className="er-run-name">{run.name}</div>
@@ -599,7 +584,7 @@ export function ExperimentRegistryView({bindings, sidebar=null}) {
                                                     </div>
                                                     <span className={`er-username ${run.is_mine ? "er-username--me" : ""}`}>
                                                         {run.user_name}
-                                                        {run.is_mine && <span className="er-you-tag"> (you)</span>}
+                                                        {run.is_mine && <span className="er-you-tag">{" "}{__msg("(you)")}</span>}
                                                     </span>
                                                 </div>
                                             </td>
@@ -627,11 +612,9 @@ export function ExperimentRegistryView({bindings, sidebar=null}) {
                                                     <button
                                                         className="er-submit-btn"
                                                         onClick={() => { setSelectedRun(run); setSubmitResult(null); }}
-                                                    >
-                                                        Submit
-                                                    </button>
+                                                    >{" "}{__msg("Submit")}{" "}</button>
                                                 ) : (
-                                                    <span className="er-submit-na" title="You can only submit your own runs">—</span>
+                                                    <span className="er-submit-na" title={__msg("You can only submit your own runs")}>—</span>
                                                 )}
                                             </td>
                                         </tr>
@@ -641,10 +624,8 @@ export function ExperimentRegistryView({bindings, sidebar=null}) {
                         </table>
                     </div>
 
-                    <div className="er-table-footer">
-                        Showing {experiments.length} of {totalAll} runs
-                        {!isOrganizerView && teamName && (
-                            <span className="er-table-footer-team"> in team "{teamName}"</span>
+                    <div className="er-table-footer">{" "}{__msg("Showing")}{" "}{experiments.length}{" "}{__msg("of")}{" "}{totalAll}{" "}{__msg("runs")}{" "}{!isOrganizerView && teamName && (
+                            <span className="er-table-footer-team">{" "}{__msg("in team \"")}{teamName}"</span>
                         )}
                     </div>
 

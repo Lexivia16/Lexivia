@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
@@ -104,7 +105,7 @@ function smallestTeam(minMembers) {
 
 function annotatorLimitMessage(annotators, minMembers) {
     const min = smallestTeam(minMembers);
-    return `Annotators per instance is limited by team size: each team's data is annotated only by its own members, and the smallest team allowed has ${min} member${min === 1 ? "" : "s"}. Choose ${min} or fewer annotators, or raise Min Team Members to at least ${annotators}.`;
+    return `Minimum team size: ${min}. Choose at most ${min} annotators, or raise the minimum team size to ${annotators}.`;
 }
 
 const primaryMetrics = [
@@ -517,6 +518,7 @@ function mapCompetitionToForm(c) {
 }
 
 function CreateCompetition({ editMode = false }) {
+  useInterfaceLanguage();
     const navigate = useNavigate();
     const location = useLocation();
     const { competitionId } = useParams();
@@ -1404,8 +1406,9 @@ function CreateCompetition({ editMode = false }) {
     };
 
     const ErrorMessage = ({ name }) => {
+        useInterfaceLanguage();
         if (!errors[name]) return null;
-        return <span className="field-error">{errors[name]}</span>;
+        return <span className="field-error">{__msg(errors[name])}</span>;
     };
 
     // ── Render helpers ─────────────────────────────────────────────────────────
@@ -1413,24 +1416,24 @@ function CreateCompetition({ editMode = false }) {
     const renderBasicInfo = () => (
         <div className="create-card">
             <div className="create-section">
-                <label>Competition Name <span className="required-star">*</span></label>
+                <label>{__msg("Competition Name")}{" "}<span className="required-star">*</span></label>
                 <input
                     className={errors.competitionName ? "input-error" : ""}
                     type="text"
-                    placeholder="e.g., Semantic Drift v4.2"
-                    aria-label="Competition name" value={form.competitionName}
+                    placeholder={__msg("e.g., Semantic Drift v4.2")}
+                    aria-label={__msg("Competition name")} value={form.competitionName}
                     onChange={(e) => updateField("competitionName", e.target.value)}
                 />
                 <ErrorMessage name="competitionName" />
             </div>
 
             <div className="create-section">
-                <label>Description <span className="required-star">*</span></label>
+                <label>{__msg("Description")}{" "}<span className="required-star">*</span></label>
                 <textarea
                     className={errors.description ? "input-error" : ""}
                     rows="3"
-                    placeholder="Describe the competition goal, task, and expected output..."
-                    aria-label="Description" value={form.description}
+                    placeholder={__msg("Describe the competition goal, task, and expected output...")}
+                    aria-label={__msg("Description")} value={form.description}
                     onChange={(e) => updateField("description", e.target.value)}
                 />
                 <ErrorMessage name="description" />
@@ -1438,22 +1441,22 @@ function CreateCompetition({ editMode = false }) {
 
             <div className="create-two-col">
                 <div className="create-section">
-                    <label>Start Date</label>
+                    <label>{__msg("Start Date")}</label>
                     <input
                         className={errors.startDate ? "input-error" : ""}
                         type="date"
-                        aria-label="Start date" value={form.startDate}
+                        aria-label={__msg("Start date")} value={form.startDate}
                         onChange={(e) => updateField("startDate", e.target.value)}
                     />
                     <ErrorMessage name="startDate" />
                 </div>
 
                 <div className="create-section">
-                    <label>End Date</label>
+                    <label>{__msg("End Date")}</label>
                     <input
                         className={errors.endDate ? "input-error" : ""}
                         type="date"
-                        aria-label="End date" value={form.endDate}
+                        aria-label={__msg("End date")} value={form.endDate}
                         onChange={(e) => updateField("endDate", e.target.value)}
                     />
                     <ErrorMessage name="endDate" />
@@ -1461,40 +1464,34 @@ function CreateCompetition({ editMode = false }) {
             </div>
 
             <div className="create-section">
-                <label>Prize Pool (USD)</label>
+                <label>{__msg("Prize Pool (USD)")}</label>
                 <input
                     className={errors.prizePool ? "input-error" : ""}
                     type="number"
                     placeholder="e.g., 12500"
-                    aria-label="Prize pool in USD" value={form.prizePool}
+                    aria-label={__msg("Prize pool in USD")} value={form.prizePool}
                     onChange={(e) => updateField("prizePool", e.target.value)}
                 />
-                <small>Optional. Leave empty if there is no prize.</small>
+                <small>{__msg("Optional. Leave empty if there is no prize.")}</small>
                 <ErrorMessage name="prizePool" />
             </div>
 
             <div className="section-header-row">
                 <div>
-                    <h4 style={{ margin: 0 }}>Platform Capabilities</h4>
-                    <p className="create-card-subtitle" style={{ margin: 0 }}>
-                        Turn on whichever of these this competition needs. Each is independent —
-                        use any combination.
-                    </p>
+                    <h4 style={{ margin: 0 }}>{__msg("Platform Capabilities")}</h4>
+                    <p className="create-card-subtitle" style={{ margin: 0 }}>{" "}{__msg("Turn on whichever of these this competition needs. Each is independent — use any combination.")}{" "}</p>
                 </div>
             </div>
 
             <div className="toggle-row">
                 <div>
-                    <strong>Tracks</strong>
-                    <p>
-                        Split participants into separate comparison groups (region, language,
-                        category...), each with its own minimum team count to be viable.
-                    </p>
+                    <strong>{__msg("Tracks")}</strong>
+                    <p>{" "}{__msg("Split participants into separate comparison groups (region, language, category...), each with its own minimum team count to be viable.")}{" "}</p>
                 </div>
                 <label className="switch">
                     <input
                         type="checkbox"
-                        aria-label="Enable tracks" checked={form.tracksEnabled}
+                        aria-label={__msg("Enable tracks")} checked={form.tracksEnabled}
                         onChange={(e) => updateField("tracksEnabled", e.target.checked)}
                     />
                     <span className="slider"></span>
@@ -1503,17 +1500,13 @@ function CreateCompetition({ editMode = false }) {
 
             <div className="toggle-row">
                 <div>
-                    <strong>Phases</strong>
-                    <p>
-                        Split the competition window into ordered, named stages
-                        (e.g. Data Collection → Training → Leaderboard). Their total length must fit
-                        between the start and end dates, and they replace the validation / freeze cutoffs.
-                    </p>
+                    <strong>{__msg("Phases")}</strong>
+                    <p>{" "}{__msg("Split the competition window into ordered, named stages (e.g. Data Collection → Training → Leaderboard). Their total length must fit between the start and end dates, and they replace the validation / freeze cutoffs.")}{" "}</p>
                 </div>
                 <label className="switch">
                     <input
                         type="checkbox"
-                        aria-label="Enable phases" checked={form.phasesEnabled}
+                        aria-label={__msg("Enable phases")} checked={form.phasesEnabled}
                         onChange={(e) => updateField("phasesEnabled", e.target.checked)}
                     />
                     <span className="slider"></span>
@@ -1522,19 +1515,13 @@ function CreateCompetition({ editMode = false }) {
 
             <div className="toggle-row">
                 <div>
-                    <strong>Data Collection</strong>
-                    <p>
-                        Participants source, record, or adapt their own raw data instead of
-                        using a dataset you provide. Adds format limits, allowed sources, the
-                        annotation protocol, and a mandatory data usage license. You won't need
-                        to upload a dataset — the data collected from participants is what gets
-                        used for training and evaluation.
-                    </p>
+                    <strong>{__msg("Data Collection")}</strong>
+                    <p>{" "}{__msg("Participants source, record, or adapt their own raw data instead of using a dataset you provide. Adds format limits, allowed sources, the annotation protocol, and a mandatory data usage license. You won't need to upload a dataset — the data collected from participants is what gets used for training and evaluation.")}{" "}</p>
                 </div>
                 <label className="switch">
                     <input
                         type="checkbox"
-                        aria-label="Enable participant data collection" checked={form.participantSourcedData}
+                        aria-label={__msg("Enable participant data collection")} checked={form.participantSourcedData}
                         onChange={(e) => updateField("participantSourcedData", e.target.checked)}
                     />
                     <span className="slider"></span>
@@ -1550,7 +1537,7 @@ function CreateCompetition({ editMode = false }) {
                 const v = values?.[f.key];
                 const errName = `${errKey}-${f.key}`;
                 const wide = f.type === "string_list" || f.type === "multi_select" || f.type === "text";
-                const label = <label>{f.label}{f.required && <span className="required-star"> *</span>}</label>;
+                const label = <label>{__msg(f.label)}{f.required && <span className="required-star"> *</span>}</label>;
                 let control;
                 if (f.type === "boolean") {
                     control = (
@@ -1562,7 +1549,7 @@ function CreateCompetition({ editMode = false }) {
                 } else if (f.type === "select") {
                     control = (
                         <select value={v ?? ""} onChange={(e) => onChange(f.key, e.target.value)}>
-                            {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
+                            {f.options.map((o) => <option key={o} value={o}>{__msg(o)}</option>)}
                         </select>
                     );
                 } else if (f.type === "multi_select") {
@@ -1575,7 +1562,7 @@ function CreateCompetition({ editMode = false }) {
                                     <label key={o} className={`tc-radio-option ${on ? "selected" : ""}`}>
                                         <input type="checkbox" checked={on}
                                             onChange={() => onChange(f.key, on ? cur.filter((x) => x !== o) : [...cur, o])} />
-                                        <div><strong>{o}</strong></div>
+                                        <div><strong>{__msg(o)}</strong></div>
                                     </label>
                                 );
                             })}
@@ -1586,7 +1573,7 @@ function CreateCompetition({ editMode = false }) {
                         <textarea
                             rows={4}
                             className={errors[errName] ? "input-error" : ""}
-                            placeholder={f.help || ""}
+                            placeholder={__msg(f.help || "")}
                             value={Array.isArray(v) ? v.join("\n") : (v ?? "")}
                             onChange={(e) => onChange(f.key, e.target.value)}
                         />
@@ -1595,22 +1582,22 @@ function CreateCompetition({ editMode = false }) {
                     control = (
                         <input type="number" className={errors[errName] ? "input-error" : ""}
                             min={f.min} max={f.max} step={f.type === "integer" ? 1 : "any"}
-                            placeholder={f.placeholder || ""} value={v ?? ""}
+                            placeholder={__msg(f.placeholder || "")} value={v ?? ""}
                             onChange={(e) => onChange(f.key, e.target.value)} />
                     );
                 } else {
                     control = (
                         <input type="text" className={errors[errName] ? "input-error" : ""}
-                            placeholder={f.placeholder || ""} value={v ?? ""}
+                            placeholder={__msg(f.placeholder || "")} value={v ?? ""}
                             onChange={(e) => onChange(f.key, e.target.value)} />
                     );
                 }
                 return (
                     <div key={f.key} className="create-section" style={wide ? { gridColumn: "1 / -1" } : undefined}>
-                        {label}
+                        {__msg(label)}
                         {control}
                         {f.help && f.type !== "string_list" && f.type !== "text" && (
-                            <p className="create-card-subtitle" style={{ margin: "4px 0 0" }}>{f.help}</p>
+                            <p className="create-card-subtitle" style={{ margin: "4px 0 0" }}>{__msg(f.help)}</p>
                         )}
                         <ErrorMessage name={errName} />
                     </div>
@@ -1630,7 +1617,7 @@ function CreateCompetition({ editMode = false }) {
         if (!registry) {
             return (
                 <div className="create-card">
-                    <p className="create-card-subtitle">{registryError || "Loading asset types…"}</p>
+                    <p className="create-card-subtitle">{registryError || __msg("Loading asset types…")}</p>
                     <ErrorMessage name="assets" />
                 </div>
             );
@@ -1643,26 +1630,20 @@ function CreateCompetition({ editMode = false }) {
             <div className="create-card">
                 <div className="section-header-row">
                     <div>
-                        <h3 className="create-card-title" style={{ margin: 0 }}>Sample Assets</h3>
-                        <p className="create-card-subtitle" style={{ margin: 0 }}>
-                            Define what one sample is made of. A sample has one or more assets — add any
-                            number and combination (e.g. two audio clips and a text). Each asset has its own constraints.
-                        </p>
+                        <h3 className="create-card-title" style={{ margin: 0 }}>{__msg("Sample Assets")}</h3>
+                        <p className="create-card-subtitle" style={{ margin: 0 }}>{" "}{__msg("Define what one sample is made of. A sample has one or more assets — add any number and combination (e.g. two audio clips and a text). Each asset has its own constraints.")}{" "}</p>
                     </div>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                         {registry.asset_types.map((t) => (
                             <button key={t.value} type="button" className="soft-action-btn" onClick={() => addAsset(t.value)}>
-                                + {t.label}
+                                + {__msg(t.label)}
                             </button>
                         ))}
                     </div>
                 </div>
 
                 {form.legacyTaskType && (
-                    <p className="create-card-subtitle" style={{ marginTop: 12 }}>
-                        This competition was created with the old "{form.legacyTaskType}" type, which no longer
-                        exists. Define its assets and tasks here to move it to the new model.
-                    </p>
+                    <p className="create-card-subtitle" style={{ marginTop: 12 }}>{" "}{__msg("This competition was created with the old \"")}{form.legacyTaskType}{__msg("\" type, which no longer exists. Define its assets and tasks here to move it to the new model.")}{" "}</p>
                 )}
 
                 <ErrorMessage name="assets" />
@@ -1674,16 +1655,16 @@ function CreateCompetition({ editMode = false }) {
                         <div key={asset.id} className="inner-panel">
                             <div className="create-two-col">
                                 <div className="create-section">
-                                    <label>Asset {idx + 1} name <span className="required-star">*</span></label>
+                                    <label>{__msg("Asset")}{" "}{idx + 1}{" "}{__msg("name")}{" "}<span className="required-star">*</span></label>
                                     <input type="text" className={errors[`asset-${asset.id}`] ? "input-error" : ""}
-                                        placeholder="e.g., Recording" value={asset.name}
+                                        placeholder={__msg("e.g., Recording")} value={asset.name}
                                         onChange={(e) => updateAsset(asset.id, { name: e.target.value })} />
                                     <ErrorMessage name={`asset-${asset.id}`} />
                                 </div>
                                 <div className="create-section">
-                                    <label>Type</label>
+                                    <label>{__msg("Type")}</label>
                                     <select value={asset.type} onChange={(e) => changeAssetType(asset.id, e.target.value)}>
-                                        {registry.asset_types.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                                        {registry.asset_types.map((t) => <option key={t.value} value={t.value}>{__msg(t.label)}</option>)}
                                     </select>
                                 </div>
                             </div>
@@ -1693,8 +1674,8 @@ function CreateCompetition({ editMode = false }) {
 
                             <div className="toggle-row">
                                 <div>
-                                    <strong>Required</strong>
-                                    <p>Every sample must include this asset.</p>
+                                    <strong>{__msg("Required")}</strong>
+                                    <p>{__msg("Every sample must include this asset.")}</p>
                                 </div>
                                 <label className="switch">
                                     <input type="checkbox" checked={asset.required}
@@ -1705,9 +1686,7 @@ function CreateCompetition({ editMode = false }) {
 
                             {form.assets.length > 1 && (
                                 <div className="create-section" style={{ justifyContent: "flex-end" }}>
-                                    <button type="button" className="remove-btn" onClick={() => removeAsset(asset.id)}>
-                                        Remove asset
-                                    </button>
+                                    <button type="button" className="remove-btn" onClick={() => removeAsset(asset.id)}>{" "}{__msg("Remove asset")}{" "}</button>
                                 </div>
                             )}
                         </div>
@@ -1715,8 +1694,8 @@ function CreateCompetition({ editMode = false }) {
                 })}
 
                 <div className="create-section">
-                    <label>Source prompts (optional)</label>
-                    <textarea rows={4} placeholder="One per line — sentences or texts shown to contributors"
+                    <label>{__msg("Source prompts (optional)")}</label>
+                    <textarea rows={4} placeholder={__msg("One per line — sentences or texts shown to contributors")}
                         value={form.prompts} onChange={(e) => updateField("prompts", e.target.value)} />
                 </div>
             </div>
@@ -1728,7 +1707,7 @@ function CreateCompetition({ editMode = false }) {
         if (!registry) {
             return (
                 <div className="create-card">
-                    <p className="create-card-subtitle">{registryError || "Loading task types…"}</p>
+                    <p className="create-card-subtitle">{registryError || __msg("Loading task types…")}</p>
                     <ErrorMessage name="tasks" />
                 </div>
             );
@@ -1747,15 +1726,10 @@ function CreateCompetition({ editMode = false }) {
             <div className="create-card">
                 <div className="section-header-row">
                     <div>
-                        <h3 className="create-card-title" style={{ margin: 0 }}>Tasks</h3>
-                        <p className="create-card-subtitle" style={{ margin: 0 }}>
-                            Define what contributors do on a sample. Each task targets one asset, the whole
-                            sample, or the output of another task (e.g. Transcription → NER).
-                        </p>
+                        <h3 className="create-card-title" style={{ margin: 0 }}>{__msg("Tasks")}</h3>
+                        <p className="create-card-subtitle" style={{ margin: 0 }}>{" "}{__msg("Define what contributors do on a sample. Each task targets one asset, the whole sample, or the output of another task (e.g. Transcription → NER).")}{" "}</p>
                     </div>
-                    <button type="button" className="soft-action-btn" onClick={() => addTask()}>
-                        + Add Task
-                    </button>
+                    <button type="button" className="soft-action-btn" onClick={() => addTask()}>{" "}{__msg("+ Add Task")}{" "}</button>
                 </div>
 
                 <ErrorMessage name="tasks" />
@@ -1772,43 +1746,43 @@ function CreateCompetition({ editMode = false }) {
                         <div key={task.id} className="inner-panel">
                             <div className="create-two-col">
                                 <div className="create-section">
-                                    <label>Task {idx + 1} name <span className="required-star">*</span></label>
+                                    <label>{__msg("Task")}{" "}{idx + 1}{" "}{__msg("name")}{" "}<span className="required-star">*</span></label>
                                     <input type="text" className={errors[`task-${task.id}`] ? "input-error" : ""}
                                         value={task.name} onChange={(e) => updateTask(task.id, { name: e.target.value })} />
                                     <ErrorMessage name={`task-${task.id}`} />
                                 </div>
                                 <div className="create-section">
-                                    <label>Task type</label>
+                                    <label>{__msg("Task type")}</label>
                                     <select value={task.type} onChange={(e) => changeTaskType(task.id, e.target.value)}>
-                                        {registry.task_types.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                                        {registry.task_types.map((t) => <option key={t.value} value={t.value}>{__msg(t.label)}</option>)}
                                     </select>
                                 </div>
                             </div>
 
                             <div className="create-section">
-                                <label>Applies to <span className="required-star">*</span></label>
+                                <label>{__msg("Applies to")}{" "}<span className="required-star">*</span></label>
                                 <select className={errors[`taskTarget-${task.id}`] ? "input-error" : ""}
                                     value={`${task.targetType}:${task.targetRef || ""}`}
                                     onChange={(e) => setTaskTarget(task.id, e.target.value === ":" ? "" : e.target.value)}>
-                                    <option value=":">Select target…</option>
-                                    {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                                    <option value=":">{__msg("Select target…")}</option>
+                                    {options.map((o) => <option key={o.value} value={o.value}>{__msg(o.label)}</option>)}
                                 </select>
                                 <p className="create-card-subtitle" style={{ margin: "4px 0 0" }}>
-                                    {spec?.description} Accepts: {spec?.accepts.map((a) => (a === "sample" ? "whole sample" : a)).join(", ")}.
+                                    {__msg(spec?.description)}{" "}{__msg("Accepts:")}{" "}{spec?.accepts.map((a) => __msg(a === "sample" ? "whole sample" : a)).join(", ")}.
                                 </p>
                                 <ErrorMessage name={`taskTarget-${task.id}`} />
                             </div>
 
                             {depCandidates.length > 0 && (
                                 <div className="create-section">
-                                    <label>Must wait for (optional)</label>
+                                    <label>{__msg("Must wait for (optional)")}</label>
                                     <div className="tc-radio-group">
                                         {depCandidates.map((o) => {
                                             const forced = implicit === o.key;
                                             const on = forced || task.dependsOn.includes(o.key);
                                             return (
                                                 <label key={o.key} className={`tc-radio-option ${on ? "selected" : ""}`}
-                                                    title={forced ? "Already required because this task uses its output" : ""}>
+                                                    title={forced ? __msg("Already required because this task uses its output") : ""}>
                                                     <input type="checkbox" checked={on} disabled={forced}
                                                         onChange={() => toggleTaskDependency(task.id, o.key)} />
                                                     <div><strong>{o.name || o.key}</strong></div>
@@ -1823,15 +1797,13 @@ function CreateCompetition({ editMode = false }) {
                                 (k, v) => updateTaskConfigField(task.id, k, v), `taskField-${task.id}`)}
 
                             <div className="create-section">
-                                <label>Instructions for contributors (optional)</label>
+                                <label>{__msg("Instructions for contributors (optional)")}</label>
                                 <textarea rows={2} value={task.instructions}
                                     onChange={(e) => updateTask(task.id, { instructions: e.target.value })} />
                             </div>
 
                             <div className="create-section" style={{ justifyContent: "flex-end" }}>
-                                <button type="button" className="remove-btn" onClick={() => removeTask(task.id)}>
-                                    Remove task
-                                </button>
+                                <button type="button" className="remove-btn" onClick={() => removeTask(task.id)}>{" "}{__msg("Remove task")}{" "}</button>
                             </div>
                         </div>
                     );
@@ -1843,10 +1815,8 @@ function CreateCompetition({ editMode = false }) {
     // Read-only: the inputs of a contributed instance ARE the sample assets.
     const renderInstanceInputsSummary = () => (
         <div className="create-section">
-            <h4 style={{ margin: 0 }}>Instance Inputs</h4>
-            <p className="create-card-subtitle" style={{ margin: "4px 0 8px" }}>
-                A contributed instance is a sample, so it carries exactly the Sample Assets you defined. Edit them in the Sample Assets step.
-            </p>
+            <h4 style={{ margin: 0 }}>{__msg("Instance Inputs")}</h4>
+            <p className="create-card-subtitle" style={{ margin: "4px 0 8px" }}>{" "}{__msg("A contributed instance is a sample, so it carries exactly the Sample Assets you defined. Edit them in the Sample Assets step.")}{" "}</p>
             <pre style={monoBox}>
                 {form.assets.length
                     ? form.assets.map((a) => {
@@ -1882,24 +1852,20 @@ function CreateCompetition({ editMode = false }) {
 
         return (
             <div className="create-card">
-                <h3 className="create-card-title">Data Collection</h3>
-                <p className="create-card-subtitle">
-                    Contributors source, record, or adapt their own data — these rules keep
-                    every submitted instance comparable and, if you plan to publish the
-                    resulting dataset, legally sound.
-                </p>
+                <h3 className="create-card-title">{__msg("Data Collection")}</h3>
+                <p className="create-card-subtitle">{" "}{__msg("Contributors source, record, or adapt their own data — these rules keep every submitted instance comparable and, if you plan to publish the resulting dataset, legally sound.")}{" "}</p>
 
                 {renderInstanceInputsSummary()}
 
                 <div className="create-section">
-                    <label>Allowed Data Sources <span className="required-star">*</span></label>
+                    <label>{__msg("Allowed Data Sources")}{" "}<span className="required-star">*</span></label>
                     <div className="tc-radio-group">
                         {SOURCE_TYPE_OPTIONS.map((opt) => {
                             const selected = (dc.allowedSourceTypes || []).includes(opt.value);
                             return (
                                 <label key={opt.value} className={`tc-radio-option ${selected ? "selected" : ""}`}>
                                     <input type="checkbox" checked={selected} onChange={() => toggleSourceType(opt.value)} />
-                                    <div><strong>{opt.label}</strong></div>
+                                    <div><strong>{__msg(opt.label)}</strong></div>
                                 </label>
                             );
                         })}
@@ -1909,11 +1875,11 @@ function CreateCompetition({ editMode = false }) {
 
                 <div className="toggle-row">
                     <div>
-                        <strong>Require Public Source Provenance</strong>
+                        <strong>{__msg("Require Public Source Provenance")}</strong>
                         <p>
                             {hasExternalSource
-                                ? "Contributors must record a source link/timestamp for anything not self-recorded, so origin can be verified or removed on request."
-                                : "Not applicable: every allowed source is recorded / written by the participant, so there is no outside source to link."}
+                                ? __msg("Contributors must record a source link/timestamp for anything not self-recorded, so origin can be verified or removed on request.")
+                                : __msg("Not applicable: every allowed source is recorded / written by the participant, so there is no outside source to link.")}
                         </p>
                     </div>
                     <label className="switch">
@@ -1928,10 +1894,10 @@ function CreateCompetition({ editMode = false }) {
                 </div>
 
                 <div className="inner-panel">
-                    <h4>Annotation Protocol</h4>
+                    <h4>{__msg("Annotation Protocol")}</h4>
                     <div className="create-two-col">
                         <div className="create-section">
-                            <label>Annotators per Instance <span className="required-star">*</span></label>
+                            <label>{__msg("Annotators per Instance")}{" "}<span className="required-star">*</span></label>
                             <input
                                 className={errors.annotatorsPerInstance ? "input-error" : ""}
                                 type="number" min="1" max={Math.min(MAX_ANNOTATORS, smallestTeamSize)} step="1"
@@ -1941,14 +1907,11 @@ function CreateCompetition({ editMode = false }) {
                                     clearFieldError("annotatorsPerInstance");
                                 }}
                             />
-                            <small>
-                                Different annotators who must independently label each instance. Each team is
-                                annotated only by its own members, so this can be at most the smallest team
-                                allowed ({smallestTeamSize} member{smallestTeamSize === 1 ? "" : "s"}
-                                {String(form.minMembers) === "" ? " — Min Team Members is empty, so solo participants are accepted" : ""}).
+                            <small>{" "}{__msg("Different annotators who must independently label each instance. Each team is annotated only by its own members, so this can be at most the smallest team allowed (")}{smallestTeamSize}{" "}{__msg("member")}{smallestTeamSize === 1 ? "" : "s"}
+                                {String(form.minMembers) === "" ? __msg(" — Min Team Members is empty, so solo participants are accepted") : ""}).
                             </small>
                             {overTeamLimit && !errors.annotatorsPerInstance && (
-                                <span className="field-warning">{annotatorLimitMessage(R, form.minMembers)}</span>
+                                <span className="field-warning">{__msg(annotatorLimitMessage(R, form.minMembers))}</span>
                             )}
                             <ErrorMessage name="annotatorsPerInstance" />
                         </div>
@@ -1964,22 +1927,16 @@ function CreateCompetition({ editMode = false }) {
                                     <span className="slider" />
                                 </span>
                                 <div>
-                                    <strong>Adjudication on Disagreement</strong>
+                                    <strong>{__msg("Adjudication on Disagreement")}</strong>
                                     <p style={{ margin: 0, fontSize: 12, color: "var(--lx-muted, #7a8b9d)" }}>{adjudicationText}</p>
                                     {dc.adjudicationEnabled && canTie && R >= smallestTeamSize && (
-                                        <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--lx-gold, #a37d35)" }}>
-                                            Note: a team with only {smallestTeamSize} member{smallestTeamSize === 1 ? "" : "s"} (the smallest
-                                            allowed) has no extra annotator to break a tie. If its {R} annotators end in an exact tie, that
-                                            sample stays uncompleted, and out of the final dataset, unless one of them changes their
-                                            annotation. To always have a tie-breaker, set Min Team Members to at least {R + 1}.
+                                        <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--lx-gold, #a37d35)" }}>{" "}{__msg("Note: a team with only")}{" "}{smallestTeamSize}{" "}{__msg("member")}{smallestTeamSize === 1 ? "" : "s"}{" "}{__msg("(the smallest allowed) has no extra annotator to break a tie. If its")}{" "}{R}{" "}{__msg("annotators end in an exact tie, that sample stays uncompleted, and out of the final dataset, unless one of them changes their annotation. To always have a tie-breaker, set Min Team Members to at least")}{" "}{R + 1}.
                                         </p>
                                     )}
                                 </div>
                             </label>
                             {canTie && !hasAgreementTasks && (
-                                <small style={{ marginTop: 6 }}>
-                                    None of your tasks use labels or spans, so answers are only collected - there is nothing to tie on.
-                                </small>
+                                <small style={{ marginTop: 6 }}>{" "}{__msg("None of your tasks use labels or spans, so answers are only collected - there is nothing to tie on.")}{" "}</small>
                             )}
                         </div>
                     </div>
@@ -1993,24 +1950,17 @@ function CreateCompetition({ editMode = false }) {
         <div className="create-card">
             <div className="section-header-row">
                 <div>
-                    <h3 className="create-card-title">Tracks</h3>
-                    <p className="create-card-subtitle">
-                        Split teams into fair comparison groups (region, language, category...).
-                        A track that doesn't reach its minimum team count when you finalize the
-                        tracks (Organizer Dashboard, once registration closes) is dropped from the
-                        competition rather than merged. Each team belongs to exactly one track.
-                    </p>
+                    <h3 className="create-card-title">{__msg("Tracks")}</h3>
+                    <p className="create-card-subtitle">{" "}{__msg("Split teams into fair comparison groups (region, language, category...). A track that doesn't reach its minimum team count when you finalize the tracks (Organizer Dashboard, once registration closes) is dropped from the competition rather than merged. Each team belongs to exactly one track.")}{" "}</p>
                 </div>
-                <button type="button" className="soft-action-btn" onClick={addTrack}>
-                    + Add Track
-                </button>
+                <button type="button" className="soft-action-btn" onClick={addTrack}>{" "}{__msg("+ Add Track")}{" "}</button>
             </div>
 
             <ErrorMessage name="tracks" />
 
             {form.tracks.length === 0 && (
                 <div className="tc-empty">
-                    <p>No tracks yet. Add at least one — e.g. "Algiers", "Oran", "Constantine".</p>
+                    <p>{__msg("No tracks yet. Add at least one — e.g. \"Algiers\", \"Oran\", \"Constantine\".")}</p>
                 </div>
             )}
 
@@ -2018,40 +1968,38 @@ function CreateCompetition({ editMode = false }) {
                 <div key={track.id} className="inner-panel">
                     <div className="create-two-col">
                         <div className="create-section">
-                            <label>Track {idx + 1} Name <span className="required-star">*</span></label>
+                            <label>{__msg("Track")}{" "}{idx + 1}{" "}{__msg("Name")}{" "}<span className="required-star">*</span></label>
                             <input
                                 className={errors[`trackName-${track.id}`] ? "input-error" : ""}
                                 type="text"
-                                placeholder="e.g., Central / Algiers"
+                                placeholder={__msg("e.g., Central / Algiers")}
                                 value={track.name}
                                 onChange={(e) => updateTrack(track.id, "name", e.target.value)}
                             />
                             <ErrorMessage name={`trackName-${track.id}`} />
                         </div>
                         <div className="create-section">
-                            <label>Minimum Teams <span className="required-star">*</span></label>
+                            <label>{__msg("Minimum Teams")}{" "}<span className="required-star">*</span></label>
                             <input
                                 className={errors[`trackMin-${track.id}`] ? "input-error" : ""}
                                 type="number" min="1"
                                 value={track.minTeams}
                                 onChange={(e) => updateTrack(track.id, "minTeams", parseInt(e.target.value, 10) || 1)}
                             />
-                            <small>Track is dropped from the competition if it doesn't reach this many teams.</small>
+                            <small>{__msg("Track is dropped from the competition if it doesn't reach this many teams.")}</small>
                             <ErrorMessage name={`trackMin-${track.id}`} />
                         </div>
                     </div>
                     <div className="create-section">
-                        <label>Description</label>
+                        <label>{__msg("Description")}</label>
                         <textarea
                             rows={2}
-                            placeholder="Shown to participants when they choose a track (e.g. which region or dialect it covers)"
+                            placeholder={__msg("Shown to participants when they choose a track (e.g. which region or dialect it covers)")}
                             value={track.description || ""}
                             onChange={(e) => updateTrack(track.id, "description", e.target.value)}
                         />
                     </div>
-                    <button type="button" className="remove-btn" onClick={() => removeTrack(track.id)}>
-                        Remove Track
-                    </button>
+                    <button type="button" className="remove-btn" onClick={() => removeTrack(track.id)}>{" "}{__msg("Remove Track")}{" "}</button>
                 </div>
             ))}
         </div>
@@ -2062,17 +2010,10 @@ function CreateCompetition({ editMode = false }) {
         <div className="create-card">
             <div className="section-header-row">
                 <div>
-                    <h3 className="create-card-title">Competition Phases</h3>
-                    <p className="create-card-subtitle">
-                        Add as many phases as you need and name them however you like. For each phase,
-                        choose which pages members can open; every other page is locked and tells
-                        members which phase the competition is in, using the name and description
-                        you write here. Phases run one after another starting on the start date.
-                    </p>
+                    <h3 className="create-card-title">{__msg("Competition Phases")}</h3>
+                    <p className="create-card-subtitle">{" "}{__msg("Add as many phases as you need and name them however you like. For each phase, choose which pages members can open; every other page is locked and tells members which phase the competition is in, using the name and description you write here. Phases run one after another starting on the start date.")}{" "}</p>
                 </div>
-                <button type="button" className="soft-action-btn" onClick={addPhase}>
-                    + Add Phase
-                </button>
+                <button type="button" className="soft-action-btn" onClick={addPhase}>{" "}{__msg("+ Add Phase")}{" "}</button>
             </div>
 
             <ErrorMessage name="phases" />
@@ -2080,12 +2021,10 @@ function CreateCompetition({ editMode = false }) {
             {(() => {
                 const total = form.phases.reduce((s, ph) => s + (Number(ph.durationDays) || 0), 0);
                 if (!form.startDate || !form.endDate)
-                    return <p className="create-card-subtitle">Phases total {total} days. Set the start and end dates in Basic Info to check them against the competition window.</p>;
+                    return <p className="create-card-subtitle">{__msg("Phases total")}{" "}{total}{" "}{__msg("days. Set the start and end dates in Basic Info to check them against the competition window.")}</p>;
                 const windowDays = Math.round((new Date(form.endDate) - new Date(form.startDate)) / 86400000) + 1;
                 return (
-                    <p className="create-card-subtitle" style={total > windowDays ? { color: "var(--lx-coral, #b96864)", fontWeight: 600 } : undefined}>
-                        Phases total {total} of {windowDays} days in the competition window.
-                    </p>
+                    <p className="create-card-subtitle" style={total > windowDays ? { color: "var(--lx-coral, #b96864)", fontWeight: 600 } : undefined}>{" "}{__msg("Phases total")}{" "}{total}{" "}{__msg("of")}{" "}{windowDays}{" "}{__msg("days in the competition window.")}{" "}</p>
                 );
             })()}
 
@@ -2093,18 +2032,18 @@ function CreateCompetition({ editMode = false }) {
                 <div key={phase.id} className="inner-panel">
                     <div className="create-two-col">
                         <div className="create-section">
-                            <label>Phase {idx + 1} Name <span className="required-star">*</span></label>
+                            <label>{__msg("Phase")}{" "}{idx + 1}{" "}{__msg("Name")}{" "}<span className="required-star">*</span></label>
                             <input
                                 className={errors[`phaseName-${phase.id}`] ? "input-error" : ""}
                                 type="text"
-                                placeholder="e.g., Data Collection & Annotation"
+                                placeholder={__msg("e.g., Data Collection & Annotation")}
                                 value={phase.name}
                                 onChange={(e) => updatePhase(phase.id, "name", e.target.value)}
                             />
                             <ErrorMessage name={`phaseName-${phase.id}`} />
                         </div>
                         <div className="create-section">
-                            <label>Duration (days) <span className="required-star">*</span></label>
+                            <label>{__msg("Duration (days)")}{" "}<span className="required-star">*</span></label>
                             <input
                                 className={errors[`phaseDuration-${phase.id}`] ? "input-error" : ""}
                                 type="number" min="1"
@@ -2115,18 +2054,18 @@ function CreateCompetition({ editMode = false }) {
                         </div>
                     </div>
                     <div className="create-section">
-                        <label>Description <span className="required-star">*</span></label>
+                        <label>{__msg("Description")}{" "}<span className="required-star">*</span></label>
                         <textarea
                             className={errors[`phaseDesc-${phase.id}`] ? "input-error" : ""}
                             rows={2}
-                            placeholder="What happens during this phase, and what freezes at the end of it? Members see this on locked pages."
+                            placeholder={__msg("What happens during this phase, and what freezes at the end of it? Members see this on locked pages.")}
                             value={phase.description}
                             onChange={(e) => updatePhase(phase.id, "description", e.target.value)}
                         />
                         <ErrorMessage name={`phaseDesc-${phase.id}`} />
                     </div>
                     <div className="create-section">
-                        <label>Pages members can open in this phase</label>
+                        <label>{__msg("Pages members can open in this phase")}</label>
                         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "6px 0" }}>
                             {PHASE_PAGES.map((pg) => {
                                 const on = (phase.allowedPages || []).includes(pg.key);
@@ -2141,25 +2080,25 @@ function CreateCompetition({ editMode = false }) {
                                         }}
                                     >
                                         <input type="checkbox" checked={on} onChange={() => togglePhasePage(phase.id, pg.key)} />
-                                        {pg.label}
+                                        {__msg(pg.label)}
                                     </label>
                                 );
                             })}
                         </div>
                         <div style={{ display: "flex", gap: 8 }}>
-                            <button type="button" className="soft-action-btn" onClick={() => setPhasePages(phase.id, ALL_PHASE_PAGE_KEYS)}>Select all</button>
-                            <button type="button" className="soft-action-btn" onClick={() => setPhasePages(phase.id, [])}>Clear</button>
+                            <button type="button" className="soft-action-btn" onClick={() => setPhasePages(phase.id, ALL_PHASE_PAGE_KEYS)}>{__msg("Select all")}</button>
+                            <button type="button" className="soft-action-btn" onClick={() => setPhasePages(phase.id, [])}>{__msg("Clear")}</button>
                         </div>
                         <p className="create-card-subtitle" style={{ marginTop: 6 }}>
                             {(phase.allowedPages || []).length === 0
-                                ? "No pages selected: members will see every page locked during this phase (handy for a break). Support is always available."
-                                : `Locked for members: ${PHASE_PAGES.filter((pg) => !(phase.allowedPages || []).includes(pg.key)).map((pg) => pg.label).join(", ") || "nothing"}. Support is always available. Organizers are never locked out.`}
+                                ? __msg("No pages selected: members will see every page locked during this phase (handy for a break). Support is always available.")
+                                : __msg("Locked for members: {value0}. Support is always available. Organizers are never locked out.", {value0: PHASE_PAGES.filter((pg) => !(phase.allowedPages || []).includes(pg.key)).map((pg) => pg.label).join(", ") || __msg("nothing")})}
                         </p>
                     </div>
                     <div style={{ display: "flex", gap: 8 }}>
-                        <button type="button" className="soft-action-btn" disabled={idx === 0} onClick={() => movePhase(phase.id, -1)}>↑ Move Up</button>
-                        <button type="button" className="soft-action-btn" disabled={idx === form.phases.length - 1} onClick={() => movePhase(phase.id, 1)}>↓ Move Down</button>
-                        <button type="button" className="remove-btn" onClick={() => removePhase(phase.id)}>Remove Phase</button>
+                        <button type="button" className="soft-action-btn" disabled={idx === 0} onClick={() => movePhase(phase.id, -1)}>{__msg("↑ Move Up")}</button>
+                        <button type="button" className="soft-action-btn" disabled={idx === form.phases.length - 1} onClick={() => movePhase(phase.id, 1)}>{__msg("↓ Move Down")}</button>
+                        <button type="button" className="remove-btn" onClick={() => removePhase(phase.id)}>{__msg("Remove Phase")}</button>
                     </div>
                 </div>
             ))}
@@ -2169,16 +2108,11 @@ function CreateCompetition({ editMode = false }) {
     // ── License step (mandatory data-usage license when Data Collection is on) ─
     const renderLicense = () => (
         <div className="create-card">
-            <h3 className="create-card-title">Data Usage License</h3>
-            <p className="create-card-subtitle">
-                Since contributed data may be published as part of a benchmark, every
-                participant must accept this license, by version, before contributing.
-                Store the version they accepted — don't just store a boolean — since you
-                may need to update the license later.
-            </p>
+            <h3 className="create-card-title">{__msg("Data Usage License")}</h3>
+            <p className="create-card-subtitle">{" "}{__msg("Since contributed data may be published as part of a benchmark, every participant must accept this license, by version, before contributing. Store the version they accepted — don't just store a boolean — since you may need to update the license later.")}{" "}</p>
 
             <div className="create-section">
-                <label>License Version <span className="required-star">*</span></label>
+                <label>{__msg("License Version")}{" "}<span className="required-star">*</span></label>
                 <input
                     className={errors.licenseVersion ? "input-error" : ""}
                     type="text"
@@ -2190,11 +2124,11 @@ function CreateCompetition({ editMode = false }) {
             </div>
 
             <div className="create-section">
-                <label>License Text <span className="required-star">*</span></label>
+                <label>{__msg("License Text")}{" "}<span className="required-star">*</span></label>
                 <textarea
                     rows={10}
                     className={errors.licenseText ? "input-error" : ""}
-                    placeholder="Describe what happens to contributed data: does it become part of a public benchmark? Do contributors retain any rights? Can they still download their own annotated data?"
+                    placeholder={__msg("Describe what happens to contributed data: does it become part of a public benchmark? Do contributors retain any rights? Can they still download their own annotated data?")}
                     value={form.license.text}
                     onChange={(e) => updateLicense("text", e.target.value)}
                 />
@@ -2203,8 +2137,8 @@ function CreateCompetition({ editMode = false }) {
 
             <div className="toggle-row">
                 <div>
-                    <strong>Acceptance is Mandatory</strong>
-                    <p>Participants cannot contribute data until they accept this license version. This is always required whenever Data Collection is on.</p>
+                    <strong>{__msg("Acceptance is Mandatory")}</strong>
+                    <p>{__msg("Participants cannot contribute data until they accept this license version. This is always required whenever Data Collection is on.")}</p>
                 </div>
                 <label className="switch">
                     <input type="checkbox" checked readOnly disabled />
@@ -2225,77 +2159,71 @@ function CreateCompetition({ editMode = false }) {
 
     const renderEvaluation = () => (
         <div className="create-card">
-            <h3 className="create-card-title">Evaluation Metrics</h3>
-            <p className="create-card-subtitle">
-                Define how submissions will be evaluated and ranked.
-            </p>
+            <h3 className="create-card-title">{__msg("Evaluation Metrics")}</h3>
+            <p className="create-card-subtitle">{" "}{__msg("Define how submissions will be evaluated and ranked.")}{" "}</p>
 
             <div className="create-section">
-                <label>Primary Metric <span className="required-star">*</span></label>
+                <label>{__msg("Primary Metric")}{" "}<span className="required-star">*</span></label>
                 <select
                     className={errors.primaryMetric ? "input-error" : ""}
                     value={form.primaryMetric}
                     onChange={(e) => updateField("primaryMetric", e.target.value)}
                 >
-                    <option value="">Select primary metric</option>
+                    <option value="">{__msg("Select primary metric")}</option>
                     {primaryMetrics.map((metric) => (
-                        <option key={metric} value={metric}>{metric}</option>
+                        <option key={metric} value={metric}>{__msg(metric)}</option>
                     ))}
                 </select>
-                <small>Main metric used for leaderboard ranking.</small>
+                <small>{__msg("Main metric used for leaderboard ranking.")}</small>
                 <ErrorMessage name="primaryMetric" />
-                {metricWarning(form.primaryMetric) && <span className="field-warning">{metricWarning(form.primaryMetric)}</span>}
+                {metricWarning(form.primaryMetric) && <span className="field-warning">{__msg(metricWarning(form.primaryMetric))}</span>}
             </div>
 
             <div className="create-section">
-                <label>Secondary Metric</label>
+                <label>{__msg("Secondary Metric")}</label>
                 <select
                     value={form.secondaryMetric}
                     onChange={(e) => updateField("secondaryMetric", e.target.value)}
                 >
-                    <option value="">Select secondary metric</option>
+                    <option value="">{__msg("Select secondary metric")}</option>
                     {primaryMetrics.map((metric) => (
-                        <option key={metric} value={metric}>{metric}</option>
+                        <option key={metric} value={metric}>{__msg(metric)}</option>
                     ))}
                 </select>
-                <small>Optional tie-breaker metric.</small>
+                <small>{__msg("Optional tie-breaker metric.")}</small>
                 <ErrorMessage name="secondaryMetric" />
-                {metricWarning(form.secondaryMetric) && <span className="field-warning">{metricWarning(form.secondaryMetric)}</span>}
+                {metricWarning(form.secondaryMetric) && <span className="field-warning">{__msg(metricWarning(form.secondaryMetric))}</span>}
             </div>
 
             <div className="metric-preview">
                 <div>
-                    <h4>Metric Preview</h4>
-                    <p>Primary: {form.primaryMetric || "Not selected"}</p>
-                    <p>Secondary: {form.secondaryMetric || "Not selected"}</p>
+                    <h4>{__msg("Metric Preview")}</h4>
+                    <p>{__msg("Primary:")}{" "}{form.primaryMetric || __msg("Not selected")}</p>
+                    <p>{__msg("Secondary:")}{" "}{form.secondaryMetric || __msg("Not selected")}</p>
                 </div>
-                <span className="metric-badge">Primary</span>
+                <span className="metric-badge">{__msg("Primary")}</span>
             </div>
 
             {form.participantSourcedData && (
                 <div className="inner-panel">
-                    <h4>Leaderboard Scoring</h4>
-                    <p style={{ margin: "0 0 14px", color: "var(--lx-muted, #7a8b9d)", fontSize: 13 }}>
-                        Standard scoring ranks submissions on the metric above alone. Combined
-                        scoring also rewards the quality of the data each team contributed —
-                        useful whenever teams source their own dataset.
-                    </p>
+                    <h4>{__msg("Leaderboard Scoring")}</h4>
+                    <p style={{ margin: "0 0 14px", color: "var(--lx-muted, #7a8b9d)", fontSize: 13 }}>{" "}{__msg("Standard scoring ranks submissions on the metric above alone. Combined scoring also rewards the quality of the data each team contributed — useful whenever teams source their own dataset.")}{" "}</p>
 
                     <div className="tc-radio-group">
                         <label className={`tc-radio-option ${form.evaluationMode === "standard" ? "selected" : ""}`}>
                             <input type="radio" name="evaluationMode" checked={form.evaluationMode === "standard"}
                                 onChange={() => updateField("evaluationMode", "standard")} />
                             <div>
-                                <strong>Standard</strong>
-                                <span>Rank purely on submission performance against the primary metric.</span>
+                                <strong>{__msg("Standard")}</strong>
+                                <span>{__msg("Rank purely on submission performance against the primary metric.")}</span>
                             </div>
                         </label>
                         <label className={`tc-radio-option ${form.evaluationMode === "data_quality_plus_model" ? "selected" : ""}`}>
                             <input type="radio" name="evaluationMode" checked={form.evaluationMode === "data_quality_plus_model"}
                                 onChange={() => updateField("evaluationMode", "data_quality_plus_model")} />
                             <div>
-                                <strong>Data Quality + Model Score (combined)</strong>
-                                <span>A baseline model trained on each team's data alone scores that data's quality; combine with their own model's score.</span>
+                                <strong>{__msg("Data Quality + Model Score (combined)")}</strong>
+                                <span>{__msg("A baseline model trained on each team's data alone scores that data's quality; combine with their own model's score.")}</span>
                             </div>
                         </label>
                     </div>
@@ -2304,7 +2232,7 @@ function CreateCompetition({ editMode = false }) {
                         <>
                             <div className="create-two-col">
                                 <div className="create-section">
-                                    <label>Data Quality Weight (%) <span className="required-star">*</span></label>
+                                    <label>{__msg("Data Quality Weight (%)")}{" "}<span className="required-star">*</span></label>
                                     <input
                                         type="number" min="0" max="100"
                                         value={form.dataQualityWeight}
@@ -2316,7 +2244,7 @@ function CreateCompetition({ editMode = false }) {
                                     />
                                 </div>
                                 <div className="create-section">
-                                    <label>Model Score Weight (%) <span className="required-star">*</span></label>
+                                    <label>{__msg("Model Score Weight (%)")}{" "}<span className="required-star">*</span></label>
                                     <input
                                         type="number" min="0" max="100"
                                         value={form.modelWeight}
@@ -2332,8 +2260,8 @@ function CreateCompetition({ editMode = false }) {
 
                             <div className="toggle-row">
                                 <div>
-                                    <strong>Run Per-Team Data-Quality Baseline</strong>
-                                    <p>Train a baseline model on each team's data alone to produce the data quality score.</p>
+                                    <strong>{__msg("Run Per-Team Data-Quality Baseline")}</strong>
+                                    <p>{__msg("Train a baseline model on each team's data alone to produce the data quality score.")}</p>
                                 </div>
                                 <label className="switch">
                                     <input type="checkbox" checked={form.perTeamBaselineEnabled}
@@ -2344,7 +2272,7 @@ function CreateCompetition({ editMode = false }) {
 
                             <div className="create-two-col">
                                 <div className="create-section">
-                                    <label>Held-Out Test Fraction (%)</label>
+                                    <label>{__msg("Held-Out Test Fraction (%)")}</label>
                                     <input
                                         className={errors.publicTestFraction ? "input-error" : ""}
                                         type="number" min="0" max="100"
@@ -2353,13 +2281,13 @@ function CreateCompetition({ editMode = false }) {
                                     />
                                     <small>
                                         {form.tracksEnabled
-                                            ? "Share of each track's data held out for blind evaluation. Not disclosed to participants."
-                                            : "Share of the dataset held out for blind evaluation. Not disclosed to participants."}
+                                            ? __msg("Share of each track's data held out for blind evaluation. Not disclosed to participants.")
+                                            : __msg("Share of the dataset held out for blind evaluation. Not disclosed to participants.")}
                                     </small>
                                     <ErrorMessage name="publicTestFraction" />
                                 </div>
                                 <div className="create-section">
-                                    <label>{form.tracksEnabled ? "Winners per Track" : "Number of Winners"} <span className="required-star">*</span></label>
+                                    <label>{form.tracksEnabled ? __msg("Winners per Track") : __msg("Number of Winners")} <span className="required-star">*</span></label>
                                     <input
                                         className={errors.winnersPerTrack ? "input-error" : ""}
                                         type="number" min="1"
@@ -2376,14 +2304,11 @@ function CreateCompetition({ editMode = false }) {
 
             {!form.phasesEnabled && (
                 <div className="inner-panel">
-                    <h4>Timeline Cutoffs (optional)</h4>
-                    <p className="create-card-subtitle">
-                        This competition isn't using the Phases timeline, so these are the
-                        only extra dates shown on the details page besides start/end.
-                    </p>
+                    <h4>{__msg("Timeline Cutoffs (optional)")}</h4>
+                    <p className="create-card-subtitle">{" "}{__msg("This competition isn't using the Phases timeline, so these are the only extra dates shown on the details page besides start/end.")}{" "}</p>
                     <div className="create-two-col">
                         <div className="create-section">
-                            <label>Model Validation Cutoff</label>
+                            <label>{__msg("Model Validation Cutoff")}</label>
                             <input
                                 className={errors.validationDate ? "input-error" : ""}
                                 type="date"
@@ -2393,7 +2318,7 @@ function CreateCompetition({ editMode = false }) {
                             <ErrorMessage name="validationDate" />
                         </div>
                         <div className="create-section">
-                            <label>Final Leaderboard Freeze</label>
+                            <label>{__msg("Final Leaderboard Freeze")}</label>
                             <input
                                 className={errors.freezeDate ? "input-error" : ""}
                                 type="date"
@@ -2410,17 +2335,15 @@ function CreateCompetition({ editMode = false }) {
 
     const renderRules = () => (
         <div className="create-card">
-            <h3 className="create-card-title">Competition Rules &amp; Requirements</h3>
-            <p className="create-card-subtitle">
-                Optional settings for team limits, skills, and submission rules.
-            </p>
+            <h3 className="create-card-title">{__msg("Competition Rules & Requirements")}</h3>
+            <p className="create-card-subtitle">{" "}{__msg("Optional settings for team limits, skills, and submission rules.")}{" "}</p>
 
             <div className="inner-panel">
-                <h4>Team Configuration</h4>
+                <h4>{__msg("Team Configuration")}</h4>
 
                 <div className="create-three-col">
                     <div className="create-section">
-                        <label>Maximum Number of Teams</label>
+                        <label>{__msg("Maximum Number of Teams")}</label>
                         <input
                             className={errors.maxTeams ? "input-error" : ""}
                             type="number"
@@ -2428,12 +2351,12 @@ function CreateCompetition({ editMode = false }) {
                             value={form.maxTeams}
                             onChange={(e) => updateField("maxTeams", e.target.value)}
                         />
-                        <small>Leave empty or set 0 for unlimited teams.</small>
+                        <small>{__msg("Leave empty or set 0 for unlimited teams.")}</small>
                         <ErrorMessage name="maxTeams" />
                     </div>
 
                     <div className="create-section">
-                        <label>Min Team Members</label>
+                        <label>{__msg("Min Team Members")}</label>
                         <input
                             className={errors.minMembers ? "input-error" : ""}
                             type="number"
@@ -2445,7 +2368,7 @@ function CreateCompetition({ editMode = false }) {
                     </div>
 
                     <div className="create-section">
-                        <label>Max Team Members</label>
+                        <label>{__msg("Max Team Members")}</label>
                         <input
                             className={errors.maxMembers ? "input-error" : ""}
                             type="number"
@@ -2458,21 +2381,21 @@ function CreateCompetition({ editMode = false }) {
                 </div>
 
                 <div className="create-section">
-                    <label>Team Merger Deadline</label>
+                    <label>{__msg("Team Merger Deadline")}</label>
                     <input
                         className={errors.mergeDeadline ? "input-error" : ""}
                         type="date"
                         value={form.mergeDeadline}
                         onChange={(e) => updateField("mergeDeadline", e.target.value)}
                     />
-                    <small>Optional. Must be between start and end date.</small>
+                    <small>{__msg("Optional. Must be between start and end date.")}</small>
                     <ErrorMessage name="mergeDeadline" />
                 </div>
             </div>
 
             <div className="create-section">
-                <label>Required Skills</label>
-                <small>Optional. Pick skills from the predefined list.</small>
+                <label>{__msg("Required Skills")}</label>
+                <small>{__msg("Optional. Pick skills from the predefined list.")}</small>
 
                 <div className="skills-select">
                     <button
@@ -2481,8 +2404,8 @@ function CreateCompetition({ editMode = false }) {
                         onClick={() => setSkillsOpen((prev) => !prev)}
                     >
                         {form.requiredSkills.length === 0
-                            ? "Select required skills"
-                            : `${form.requiredSkills.length} skill(s) selected`}
+                            ? __msg("Select required skills")
+                            : __msg("{value0} skill(s) selected", {value0: form.requiredSkills.length})}
                         <span>⌄</span>
                     </button>
 
@@ -2522,11 +2445,8 @@ function CreateCompetition({ editMode = false }) {
 
                 {form.requiredSkills.length > 0 && (
                     <div style={{ marginTop: 14 }}>
-                        <label>Who in a team needs each skill?</label>
-                        <small>
-                            Individuals joining solo need every required skill. For teams, choose how many members
-                            must have each one — at least one, several, or everyone.
-                        </small>
+                        <label>{__msg("Who in a team needs each skill?")}</label>
+                        <small>{" "}{__msg("Individuals joining solo need every required skill. For teams, choose how many members must have each one — at least one, several, or everyone.")}{" "}</small>
                         {form.requiredSkills.map((skill) => {
                             // never offer "at least N members" for more members than a team can have
                             const cap = Math.max(
@@ -2545,11 +2465,11 @@ function CreateCompetition({ editMode = false }) {
                                             })
                                         }
                                     >
-                                        <option value={1}>At least 1 member</option>
+                                        <option value={1}>{__msg("At least 1 member")}</option>
                                         {Array.from({ length: cap - 1 }, (_, i) => i + 2).map((n) => (
-                                            <option key={n} value={n}>At least {n} members</option>
+                                            <option key={n} value={n}>{__msg("At least")}{" "}{n}{" "}{__msg("members")}</option>
                                         ))}
-                                        <option value="all">Every member</option>
+                                        <option value="all">{__msg("Every member")}</option>
                                     </select>
                                 </div>
                             );
@@ -2560,10 +2480,10 @@ function CreateCompetition({ editMode = false }) {
             </div>
 
             <div className="inner-panel">
-                <h4>Submission Rules</h4>
+                <h4>{__msg("Submission Rules")}</h4>
 
                 <div className="create-section">
-                    <label>Maximum Submissions Per Day</label>
+                    <label>{__msg("Maximum Submissions Per Day")}</label>
                     <input
                         className={errors.maxSubmissionsPerDay ? "input-error" : ""}
                         type="number"
@@ -2571,14 +2491,14 @@ function CreateCompetition({ editMode = false }) {
                         value={form.maxSubmissionsPerDay}
                         onChange={(e) => updateField("maxSubmissionsPerDay", e.target.value)}
                     />
-                    <small>Optional. Leave empty for no daily limit.</small>
+                    <small>{__msg("Optional. Leave empty for no daily limit.")}</small>
                     <ErrorMessage name="maxSubmissionsPerDay" />
                 </div>
 
                 <div className="toggle-row">
                     <div>
-                        <strong>Allow External Data</strong>
-                        <p>Can participants use datasets not provided by organizers?</p>
+                        <strong>{__msg("Allow External Data")}</strong>
+                        <p>{__msg("Can participants use datasets not provided by organizers?")}</p>
                     </div>
                     <label className="switch">
                         <input type="checkbox" checked={form.allowExternalData}
@@ -2589,16 +2509,13 @@ function CreateCompetition({ editMode = false }) {
 
                 {form.participantSourcedData && !form.allowExternalData
                     && (form.dataCollection.allowedSourceTypes || []).some((s) => s !== "self_recorded") && (
-                    <p className="field-warning">
-                        External data is switched off, yet Data Collection lets contributors use public platforms or
-                        existing datasets. Participants will see both rules - make sure that is what you intend.
-                    </p>
+                    <p className="field-warning">{" "}{__msg("External data is switched off, yet Data Collection lets contributors use public platforms or existing datasets. Participants will see both rules - make sure that is what you intend.")}{" "}</p>
                 )}
 
                 <div className="toggle-row">
                     <div>
-                        <strong>Allow Pre-trained Models</strong>
-                        <p>Can participants use pre-trained models such as BERT or GPT?</p>
+                        <strong>{__msg("Allow Pre-trained Models")}</strong>
+                        <p>{__msg("Can participants use pre-trained models such as BERT or GPT?")}</p>
                     </div>
                     <label className="switch">
                         <input type="checkbox" checked={form.allowPretrainedModels}
@@ -2609,8 +2526,8 @@ function CreateCompetition({ editMode = false }) {
 
                 <div className="toggle-row">
                     <div>
-                        <strong>Require Code Sharing</strong>
-                        <p>Must winners share their code and solution?</p>
+                        <strong>{__msg("Require Code Sharing")}</strong>
+                        <p>{__msg("Must winners share their code and solution?")}</p>
                     </div>
                     <label className="switch">
                         <input type="checkbox" checked={form.requireCodeSharing}
@@ -2621,10 +2538,8 @@ function CreateCompetition({ editMode = false }) {
             </div>
 
             <div className="inner-panel">
-                <h4>Join Method</h4>
-                <p style={{ margin: "0 0 14px", color: "var(--lx-muted, #7a8b9d)", fontSize: 13 }}>
-                    How will participants or teams be accepted into this competition?
-                </p>
+                <h4>{__msg("Join Method")}</h4>
+                <p style={{ margin: "0 0 14px", color: "var(--lx-muted, #7a8b9d)", fontSize: 13 }}>{" "}{__msg("How will participants or teams be accepted into this competition?")}{" "}</p>
 
                 <div className="complexity-list">
                     <button
@@ -2632,11 +2547,8 @@ function CreateCompetition({ editMode = false }) {
                         className={form.joinMethod === "auto" ? "complexity-option active" : "complexity-option"}
                         onClick={() => updateField("joinMethod", "auto")}
                     >
-                        <strong>Automatic Acceptance</strong>
-                        <span>
-                            Participants or teams that satisfy all requirements (team size, skills) are
-                            accepted instantly — no organizer action needed.
-                        </span>
+                        <strong>{__msg("Automatic Acceptance")}</strong>
+                        <span>{" "}{__msg("Participants or teams that satisfy all requirements (team size, skills) are accepted instantly — no organizer action needed.")}{" "}</span>
                     </button>
 
                     <button
@@ -2644,11 +2556,8 @@ function CreateCompetition({ editMode = false }) {
                         className={form.joinMethod === "manual" ? "complexity-option active" : "complexity-option"}
                         onClick={() => updateField("joinMethod", "manual")}
                     >
-                        <strong>Manual Approval</strong>
-                        <span>
-                            Every join request is held in a queue. You review and approve or reject
-                            each participant / team from the Organizer Dashboard.
-                        </span>
+                        <strong>{__msg("Manual Approval")}</strong>
+                        <span>{" "}{__msg("Every join request is held in a queue. You review and approve or reject each participant / team from the Organizer Dashboard.")}{" "}</span>
                     </button>
                 </div>
 
@@ -2657,18 +2566,15 @@ function CreateCompetition({ editMode = false }) {
                         marginTop: 12, padding: "10px 14px", borderRadius: 8,
                         background: "var(--lx-teal-soft, #fff9eb)", border: "1px solid var(--lx-line, #ead7a5)",
                         fontSize: 12, color: "var(--lx-gold, #a37d35)",
-                    }}>
-                        ⚠️ With manual approval you must actively review join requests from the
-                        Organizer Dashboard → Join Requests tab.
-                    </div>
+                    }}>{" "}{__msg("⚠️ With manual approval you must actively review join requests from the Organizer Dashboard → Join Requests tab.")}{" "}</div>
                 )}
             </div>
 
             <div className="create-section">
-                <label>Additional Rules &amp; Guidelines</label>
+                <label>{__msg("Additional Rules & Guidelines")}</label>
                 <textarea
                     rows="3"
-                    placeholder="Specify extra rules, ethics requirements, prize distribution terms..."
+                    placeholder={__msg("Specify extra rules, ethics requirements, prize distribution terms...")}
                     value={form.additionalRules}
                     onChange={(e) => updateField("additionalRules", e.target.value)}
                 />
@@ -2678,11 +2584,11 @@ function CreateCompetition({ editMode = false }) {
 
     const renderComplexity = () => (
         <div className="create-card">
-            <h3 className="create-card-title">Challenge Complexity</h3>
-            <p className="create-card-subtitle">Choose the difficulty level of this competition.</p>
+            <h3 className="create-card-title">{__msg("Challenge Complexity")}</h3>
+            <p className="create-card-subtitle">{__msg("Choose the difficulty level of this competition.")}</p>
 
             <div className="create-section">
-                <label>Complexity Level</label>
+                <label>{__msg("Complexity Level")}</label>
                 <div className="complexity-list">
                     {complexityLevels.map((level, index) => (
                         <button
@@ -2691,8 +2597,8 @@ function CreateCompetition({ editMode = false }) {
                             className={form.complexityLevel === index ? "complexity-option active" : "complexity-option"}
                             onClick={() => updateField("complexityLevel", index)}
                         >
-                            <strong>{level.title}</strong>
-                            <span>{level.description}</span>
+                            <strong>{__msg(level.title)}</strong>
+                            <span>{__msg(level.description)}</span>
                         </button>
                     ))}
                 </div>
@@ -2704,9 +2610,7 @@ function CreateCompetition({ editMode = false }) {
         if (savingDraft) {
             return (
                 <div className="create-card" style={{ textAlign: "center", padding: "48px 24px" }}>
-                    <p style={{ color: "var(--lx-muted, #7a8b9d)", fontSize: 14 }}>
-                        ⏳ Saving draft to enable dataset upload…
-                    </p>
+                    <p style={{ color: "var(--lx-muted, #7a8b9d)", fontSize: 14 }}>{" "}{__msg("⏳ Saving draft to enable dataset upload…")}{" "}</p>
                 </div>
             );
         }
@@ -2714,8 +2618,7 @@ function CreateCompetition({ editMode = false }) {
         if (draftError) {
             return (
                 <div className="create-card" style={{ textAlign: "center", padding: "48px 24px" }}>
-                    <p style={{ color: "var(--lx-coral, #b96864)", fontSize: 14, marginBottom: 12 }}>
-                        ⚠️ Could not save draft: {draftError}
+                    <p style={{ color: "var(--lx-coral, #b96864)", fontSize: 14, marginBottom: 12 }}>{" "}{__msg("⚠️ Could not save draft:")}{" "}{draftError}
                     </p>
                     <button
                         type="button"
@@ -2725,9 +2628,7 @@ function CreateCompetition({ editMode = false }) {
                             setSavedCompetitionId(null);
                             setDraftAttempt((n) => n + 1);   // the auto-save effect depends on this
                         }}
-                    >
-                        Retry
-                    </button>
+                    >{" "}{__msg("Retry")}{" "}</button>
                 </div>
             );
         }
@@ -2761,7 +2662,7 @@ function CreateCompetition({ editMode = false }) {
                 <div className="create-main">
                     <div className="create-content">
                         <div className="create-card">
-                            <h3>Loading competition data...</h3>
+                            <h3>{__msg("Loading competition data...")}</h3>
                         </div>
                     </div>
                 </div>
@@ -2777,27 +2678,27 @@ function CreateCompetition({ editMode = false }) {
                 <Topbar />
                 <main className="create-content">
                     <header className="create-intro">
-                        <div><p className="create-eyebrow"><Sparkles size={13}/> ORGANIZER STUDIO</p>
-                        <h1>{isEditMode ? "Refine your challenge" : "Make room for the next big idea"}<span>.</span></h1>
-                        <p>Bring people, language, and data together. Shape your challenge one step at a time.</p></div>
-                        <button type="button" className="topbar-text-btn" onClick={handleCancel}><ArrowLeft size={15}/> Back to {isEditMode ? "organizer" : "competitions"}</button>
+                        <div><p className="create-eyebrow"><Sparkles size={13}/>{" "}{__msg("ORGANIZER STUDIO")}</p>
+                        <h1>{isEditMode ? __msg("Refine your challenge") : __msg("Make room for the next big idea")}<span>.</span></h1>
+                        <p>{__msg("Bring people, language, and data together. Shape your challenge one step at a time.")}</p></div>
+                        <button type="button" className="topbar-text-btn" onClick={handleCancel}><ArrowLeft size={15}/>{" "}{__msg("Back to")}{" "}{isEditMode ? __msg("organizer") : __msg("competitions")}</button>
                     </header>
                     <div className="create-studio-grid">
                     <aside className="create-guide">
                         <span className="create-guide-icon"><Lightbulb size={21}/></span>
-                        <h2>A great challenge starts with clarity.</h2>
-                        <p>Describe the goal, define the data, and give participants a clear path to their first submission.</p>
-                        <div className="create-guide-current"><span>YOU’RE WORKING ON</span><strong>{wizardSteps[currentStep]?.label}</strong><small>Step {currentStep + 1} of {wizardSteps.length}</small></div>
-                        <p className="create-guide-note">Tracks, phases, and participant data collection are optional. Your setup adapts as you choose.</p>
+                        <h2>{__msg("A great challenge starts with clarity.")}</h2>
+                        <p>{__msg("Describe the goal, define the data, and give participants a clear path to their first submission.")}</p>
+                        <div className="create-guide-current"><span>{__msg("YOU’RE WORKING ON")}</span><strong>{wizardSteps[currentStep]?.label}</strong><small>{__msg("Step")}{" "}{currentStep + 1}{" "}{__msg("of")}{" "}{wizardSteps.length}</small></div>
+                        <p className="create-guide-note">{__msg("Tracks, phases, and participant data collection are optional. Your setup adapts as you choose.")}</p>
                     </aside>
                     <div className="create-wizard">
                     <div className="wizard-head">
                         <div className="wizard-title-row">
                             <h2 ref={stepHeading} tabIndex={-1}>{wizardSteps[currentStep]?.label}</h2>
-                            <span>Step {currentStep + 1} of {wizardSteps.length}</span>
+                            <span>{__msg("Step")}{" "}{currentStep + 1}{" "}{__msg("of")}{" "}{wizardSteps.length}</span>
                         </div>
 
-                        <div className="wizard-progress" role="progressbar" aria-label="Competition setup progress" aria-valuenow={currentStep + 1} aria-valuemin={0} aria-valuemax={wizardSteps.length}>
+                        <div className="wizard-progress" role="progressbar" aria-label={__msg("Competition setup progress")} aria-valuenow={currentStep + 1} aria-valuemin={0} aria-valuemax={wizardSteps.length}>
                             <div className="wizard-progress-fill" style={{ width: `${progressPercent}%` }} />
                         </div>
 
@@ -2816,13 +2717,13 @@ function CreateCompetition({ editMode = false }) {
                                         setCurrentStep(index);
                                     }}
                                 >
-                                    <span className="wizard-step-number">{index < currentStep ? <Check size={11}/> : index + 1}</span>{step.label}
+                                    <span className="wizard-step-number">{index < currentStep ? <Check size={11}/> : index + 1}</span>{__msg(step.label)}
                                 </button>
                             ))}
                         </div>
                     </div>
 
-                    {Object.keys(errors).length > 0 && <p className="create-validation-summary" role="alert">Please review the highlighted fields before continuing.</p>}
+                    {Object.keys(errors).length > 0 && <p className="create-validation-summary" role="alert">{__msg("Please review the highlighted fields before continuing.")}</p>}
                     {renderCurrentStep()}
 
                     <div className="wizard-footer">
@@ -2832,8 +2733,7 @@ function CreateCompetition({ editMode = false }) {
                             onClick={handlePrevious}
                             disabled={currentStep === 0 || submitting}
                         >
-                            <ArrowLeft size={15}/> Previous
-                        </button>
+                            <ArrowLeft size={15}/>{" "}{__msg("Previous")}{" "}</button>
 
                         {currentStep < wizardSteps.length - 1 ? (
                             <button
@@ -2841,8 +2741,7 @@ function CreateCompetition({ editMode = false }) {
                                 className="footer-primary-btn"
                                 onClick={handleNext}
                                 disabled={submitting}
-                            >
-                                Next Step <ArrowRight size={15}/>
+                            >{" "}{__msg("Next Step")}{" "}<ArrowRight size={15}/>
                             </button>
                         ) : (
                             <button
@@ -2852,8 +2751,8 @@ function CreateCompetition({ editMode = false }) {
                                 disabled={submitting}
                             >
                                 {submitting
-                                    ? isEditMode ? "Updating..." : "Creating..."
-                                    : isEditMode ? "Update Competition" : "Create Competition"}
+                                    ? isEditMode ? __msg("Updating...") : __msg("Creating...")
+                                    : isEditMode ? __msg("Update Competition") : __msg("Create Competition")}
                             </button>
                         )}
                     </div>

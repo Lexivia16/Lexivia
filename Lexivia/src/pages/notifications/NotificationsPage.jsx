@@ -1,3 +1,5 @@
+import { relativeTime } from '../../i18n/format.js';
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../../components/Sidebar";
@@ -53,23 +55,12 @@ function typeConfig(type) {
   return TYPE_CONFIG[type] || TYPE_CONFIG.general;
 }
 
-function timeAgo(dateStr) {
-  if (!dateStr) return "";
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const m = Math.floor(diff / 60000);
-  const h = Math.floor(m / 60);
-  const d = Math.floor(h / 24);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m}m ago`;
-  if (h < 24) return `${h}h ago`;
-  if (d === 1) return "yesterday";
-  if (d < 7) return `${d}d ago`;
-  return new Date(dateStr).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-}
+function timeAgo(iso) { return relativeTime(iso); }
 
 // ── Full notification card ────────────────────────────────────────────────────
 
 function NotifCard({ notif, onRead, onDelete, onAction, selected, onSelect }) {
+  useInterfaceLanguage();
   const cfg = typeConfig(notif.type);
   const [actioning, setActioning] = useState(null); // "accept" | "decline" | null
   const navigate = useNavigate();
@@ -117,7 +108,7 @@ function NotifCard({ notif, onRead, onDelete, onAction, selected, onSelect }) {
       <label className="notif-checkbox" onClick={e => e.stopPropagation()}>
         <input
           type="checkbox"
-          aria-label={`Select notification: ${notif.title}`} checked={selected}
+          aria-label={__msg("Select notification: {value0}", {value0: notif.title})} checked={selected}
           onChange={() => onSelect(notif.id)}
         />
       </label>
@@ -134,16 +125,16 @@ function NotifCard({ notif, onRead, onDelete, onAction, selected, onSelect }) {
       <div className="notif-body" onClick={handleNavigate}>
         <div className="notif-meta-row">
           <span className="notif-type-badge" style={{ color: cfg.color, background: cfg.bg }}>
-            {cfg.label}
+            {__msg(cfg.label)}
           </span>
           {notif.actor_name && (
-            <span className="notif-actor">by {notif.actor_name}</span>
+            <span className="notif-actor">{__msg("by")}{" "}{notif.actor_name}</span>
           )}
           <span className="notif-time">{timeAgo(notif.created_at)}</span>
         </div>
 
-        <h4 className="notif-title">{notif.title}</h4>
-        <p className="notif-message">{notif.message}</p>
+        <h4 className="notif-title">{__msg(notif.title)}</h4>
+        <p className="notif-message">{__msg(notif.message)}</p>
 
         {/* Context chips */}
         <div className="notif-context-chips">
@@ -169,7 +160,7 @@ function NotifCard({ notif, onRead, onDelete, onAction, selected, onSelect }) {
               }}
               disabled={!!actioning}
             >
-              {actioning === "accept" ? "Accepting…" : "✓ Accept"}
+              {actioning === "accept" ? __msg("Accepting…") : __msg("✓ Accept")}
             </button>
             <button
               className="action-btn action-decline"
@@ -182,7 +173,7 @@ function NotifCard({ notif, onRead, onDelete, onAction, selected, onSelect }) {
               }}
               disabled={!!actioning}
             >
-              {actioning === "decline" ? "Declining…" : "✕ Decline"}
+              {actioning === "decline" ? __msg("Declining…") : __msg("✕ Decline")}
             </button>
           </div>
         )}
@@ -197,7 +188,7 @@ function NotifCard({ notif, onRead, onDelete, onAction, selected, onSelect }) {
               borderColor: notif.action_taken === "accepted" ? "#b2e4c8" : "#fcc",
             }}
           >
-            {notif.action_taken === "accepted" ? "✓ Accepted" : "✕ Declined"}
+            {notif.action_taken === "accepted" ? __msg("✓ Accepted") : __msg("✕ Declined")}
           </span>
         )}
       </div>
@@ -206,7 +197,7 @@ function NotifCard({ notif, onRead, onDelete, onAction, selected, onSelect }) {
       <div className="notif-controls">
         <button
           className="ctrl-btn"
-          title={notif.is_read ? "Mark as unread" : "Mark as read"}
+          title={notif.is_read ? __msg("Mark as unread") : __msg("Mark as read")}
           onClick={e => { e.stopPropagation(); onRead(notif.id, !notif.is_read); }}
         >
           {notif.is_read ? (
@@ -222,7 +213,7 @@ function NotifCard({ notif, onRead, onDelete, onAction, selected, onSelect }) {
         </button>
         <button
           className="ctrl-btn ctrl-delete"
-          title="Delete notification"
+          title={__msg("Delete notification")}
           onClick={e => { e.stopPropagation(); onDelete(notif.id); }}
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -237,16 +228,17 @@ function NotifCard({ notif, onRead, onDelete, onAction, selected, onSelect }) {
 // ── Empty state ────────────────────────────────────────────────────────────────
 
 function EmptyState({ filtered }) {
+  useInterfaceLanguage();
   return (
     <div className="notif-empty">
       <div className="notif-empty-icon">
         {filtered ? "🔍" : "🔔"}
       </div>
-      <h3>{filtered ? "No matching notifications" : "You're all caught up!"}</h3>
+      <h3>{filtered ? __msg("No matching notifications") : __msg("You're all caught up!")}</h3>
       <p>
         {filtered
-          ? "Try a different filter or check back later."
-          : "Notifications for team invites, competition updates, and more will appear here."}
+          ? __msg("Try a different filter or check back later.")
+          : __msg("Notifications for team invites, competition updates, and more will appear here.")}
       </p>
     </div>
   );
@@ -401,6 +393,7 @@ export default function NotificationsPage() {
 }
 
 export function NotificationsView({model,actions}) {
+  useInterfaceLanguage();
   const {notifs,total,unreadCount,loading,page,filter,unreadOnly,selected,error}=model;
   const {handleMarkAllRead,handleClearAll,setFilter,setUnreadOnly,handleRead,handleBulkDelete,setSelected,handleSelectAll,handleDelete,handleAction,handleSelect,setPage,fetchNotifs}=actions;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -417,24 +410,21 @@ export function NotificationsView({model,actions}) {
           <div className="notif-page-header">
             <div className="notif-page-title-row">
               <div>
-                <p className="notif-eyebrow"><Bell size={13}/> YOUR COMMUNITY · KEEP IN TOUCH</p><h1 className="notif-page-title">The latest from your world<span>.</span></h1>
+                <p className="notif-eyebrow"><Bell size={13}/>{" "}{__msg("YOUR COMMUNITY · KEEP IN TOUCH")}</p><h1 className="notif-page-title">{__msg("The latest from your world")}<span>.</span></h1>
                 <p className="notif-page-sub">
                   {unreadCount > 0
-                    ? <><strong>{unreadCount}</strong> unread · {total} total</>
-                    : <>{total} notification{total !== 1 ? "s" : ""}</>}
+                    ? <><strong>{unreadCount}</strong>{" "}{__msg("unread ·")}{" "}{total}{" "}{__msg("total")}</>
+                    : <>{total}{" "}{__msg("notification")}{total !== 1 ? "s" : ""}</>}
                 </p>
               </div>
 
               <div className="notif-header-actions">
                 {unreadCount > 0 && (
                   <button className="hdr-btn hdr-btn-secondary" onClick={handleMarkAllRead}>
-                    <CheckCheck size={15}/> Mark all read
-                  </button>
+                    <CheckCheck size={15}/>{" "}{__msg("Mark all read")}{" "}</button>
                 )}
                 {total > 0 && (
-                  <button className="hdr-btn hdr-btn-danger" onClick={handleClearAll}>
-                    🗑 Clear all
-                  </button>
+                  <button className="hdr-btn hdr-btn-danger" onClick={handleClearAll}>{" "}{__msg("🗑 Clear all")}{" "}</button>
                 )}
               </div>
             </div>
@@ -445,16 +435,14 @@ export function NotificationsView({model,actions}) {
                 <button
                   aria-pressed={filter === "all"} className={`filter-tab${filter === "all" ? " active" : ""}`}
                   onClick={() => setFilter("all")}
-                >
-                  All
-                </button>
+                >{" "}{__msg("All")}{" "}</button>
                 {Object.entries(TYPE_CONFIG).map(([key, cfg]) => (
                   <button
                     key={key}
                     aria-pressed={filter === key} className={`filter-tab${filter === key ? " active" : ""}`}
                     onClick={() => setFilter(key)}
                   >
-                    {cfg.icon} {cfg.label}
+                    {cfg.icon} {__msg(cfg.label)}
                   </button>
                 ))}
               </div>
@@ -464,29 +452,21 @@ export function NotificationsView({model,actions}) {
                   type="checkbox"
                   checked={unreadOnly}
                   onChange={e => setUnreadOnly(e.target.checked)}
-                />
-                Unread only
-              </label>
+                />{" "}{__msg("Unread only")}{" "}</label>
             </div>
           </div>
 
-          {error && <div className="notif-request-error" role="alert">{error}<button type="button" onClick={() => fetchNotifs()}><RefreshCw size={14}/> Try again</button></div>}
+          {error && <div className="notif-request-error" role="alert">{__msg(error)}<button type="button" onClick={() => fetchNotifs()}><RefreshCw size={14}/>{" "}{__msg("Try again")}</button></div>}
           {/* ── Bulk action bar ─────────────────────────────────────────── */}
           {selected.size > 0 && (
             <div className="bulk-bar">
-              <span className="bulk-count">{selected.size} selected</span>
+              <span className="bulk-count">{selected.size}{" "}{__msg("selected")}</span>
               <button className="bulk-btn" onClick={() => {
                 [...selected].forEach(id => handleRead(id, true));
                 setSelected(new Set());
-              }}>
-                Mark read
-              </button>
-              <button className="bulk-btn bulk-btn-danger" onClick={handleBulkDelete}>
-                Delete selected
-              </button>
-              <button className="bulk-btn" onClick={() => setSelected(new Set())}>
-                Cancel
-              </button>
+              }}>{" "}{__msg("Mark read")}{" "}</button>
+              <button className="bulk-btn bulk-btn-danger" onClick={handleBulkDelete}>{" "}{__msg("Delete selected")}{" "}</button>
+              <button className="bulk-btn" onClick={() => setSelected(new Set())}>{" "}{__msg("Cancel")}{" "}</button>
             </div>
           )}
 
@@ -501,7 +481,7 @@ export function NotificationsView({model,actions}) {
                     checked={selected.size === notifs.length && notifs.length > 0}
                     onChange={handleSelectAll}
                   />
-                  <span>Select all on this page</span>
+                  <span>{__msg("Select all on this page")}</span>
                 </label>
               </div>
             )}
@@ -535,24 +515,20 @@ export function NotificationsView({model,actions}) {
           {!loading && total > PAGE_SIZE && (
             <div className="notif-pagination">
               <span className="pagination-info">
-                {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total}
+                {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)}{" "}{__msg("of")}{" "}{total}
               </span>
               <div className="pagination-controls">
                 <button
                   className="pag-btn"
                   disabled={page === 1}
                   onClick={() => setPage(p => p - 1)}
-                >
-                  ‹ Prev
-                </button>
-                <span className="pag-current">Page {page} of {totalPages}</span>
+                >{" "}{__msg("‹ Prev")}{" "}</button>
+                <span className="pag-current">{__msg("Page")}{" "}{page}{" "}{__msg("of")}{" "}{totalPages}</span>
                 <button
                   className="pag-btn"
                   disabled={page === totalPages}
                   onClick={() => setPage(p => p + 1)}
-                >
-                  Next ›
-                </button>
+                >{" "}{__msg("Next ›")}{" "}</button>
               </div>
             </div>
           )}

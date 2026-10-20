@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 import { useEffect, useMemo, useState } from 'react';
 import Modal from '../../components/Modal';
 
@@ -49,6 +50,7 @@ function DefaultPicturePreview({ name }) {
 }
 
 export default function CreateTeamModal({ isOpen, onClose, onCreated }) {
+  useInterfaceLanguage();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [logoFile, setLogoFile] = useState(null);
@@ -172,19 +174,19 @@ export default function CreateTeamModal({ isOpen, onClose, onCreated }) {
   }
 
   return (
-    <Modal className="team-create-dialog" title="Start something together" subtitle="Give your team a name, a shared purpose, and a place to begin." onClose={() => {if (!saving) onClose();}}>
+    <Modal className="team-create-dialog" title={__msg("Start something together")} subtitle={__msg("Give your team a name, a shared purpose, and a place to begin.")} onClose={() => {if (!saving) onClose();}}>
         <div className="create-logo-row">
           <div className="create-logo-preview">
             {previewUrl ? (
-              <img src={previewUrl} alt="Team preview" />
+              <img src={previewUrl} alt={__msg("Team preview")} />
             ) : (
               <DefaultPicturePreview name={name} />
             )}
           </div>
 
           <div className="create-logo-actions">
-            <div className="create-logo-title">Team picture</div>
-            <div className="create-logo-subtitle">Optional. Used on team cards and the detail page.</div>
+            <div className="create-logo-title">{__msg("Team picture")}</div>
+            <div className="create-logo-subtitle">{__msg("Optional. Used on team cards and the detail page.")}</div>
             <div className="create-logo-buttons">
               <label className="create-logo-upload">
                 <input
@@ -192,26 +194,24 @@ export default function CreateTeamModal({ isOpen, onClose, onCreated }) {
                   accept="image/png,image/jpeg,image/webp"
                   onChange={handlePickLogo}
                 />
-                {logoFile ? 'Change picture' : 'Add picture'}
+                {logoFile ? __msg("Change picture") : __msg("Add picture")}
               </label>
 
               {logoFile && (
-                <button className="create-logo-remove" type="button" onClick={() => setLogoFile(null)}>
-                  Remove
-                </button>
+                <button className="create-logo-remove" type="button" onClick={() => setLogoFile(null)}>{" "}{__msg("Remove")}{" "}</button>
               )}
             </div>
-            <span className="create-logo-help">PNG, JPG, or WEBP. Max 2MB.</span>
+            <span className="create-logo-help">{__msg("PNG, JPG, or WEBP. Max 2MB.")}</span>
           </div>
         </div>
 
         <div className="create-field">
-          <label htmlFor="team-create-name">Team name</label>
+          <label htmlFor="team-create-name">{__msg("Team name")}</label>
           <input
             id="team-create-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Enter team name"
+            placeholder={__msg("Enter team name")}
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleCreate();
             }}
@@ -219,22 +219,20 @@ export default function CreateTeamModal({ isOpen, onClose, onCreated }) {
         </div>
 
         <div className="create-field">
-          <label htmlFor="team-create-description">Description</label>
+          <label htmlFor="team-create-description">{__msg("Description")}</label>
           <textarea id="team-create-description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Describe your team..."
+            placeholder={__msg("Describe your team...")}
           />
         </div>
 
-        {error && <div className="create-error" role="alert">{error}</div>}
+        {error && <div className="create-error" role="alert">{__msg(error)}</div>}
 
         <div className="create-actions">
-          <button className="create-cancel" type="button" onClick={onClose} disabled={saving}>
-            Cancel
-          </button>
+          <button className="create-cancel" type="button" onClick={onClose} disabled={saving}>{" "}{__msg("Cancel")}{" "}</button>
           <button className="create-submit" type="button" onClick={handleCreate} disabled={saving || !name.trim()}>
-            {saving ? 'Creating…' : 'Create'}
+            {saving ? __msg("Creating…") : __msg("Create")}
           </button>
         </div>
     </Modal>

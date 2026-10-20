@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 /**
  * Leaderboard.jsx
  *
@@ -170,7 +171,7 @@ function IconWarning({ size = 28 }) {
 function fmtDate(iso) {
     if (!iso) return "—";
     try {
-        return new Date(iso).toLocaleString(undefined, {
+        return new Date(iso).toLocaleString(document.documentElement.lang, {
             month: "short", day: "numeric",
             hour: "2-digit", minute: "2-digit",
         });
@@ -214,6 +215,7 @@ function ScoreBar({ score, maxScore, higherIsBetter }) {
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 function Leaderboard() {
+  useInterfaceLanguage();
     const { competitionId } = useParams();
     const navigate = useNavigate();
 
@@ -277,7 +279,7 @@ function Leaderboard() {
 
                     <div className="lb-loading">
                         <span className="lb-spinner" />
-                        <p>Loading leaderboard…</p>
+                        <p>{__msg("Loading leaderboard…")}</p>
                     </div>
                 </div>
             </div>
@@ -297,10 +299,10 @@ function Leaderboard() {
 
                     <div className="lb-error">
                         <IconWarning size={28} />
-                        <p>Your session has expired.</p>
+                        <p>{__msg("Your session has expired.")}</p>
                         <div style={{ display: "flex", gap: 10 }}>
-                            <button className="lb-btn lb-btn--ghost" onClick={() => fetchLeaderboard()}>Retry</button>
-                            <button className="lb-btn lb-btn--primary" onClick={clearAuthAndGoLogin}>Log in again</button>
+                            <button className="lb-btn lb-btn--ghost" onClick={() => fetchLeaderboard()}>{__msg("Retry")}</button>
+                            <button className="lb-btn lb-btn--primary" onClick={clearAuthAndGoLogin}>{__msg("Log in again")}</button>
                         </div>
                     </div>
                 </div>
@@ -322,8 +324,8 @@ function Leaderboard() {
 
                     <div className="lb-error">
                         <IconWarning size={28} />
-                        <p>{error}</p>
-                        <button className="lb-btn lb-btn--ghost" onClick={() => fetchLeaderboard()}>Retry</button>
+                        <p>{__msg(error)}</p>
+                        <button className="lb-btn lb-btn--ghost" onClick={() => fetchLeaderboard()}>{__msg("Retry")}</button>
                     </div>
                 </div>
             </div>
@@ -345,6 +347,7 @@ function Leaderboard() {
 }
 
 export function LeaderboardView({bindings, sidebar=null}) {
+  useInterfaceLanguage();
     const {competitionId, competitionTitle, primaryMetric, higherIsBetter, navigate, fetchLeaderboard, myRank, entries, lastUpdated, maxScore} = bindings;
     return (
         <div className="lb-root">
@@ -364,20 +367,17 @@ export function LeaderboardView({bindings, sidebar=null}) {
                     {/* ── Header ── */}
                     <div className="lb-page-header">
                         <div className="lb-page-header-left">
-                            <div className="lb-page-eyebrow">COMPETITION</div>
+                            <div className="lb-page-eyebrow">{__msg("COMPETITION")}</div>
                             <h1 className="lb-page-title">
-                                <span className="lb-title-icon"><IconTrophy size={18} /></span>
-                                Leaderboard
-                            </h1>
+                                <span className="lb-title-icon"><IconTrophy size={18} /></span>{" "}{__msg("Leaderboard")}{" "}</h1>
                             {competitionTitle && (
                                 <div className="lb-competition-name">{competitionTitle}</div>
                             )}
                             <div className="lb-header-chips">
-                                <span className="lb-metric-chip">
-                                    Metric: <strong>{primaryMetric}</strong>
+                                <span className="lb-metric-chip">{" "}{__msg("Metric:")}{" "}<strong>{primaryMetric}</strong>
                                 </span>
                                 <span className={`lb-order-chip ${higherIsBetter ? "lb-order-chip--higher" : "lb-order-chip--lower"}`}>
-                                    {higherIsBetter ? "↑ Higher is better" : "↓ Lower is better"}
+                                    {higherIsBetter ? __msg("↑ Higher is better") : __msg("↓ Lower is better")}
                                 </span>
                             </div>
                         </div>
@@ -387,12 +387,11 @@ export function LeaderboardView({bindings, sidebar=null}) {
                                 className="lb-btn lb-btn--outline"
                                 onClick={() => navigate(`/competitions/${competitionId}/experiment-registry`)}
                             >
-                                <IconChevronLeft /> Experiments
-                            </button>
+                                <IconChevronLeft />{" "}{__msg("Experiments")}{" "}</button>
                             <button
                                 className="lb-btn lb-btn--outline"
                                 onClick={() => fetchLeaderboard()}
-                                title="Refresh"
+                                title={__msg("Refresh")}
                             >
                                 <IconRefresh />
                             </button>
@@ -403,7 +402,7 @@ export function LeaderboardView({bindings, sidebar=null}) {
                     {myRank && (
                         <div className="lb-my-rank-banner">
                             <div className="lb-my-rank-left">
-                                <span className="lb-my-rank-label">Your Rank</span>
+                                <span className="lb-my-rank-label">{__msg("Your Rank")}</span>
                                 <span className="lb-my-rank-num">
                                     {myRank <= 3 ? <MedalIcon rank={myRank} /> : `#${myRank}`}
                                 </span>
@@ -420,7 +419,7 @@ export function LeaderboardView({bindings, sidebar=null}) {
                                         <div className="lb-my-rank-team">
                                             {entries.find((e) => e.is_me)?.team_name
                                                 ? <><IconUsers size={11} /> {entries.find((e) => e.is_me).team_name}</>
-                                                : <span className="lb-solo-tag">Solo participant</span>}
+                                                : <span className="lb-solo-tag">{__msg("Solo participant")}</span>}
                                         </div>
                                     </>
                                 )}
@@ -432,23 +431,23 @@ export function LeaderboardView({bindings, sidebar=null}) {
                     <div className="lb-stats-strip">
                         <div className="lb-stat">
                             <span className="lb-stat-num">{entries.length}</span>
-                            <span className="lb-stat-lbl">Teams / Participants</span>
+                            <span className="lb-stat-lbl">{__msg("Teams / Participants")}</span>
                         </div>
                         <div className="lb-stat">
                             <span className="lb-stat-num">{entries[0] ? fmtScore(entries[0].score) : "—"}</span>
-                            <span className="lb-stat-lbl">Best Score</span>
+                            <span className="lb-stat-lbl">{__msg("Best Score")}</span>
                         </div>
                         <div className="lb-stat">
                             <span className="lb-stat-num">
                                 {lastUpdated
-                                    ? lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                                    ? lastUpdated.toLocaleTimeString(document.documentElement.lang, { hour: "2-digit", minute: "2-digit" })
                                     : "—"}
                             </span>
-                            <span className="lb-stat-lbl">Last Updated</span>
+                            <span className="lb-stat-lbl">{__msg("Last Updated")}</span>
                         </div>
                         <div className="lb-stat">
                             <span className="lb-stat-num">{primaryMetric}</span>
-                            <span className="lb-stat-lbl">Primary Metric</span>
+                            <span className="lb-stat-lbl">{__msg("Primary Metric")}</span>
                         </div>
                     </div>
 
@@ -456,15 +455,12 @@ export function LeaderboardView({bindings, sidebar=null}) {
                     {entries.length === 0 ? (
                         <div className="lb-empty">
                             <div className="lb-empty-icon"><IconTrophy size={26} /></div>
-                            <div className="lb-empty-title">No submissions yet</div>
-                            <p className="lb-empty-sub">
-                                Be the first to submit a model from the{" "}
+                            <div className="lb-empty-title">{__msg("No submissions yet")}</div>
+                            <p className="lb-empty-sub">{" "}{__msg("Be the first to submit a model from the")}{" "}
                                 <button
                                     className="lb-link"
                                     onClick={() => navigate(`/competitions/${competitionId}/experiment-registry`)}
-                                >
-                                    Experiment Registry
-                                </button>.
+                                >{" "}{__msg("Experiment Registry")}{" "}</button>.
                             </p>
                         </div>
                     ) : (
@@ -472,12 +468,12 @@ export function LeaderboardView({bindings, sidebar=null}) {
                             <table className="lb-table">
                                 <thead>
                                     <tr>
-                                        <th className="lb-th lb-th--rank">Rank</th>
-                                        <th className="lb-th">Team / Participant</th>
-                                        <th className="lb-th lb-th--score">Score ({primaryMetric})</th>
+                                        <th className="lb-th lb-th--rank">{__msg("Rank")}</th>
+                                        <th className="lb-th">{__msg("Team / Participant")}</th>
+                                        <th className="lb-th lb-th--score">{__msg("Score (")}{primaryMetric})</th>
                                         <th className="lb-th lb-th--bar" />
-                                        <th className="lb-th">Model</th>
-                                        <th className="lb-th">Submitted</th>
+                                        <th className="lb-th">{__msg("Model")}</th>
+                                        <th className="lb-th">{__msg("Submitted")}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -500,12 +496,12 @@ export function LeaderboardView({bindings, sidebar=null}) {
                                                                 <span className="lb-team-icon"><IconUsers size={11} /></span>
                                                             )}
                                                             {entry.team_name || entry.user_name}
-                                                            {entry.is_me && <span className="lb-you-tag"> (you)</span>}
+                                                            {entry.is_me && <span className="lb-you-tag">{" "}{__msg("(you)")}</span>}
                                                         </div>
                                                         {entry.team_name ? (
-                                                            <div className="lb-participant-sub">submitted by {entry.user_name}</div>
+                                                            <div className="lb-participant-sub">{__msg("submitted by")}{" "}{entry.user_name}</div>
                                                         ) : (
-                                                            <div className="lb-participant-sub lb-participant-sub--solo">Solo participant</div>
+                                                            <div className="lb-participant-sub lb-participant-sub--solo">{__msg("Solo participant")}</div>
                                                         )}
                                                     </div>
                                                 </div>
@@ -529,9 +525,7 @@ export function LeaderboardView({bindings, sidebar=null}) {
                         </div>
                     )}
 
-                    <div className="lb-table-footer">
-                        Auto-refreshes every 30 seconds · {entries.length} participant{entries.length !== 1 ? "s" : ""} · Metric: {primaryMetric} ({higherIsBetter ? "higher" : "lower"} is better)
-                    </div>
+                    <div className="lb-table-footer">{" "}{__msg("Auto-refreshes every 30 seconds ·")}{" "}{entries.length}{" "}{__msg("participant")}{entries.length !== 1 ? "s" : ""}{" "}{__msg("· Metric:")}{" "}{primaryMetric} ({higherIsBetter ? __msg("higher") : __msg("lower")}{" "}{__msg("is better)")}{" "}</div>
                 </div>
             </div>
         </div>

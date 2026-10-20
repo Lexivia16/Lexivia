@@ -1,3 +1,4 @@
+import { t as __msg, useLanguage as useInterfaceLanguage } from './i18n/index.js';
 import {
   BrowserRouter,
   Routes,
@@ -45,6 +46,7 @@ import DatasetOverview from "./pages/DatasetOverview";
 import "./index.css";
 
 function SimplePage({ title, subtitle }) {
+  useInterfaceLanguage();
   return (
     <div style={{ display: "flex", minHeight: "100vh", background: "var(--lx-teal-soft, #f7f8fc)" }}>
       <Sidebar />
@@ -60,8 +62,7 @@ function SimplePage({ title, subtitle }) {
               fontWeight: 700,
             }}
           >
-            {title} page is working.
-          </div>
+            {__msg(title)}{" "}{__msg("page is working.")}{" "}</div>
         </div>
       </div>
     </div>
@@ -69,6 +70,7 @@ function SimplePage({ title, subtitle }) {
 }
 
 function CompetitionSimplePage({ title, description }) {
+  useInterfaceLanguage();
   const { competitionId } = useParams();
 
   return (
@@ -102,9 +104,7 @@ function CompetitionSimplePage({ title, description }) {
                 fontWeight: 700,
                 margin: "0 0 8px",
               }}
-            >
-              Competition Workspace
-            </p>
+            >{" "}{__msg("Competition Workspace")}{" "}</p>
 
             <h1
               style={{
@@ -113,7 +113,7 @@ function CompetitionSimplePage({ title, description }) {
                 margin: "0 0 10px",
               }}
             >
-              {title}
+              {__msg(title)}
             </h1>
 
             <p
@@ -124,7 +124,7 @@ function CompetitionSimplePage({ title, description }) {
                 lineHeight: 1.6,
               }}
             >
-              {description}
+              {__msg(description)}
             </p>
           </div>
         </main>
@@ -148,6 +148,7 @@ function PublicOnlyRoute() {
 }
 
 function App() {
+  useInterfaceLanguage();
   return (
     <BrowserRouter>
       <Routes>
@@ -232,8 +233,8 @@ function App() {
             path="/competitions/:competitionId/documentation"
             element={
               <CompetitionSimplePage
-                title="Documentation"
-                description="Competition documentation, rules, dataset notes, and instructions will appear here."
+                title={__msg("Documentation")}
+                description={__msg("Competition documentation, rules, dataset notes, and instructions will appear here.")}
               />
             }
           />
@@ -242,8 +243,8 @@ function App() {
             path="/competitions/:competitionId/settings"
             element={
               <CompetitionSimplePage
-                title="Settings"
-                description="Competition-specific settings will appear here."
+                title={__msg("Settings")}
+                description={__msg("Competition-specific settings will appear here.")}
               />
             }
           />
