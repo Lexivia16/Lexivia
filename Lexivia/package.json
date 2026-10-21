@@ -9,6 +9,7 @@
     "test:theme": "node --test scripts/theme.test.mjs",
     "test:language": "node --test scripts/language.test.mjs",
     "audit:language": "node scripts/audit-localization.mjs --check",
+    "test:organizer": "node --test scripts/organizer.test.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },

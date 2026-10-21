@@ -2,6 +2,11 @@ import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.j
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
+import Topbar from "../components/Topbar";
+import Modal from "../components/Modal";
+import { notify } from "../components/Notify";
+import { ArrowLeft, ArrowUpRight, Users, Database, Trophy, FileCheck2, Pencil, Trash2, ShieldCheck, AlertCircle, LoaderCircle, Layers3 } from "lucide-react";
+import { loadOrganizerDashboard } from './organizerDashboardData.js';
 import TeamsModal from "../components/organizer/TeamsModal";
 import JoinRequestsModal from "../components/organizer/JoinRequestsModal";
 import SubmissionsModal from "../components/organizer/SubmissionsModal";
@@ -169,6 +174,8 @@ function OrganizerDashboard() {
     const [competition, setCompetition] = useState(null);
     const [monitoring, setMonitoring] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
+    const [retry, setRetry] = useState(0);
 
     const [datasets, setDatasets] = useState([]);
     const [, setDatasetsLoading] = useState(false);
@@ -324,15 +331,11 @@ function OrganizerDashboard() {
                     .then((r) => r.json()).then(setMonitoring).catch(() => {});
             }
         } catch (error) {
-            alert(error.message);
+            notify.error("Could not update request", error.message);
         }
     };
 
     async function handleDeleteCompetition() {
-        const confirmDelete = window.confirm("Are you sure you want to delete this competition?");
-
-        if (!confirmDelete) return;
-
         try {
             const res = await fetch(`${API}/competitions/${competitionId}`, {
                 method: "DELETE",
@@ -346,85 +349,73 @@ function OrganizerDashboard() {
                 throw new Error(error.detail || "Delete failed");
             }
 
-            alert("Competition deleted successfully.");
+            notify.success("Competition deleted successfully.");
             navigate("/competitions?tab=organizing");
         } catch (error) {
             console.error(error);
-            alert(error.message || "Could not delete competition.");
+            throw error;
         }
     }
 
     useEffect(() => {
+        const controller = new AbortController();
+        setLoading(true);
+        setLoadError(null);
+        setCompetition(null);
+        setMonitoring(null);
+        setPanel(null);
         if (!token) {
-            navigate("/login");
-            return;
+            setLoadError({kind:'session',message:'Session expired. Please log in again.'});
+            setLoading(false);
+            return () => controller.abort();
         }
-
-        async function loadDashboard() {
-            try {
-                const [competitionRes, monitoringRes] = await Promise.all([
-                    fetch(`${API}/competitions/${competitionId}`, {
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                    }),
-                    fetch(`${API}/competitions/${competitionId}/monitoring`, {
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                    }),
-                ]);
-
-                if (!competitionRes.ok) {
-                    throw new Error("Competition not found");
-                }
-
-                const competitionData = await competitionRes.json();
-                const monitoringData = await monitoringRes.json();
-
-                if (monitoringData.is_organizer !== true) {
-                    alert("Only the organizer can access this dashboard.");
-                    navigate(`/competitions/${competitionId}`);
-                    return;
-                }
-
-                setCompetition(competitionData);
-                setMonitoring(monitoringData);
-
-                fetchDatasets();
-                fetchJoinRequests();
-                fetchTeams();
-                fetchSubmissions();
-                if (competitionData.data_collection_enabled) fetchAnnotationStats();
-            } catch (error) {
-                console.error(error);
-                alert("Could not load organizer dashboard.");
-                navigate("/competitions");
-            } finally {
-                setLoading(false);
-            }
-        }
-
-        loadDashboard();
-    }, [competitionId, navigate, token, fetchDatasets, fetchJoinRequests, fetchTeams, fetchSubmissions, fetchAnnotationStats]);
+        loadOrganizerDashboard((url,options)=>fetch(url,{...options,headers:{Authorization: 'Bearer '+token}}),API,competitionId,controller.signal)
+          .then(({competition,monitoring})=>{
+            if (controller.signal.aborted) return;
+            setCompetition(competition);
+            setMonitoring(monitoring);
+            fetchDatasets(); fetchJoinRequests(); fetchTeams(); fetchSubmissions();
+            if (competition.data_collection_enabled) fetchAnnotationStats();
+          }).catch(error=>{
+            if (!controller.signal.aborted) setLoadError({kind:error.kind || 'error',message:error.kind ? error.message : 'Could not load organizer dashboard.'});
+          }).finally(()=>{if (!controller.signal.aborted) setLoading(false);});
+        return () => controller.abort();
+    }, [competitionId, token, retry, fetchDatasets, fetchJoinRequests, fetchTeams, fetchSubmissions, fetchAnnotationStats]);
 
     useEffect(() => {
-        if (!token) return;
-
+        if (!token || !competition || loadError) return;
+        const controller = new AbortController();
         const interval = setInterval(() => {
-            fetch(`${API}/competitions/${competitionId}/monitoring`, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            })
-                .then((res) => res.json())
-                .then(setMonitoring)
-                .catch(() => {});
-        }, 10000);
+            loadOrganizerDashboard((url,options)=>fetch(url,{...options,headers:{Authorization: 'Bearer '+token}}),API,competitionId,controller.signal)
+              .then(({monitoring})=>{if (!controller.signal.aborted) setMonitoring(monitoring);})
+              .catch(error=>{
+                if (!controller.signal.aborted && ['session','access','missing'].includes(error.kind)) {
+                    setLoadError({kind:error.kind,message:error.message}); setPanel(null);
+                }
+              });
+        },10000);
+        return () => {controller.abort();clearInterval(interval);};
+    }, [competitionId, token, competition, loadError]);
 
-        return () => clearInterval(interval);
-    }, [competitionId, token]);
+    return <OrganizerDashboardView competitionId={competitionId} competition={competition} monitoring={monitoring} loading={loading} loadError={loadError}
+      onRetry={()=>setRetry(value=>value+1)} joinRequests={joinRequests} annotationStats={annotationStats} panel={panel} setPanel={setPanel}
+      teamsData={teamsData} teamsLoading={teamsLoading} requestsLoading={requestsLoading} datasets={datasets} submissions={submissions} submissionsLoading={submissionsLoading}
+      onJoinRequestAction={handleJoinRequestAction} onDelete={handleDeleteCompetition}/>;
+}
 
+export function OrganizerDashboardView({competitionId,competition,monitoring,loading=false,loadError=null,onRetry=()=>{},joinRequests=[],annotationStats=null,panel=null,setPanel=()=>{},teamsData=null,teamsLoading=false,requestsLoading=false,datasets=[],submissions=[],submissionsLoading=false,onJoinRequestAction=()=>{},onDelete=async()=>{}}) {
+    useInterfaceLanguage();
+    const navigate=useNavigate();
+    const [deleteOpen,setDeleteOpen]=useState(false);
+    const [deleting,setDeleting]=useState(false);
+    const [deleteError,setDeleteError]=useState('');
+    const closeDelete=()=>{if (!deleting) {setDeleteOpen(false);setDeleteError('');}};
+    async function confirmDelete() {
+      setDeleting(true);setDeleteError('');
+      try {await onDelete();setDeleteOpen(false);}
+      catch(error){setDeleteError(error.message || 'Could not delete competition.');}
+      finally{setDeleting(false);}
+    }
     const timelineItems = useMemo(() => {
         if (!competition) return [];
         const cfg = competition.task_config || {};
@@ -441,18 +432,16 @@ function OrganizerDashboard() {
         ].filter(item => item.detail);
     }, [competition]);
 
-    if (loading) {
-        return (
-            <div className="organizer-layout">
-                <Sidebar />
-                <main className="organizer-main">
-                    <p className="organizer-loading">{__msg("Loading organizer dashboard...")}</p>
-                </main>
-            </div>
-        );
+    if (loading || loadError || !competition || !monitoring) {
+      const kind=loadError?.kind;
+      const title=loading?'Loading organizer dashboard...':kind==='access'?'Organizer access required':kind==='session'?'Please sign in again':kind==='missing'?'Competition not found':'Could not load organizer dashboard';
+      return <div className="organizer-layout organizer-refresh"><Sidebar/><div className="organizer-workspace"><Topbar/><main className="organizer-main"><section className="organizer-state" role={loading?'status':'alert'}>
+        <span className="organizer-state-icon">{loading?<LoaderCircle className="organizer-spin" size={28}/>:kind==='access'?<ShieldCheck size={28}/>:<AlertCircle size={28}/>}</span>
+        <span className="organizer-eyebrow">{__msg('ORGANIZER WORKSPACE')}</span><h1>{__msg(title)}</h1>
+        <p>{__msg(loadError?.message || (loading?'Getting your competition workspace ready.':'Could not load organizer dashboard.'))}</p>
+        {!loading && <div className="organizer-state-actions">{kind==='session'?<button className="organizer-primary" onClick={()=>navigate('/login')}>{__msg('Log in')}</button>:kind==='error'?<button className="organizer-primary" onClick={onRetry}>{__msg('Try again')}</button>:null}<button onClick={()=>navigate(kind==='access' ? '/competitions/'+competitionId : '/competitions')}>{__msg(kind==='access'?'Public page':'Back to competitions')}</button></div>}
+      </section></main></div></div>;
     }
-
-    if (!competition || !monitoring) return null;
 
     const manual = competition.join_method === "manual";
     const pending = joinRequests.length;
@@ -487,13 +476,14 @@ function OrganizerDashboard() {
     const hasConfiguredOverview = hasStructure || showEligibility || showEvaluation || timelineItems.length > 0;
 
     return (
-        <div className="organizer-layout">
+        <div className="organizer-layout organizer-refresh">
             <Sidebar />
-
+            <div className="organizer-workspace"><Topbar/>
             <main className="organizer-main">
                 <section className="organizer-header">
                     <div>
-                        <button className="back-btn" type="button" onClick={() => navigate("/competitions?tab=organizing")}>{" "}{__msg("← Back to Competitions")}{" "}</button>
+                        <button className="back-btn" type="button" onClick={() => navigate("/competitions?tab=organizing")}><ArrowLeft size={15}/>{__msg("Back to competitions")}</button>
+                        <p className="organizer-eyebrow">{__msg('ORGANIZER WORKSPACE')}</p>
                         <div className="organizer-title-row">
                             <h1>{competition.title}</h1>
                             <span className="badge badge-open">{__msg(competition.status)}</span>
@@ -503,9 +493,9 @@ function OrganizerDashboard() {
                     </div>
 
                     <div className="organizer-actions">
-                        <button type="button" onClick={() => navigate(`/competitions/${competitionId}`)}>{__msg("Public page")}</button>
-                        <button type="button" onClick={() => navigate(`/edit-competition/${competitionId}`, { state: { competition } })}>{" "}{__msg("Edit Competition")}{" "}</button>
-                        <button type="button" className="danger" onClick={handleDeleteCompetition}>{__msg("Delete")}</button>
+                        <button type="button" onClick={() => navigate(`/competitions/${competitionId}`)}>{__msg("Public page")}<ArrowUpRight size={15}/></button>
+                        <button type="button" className="organizer-primary" onClick={() => navigate(`/edit-competition/${competitionId}`, { state: { competition } })}><Pencil size={14}/>{__msg("Edit Competition")}</button>
+                        <button type="button" className="danger" onClick={()=>setDeleteOpen(true)}><Trash2 size={14}/>{__msg("Delete")}</button>
                     </div>
                 </section>
 
@@ -516,7 +506,9 @@ function OrganizerDashboard() {
                 )}
 
                 <section className="stat-grid">
-                    {cards.map((c) => (
+                    {cards.map((c) => {
+                        const Icon=({people:Users,teams:Layers3,requests:FileCheck2,data:Database,subs:FileCheck2,prize:Trophy})[c.key];
+                        return (
                         <button
                             key={c.key}
                             type="button"
@@ -524,11 +516,11 @@ function OrganizerDashboard() {
                             className={`stat-card ${c.open ? "clickable" : ""} ${c.alert ? "stat-alert" : ""}`}
                             onClick={() => c.open && setPanel(c.open)}
                         >
-                            <span>{c.label.toUpperCase()}</span>
+                            <div className="organizer-stat-head"><span>{__msg(c.label)}</span><span className="organizer-stat-icon"><Icon size={20}/></span></div>
                             <strong>{c.value}</strong>
-                            <p>{__msg(c.note)}</p>
+                            <div className="organizer-stat-foot"><p>{__msg(c.note)}</p>{c.open && <ArrowUpRight size={15}/>}</div>
                         </button>
-                    ))}
+                    );})}
                 </section>
 
                 {collectionEnabled && annotationTotals && (
@@ -610,15 +602,15 @@ function OrganizerDashboard() {
 
                     <TopPerformersPanel competitionId={competitionId} hasSubmissions={monitoring.submissions_count > 0} />
                 </section>
-            </main>
+            </main></div>
 
             {(panel === "teams" || panel === "people") && (
                 <TeamsModal competition={competition} teamsData={teamsData} loading={teamsLoading}
-                    initialTab={panel === "people" ? "people" : __msg("teams")} onClose={() => setPanel(null)} />
+                    initialTab={panel === "people" ? "people" : "teams"} onClose={() => setPanel(null)} />
             )}
             {panel === "requests" && (
                 <JoinRequestsModal requests={joinRequests} loading={requestsLoading}
-                    onAction={handleJoinRequestAction} onClose={() => setPanel(null)} />
+                    onAction={onJoinRequestAction} onClose={() => setPanel(null)} />
             )}
             {panel === "data" && (
                 <DataModal competition={competition} competitionId={competitionId} monitoring={monitoring}
@@ -627,6 +619,10 @@ function OrganizerDashboard() {
             {panel === "submissions" && (
                 <SubmissionsModal submissions={submissions} loading={submissionsLoading} onClose={() => setPanel(null)} />
             )}
+            {deleteOpen && <Modal className="organizer-dialog" title={__msg('Delete competition?')} onClose={closeDelete} dismissible={!deleting} footer={<><button className="organizer-secondary" disabled={deleting} onClick={closeDelete}>{__msg('Cancel')}</button><button className="organizer-delete-confirm" disabled={deleting} onClick={confirmDelete}>{deleting?__msg('Deleting…'):__msg('Delete competition')}</button></>}>
+              <span className="organizer-delete-icon"><Trash2 size={24}/></span><p>{__msg('Delete "{name}" and its competition data? This cannot be undone.',{name:competition.title})}</p>
+              {deleteError && <p role="alert" className="organizer-dialog-error">{__msg(deleteError)}</p>}
+            </Modal>}
         </div>
     );
 }
