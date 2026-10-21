@@ -40,7 +40,7 @@ import {
   formatDate,
   taskLabel,
   labelColor,
-} from "./datasetHubShared";
+} from "./Datasethubshared";
 
 // ── Styles ───────────────────────────────────────────────────────────────────
 
@@ -815,6 +815,7 @@ export default function DatasetDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [exporting, setExporting] = useState(null);
+  const [includeAudio, setIncludeAudio] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -835,7 +836,7 @@ export default function DatasetDetail() {
   async function handleExport(format) {
     setExporting(format);
     try {
-      await downloadExport(competitionId, format);
+      await downloadExport(competitionId, format, { includeAudio });
     } catch (e) {
       alert("Export failed: " + e.message);
     } finally {
@@ -843,10 +844,10 @@ export default function DatasetDetail() {
     }
   }
 
-  return <DatasetDetailView detail={detail} loading={loading} error={error} exporting={exporting} handleExport={handleExport} load={load} competitionId={competitionId}/>;
+  return <DatasetDetailView detail={detail} loading={loading} error={error} exporting={exporting} handleExport={handleExport} load={load} competitionId={competitionId} includeAudio={includeAudio} setIncludeAudio={setIncludeAudio}/>;
 }
 
-export function DatasetDetailView({detail, loading=false, error=null, exporting=null, handleExport=()=>{}, load=()=>{}, competitionId}) {
+export function DatasetDetailView({detail, loading=false, error=null, exporting=null, handleExport=()=>{}, load=()=>{}, competitionId, includeAudio=false, setIncludeAudio=()=>{}}) {
   useInterfaceLanguage();
   const navigate = useNavigate();
   return (
@@ -888,7 +889,15 @@ export function DatasetDetailView({detail, loading=false, error=null, exporting=
                     </div>
                   </div>
 
-                  <div className="dsd-actions">
+                  <div className="dsd-actions" style={{ flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end" }}>
+                    {detail.stats?.assets?.some((a) => a.kind === "audio" && a.count > 0) && (
+                      <label className="dsd-audio-opt" title={__msg("Download a .zip with the audio files and the data file")}
+                        style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: "#64748b", cursor: "pointer" }}>
+                        <input type="checkbox" checked={includeAudio} disabled={!!exporting}
+                          onChange={(e) => setIncludeAudio(e.target.checked)} />
+                        {__msg("Include audio (ZIP)")}
+                      </label>
+                    )}
                     <button className="dsd-btn" disabled={!!exporting} onClick={() => handleExport("jsonl")}>
                       <Download size={13} strokeWidth={2.5} /> {exporting === "jsonl" ? __msg("Exporting…") : "JSONL"}
                     </button>

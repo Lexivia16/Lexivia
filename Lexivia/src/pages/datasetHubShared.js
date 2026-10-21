@@ -28,13 +28,7 @@ export async function apiGet(path) {
   return res.json();
 }
 
-export async function downloadExport(competitionId, format) {
-  const res = await fetch(
-    `${API}/datasets/hub/${competitionId}/export?format=${format}`,
-    { headers: authHeaders() }
-  );
-  if (!res.ok) throw new Error("Export failed");
-
+async function saveResponse(res, fallbackName) {
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -42,11 +36,50 @@ export async function downloadExport(competitionId, format) {
   const match = cd.match(/filename="?([^"]+)"?/);
 
   a.href = url;
-  a.download = match ? match[1] : `dataset.${format}`;
+  a.download = match ? match[1] : fallbackName;
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+async function exportError(res) {
+  try {
+    const body = await res.json();
+    if (typeof body.detail === "string") return body.detail;
+  } catch {
+    /* keep default message */
+  }
+  return "Export failed";
+}
+
+/**
+ * Global hub export (closed competitions).
+ * includeAudio → the server answers with a .zip: the data file + the audio files it points to.
+ */
+export async function downloadExport(competitionId, format, { includeAudio = false } = {}) {
+  const qs = new URLSearchParams({ format });
+  if (includeAudio) qs.set("include_audio", "true");
+  const res = await fetch(`${API}/datasets/hub/${competitionId}/export?${qs}`, { headers: authHeaders() });
+  if (!res.ok) throw new Error(await exportError(res));
+  await saveResponse(res, includeAudio ? "dataset.zip" : `dataset.${format}`);
+}
+
+/**
+ * Team / solo dataset export (the live dataset of a running competition).
+ * samples: "final" (completed samples only, default) | "all"
+ */
+export async function downloadTeamExport(
+  competitionId,
+  format,
+  { includeAudio = false, samples = "final", view = null } = {}
+) {
+  const qs = new URLSearchParams({ format, samples });
+  if (includeAudio) qs.set("include_audio", "true");
+  if (view) qs.set("view", view);
+  const res = await fetch(`${API}/competitions/${competitionId}/dataset/export?${qs}`, { headers: authHeaders() });
+  if (!res.ok) throw new Error(await exportError(res));
+  await saveResponse(res, includeAudio ? "dataset.zip" : `dataset.${format}`);
 }
 
 // ── Formatting ───────────────────────────────────────────────────────────────

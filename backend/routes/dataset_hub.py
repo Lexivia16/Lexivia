@@ -11,7 +11,9 @@ Open / upcoming / draft competitions never appear, and asking for one directly i
   GET /datasets/hub                              closed competitions that collected samples (cards)
   GET /datasets/hub/{id}                         one dataset: structure + statistics
   GET /datasets/hub/{id}/samples                 paginated samples with assets (audio URLs) + annotations
-  GET /datasets/hub/{id}/export?format=jsonl|csv full export in the sample structure
+  GET /datasets/hub/{id}/export?format=jsonl|csv[&include_audio=true]
+                                                 full export in the sample structure; with include_audio the
+                                                 audio files are bundled with the data file in a .zip
 
 Only COMPLETE annotation rows are shown/counted. Annotators are anonymous ("Annotator A…").
 
@@ -39,6 +41,7 @@ from models import Annotation, Competition, Sample, SampleAsset, UserProfile
 from supabase_client import supabase
 from services.annotation_service import COMPLETE_ROW, S_COMPLETED, agreement, evaluate_sample, read_settings
 from services.consensus_service import final_decision
+from services.export_service import export_response
 from services.participant_scope import ORGANIZER_KEY, scope_sizes
 from services.sample_service import count_words
 from services.structure_service import load_structure
@@ -495,85 +498,43 @@ def dataset_sample_annotations(
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Export — sample structure (assets + annotations), JSONL or CSV
+# Export — sample structure (assets + annotations), JSONL or CSV, optionally with the audio (ZIP)
 # ─────────────────────────────────────────────────────────────────────────────
+
+def collect_records(db: Session, structure: dict, samples: list, ctx, details: bool = False) -> list:
+    """
+    Export records for `samples`: assets (+ audio storage path) and the final decision per task.
+    `ctx` only needs  .number  .final(sample_id)  .entries(sample_id, task_key)  .tasks
+    so the team dataset page reuses this with its own scoped context.
+    Everything is read here, before streaming starts, so the DB session is never used mid-response.
+    """
+    records, batch = [], 200
+    for i in range(0, len(samples), batch):
+        chunk = samples[i:i + batch]
+        for item, s in zip(_build_items(db, structure, chunk, ctx, for_api=False), chunk):
+            item["final"] = ctx.final(s.id)
+            if details:
+                item["annotator_answers"] = {
+                    t["key"]: [r["value"] for r in ctx.entries(s.id, t["key"])] for t in ctx.tasks}
+            records.append(item)
+    return records
+
 
 @router.get("/datasets/hub/{competition_id}/export")
 def export_dataset(
     competition_id: str,
     format: str = Query("jsonl", pattern="^(jsonl|csv)$"),
     details: bool = Query(False, description="also include every annotator's answer (jsonl only)"),
+    include_audio: bool = Query(False, description="bundle the audio files with the data file in a .zip"),
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
     comp = _closed_competition_or_error(db, competition_id)
     structure = load_structure(db, comp.id)
 
-    # Everything is read before streaming starts, so the DB session is never used mid-response.
     # Only samples with a FINAL decision are part of the exported dataset.
     ctx = _Closed(db, comp, structure)
     final_samples = [s for s in ctx.samples if ctx.is_final(s.id)]
-    records, batch = [], 200
-    for i in range(0, len(final_samples), batch):
-        for item, s in zip(_build_items(db, structure, final_samples[i:i + batch], ctx, for_api=False),
-                           final_samples[i:i + batch]):
-            item["final"] = ctx.final(s.id)
-            if details:
-                item["annotator_answers"] = {
-                    t["key"]: [r["value"] for r in ctx.entries(s.id, t["key"])] for t in ctx.tasks}
-            records.append(item)
-
-    safe_title = comp.title.replace(" ", "_").replace("/", "-")[:40]
-    stamp = datetime.utcnow().strftime("%Y%m%d")
-
-    if format == "jsonl":
-        def generate():
-            for r in records:
-                yield json.dumps({
-                    "id": r["id"],
-                    "competition_id": comp.id,
-                    "submitted_at": r["submitted_at"],
-                    "assets": {a["key"]: {k: a.get(k) for k in ("type", "text", "audio_path", "duration") if a.get(k) is not None}
-                               for a in r["assets"]},
-                    "annotations": {k: f["value"] for k, f in r["final"].items()},      # the final decision
-                    "agreement": {k: {"basis": f["basis"], "votes": f["votes"], "of": f["of"]}
-                                  for k, f in r["final"].items()},
-                    **({"annotator_answers": r["annotator_answers"]} if details else {}),
-                }, ensure_ascii=False) + "\n"
-        return StreamingResponse(
-            generate(), media_type="application/x-ndjson",
-            headers={"Content-Disposition": f'attachment; filename="{safe_title}_{stamp}.jsonl"'},
-        )
-
-    asset_cols = []
-    for a in structure["assets"]:
-        asset_cols.append(a["key"])
-        if _kind(a["type"]) == "audio":
-            asset_cols.append(f"{a['key']}_duration_seconds")
-    task_keys = [t["key"] for t in structure["tasks"]]
-
-    def generate_csv():
-        buf = io.StringIO()
-        w = csv.writer(buf)
-        w.writerow(["sample_id", "submitted_at", *asset_cols, *task_keys])
-        yield buf.getvalue()
-        for r in records:
-            by_key = {a["key"]: a for a in r["assets"]}
-            row = [r["id"], r["submitted_at"] or ""]
-            for a in structure["assets"]:
-                x = by_key.get(a["key"]) or {}
-                row.append(x.get("text") or x.get("audio_path") or "")
-                if _kind(a["type"]) == "audio":
-                    row.append(x.get("duration") if x.get("duration") is not None else "")
-            for k in task_keys:
-                f = r["final"].get(k)
-                row.append(json.dumps(f["value"], ensure_ascii=False) if f else "")
-            buf.seek(0)
-            buf.truncate(0)
-            w.writerow(row)
-            yield buf.getvalue()
-
-    return StreamingResponse(
-        generate_csv(), media_type="text/csv",
-        headers={"Content-Disposition": f'attachment; filename="{safe_title}_{stamp}.csv"'},
-    )
+    records = collect_records(db, structure, final_samples, ctx, details)
+    return export_response(records, structure, format, comp.id, comp.title,
+                           details=details, include_audio=include_audio)

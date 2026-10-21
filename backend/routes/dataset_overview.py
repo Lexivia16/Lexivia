@@ -5,6 +5,8 @@ routes/dataset_overview.py — the team's live view of its dataset
                                               per-contributor and per-annotator breakdowns
     GET /competitions/{id}/dataset/samples    paginated samples: collected assets + every
                                               annotator's answer per task (names visible)
+    GET /competitions/{id}/dataset/export     download the dataset (csv | jsonl); include_audio=true
+                                              bundles the audio files with the data file in a .zip
 
 Unlike the global Dataset Hub (closed competitions, anonymous annotators), this is for
 participants/organizers of the competition itself, while it is running. Several annotators
@@ -26,10 +28,13 @@ from services.annotation_service import (
     COMPLETE_ROW, CONFLICT, CONFLICT_RESOLUTION, NOT_STARTED, RESOLUTION,
     S_COMPLETED, S_PARTIAL, SUBMITTED,
 )
+from services.consensus_service import final_decision
+from services.export_service import export_response
 from services.participant_scope import apply_scope, describe_scope
 from services.sample_service import count_words
 from services.task_registry import ASSET_TYPES, TASK_TYPES
 from .annotation import _Ctx, _audio_url, _summary
+from .dataset_hub import collect_records
 from .utils import get_current_user, get_db
 
 router = APIRouter(tags=["dataset-overview"])
@@ -295,3 +300,57 @@ def dataset_samples(
                    "answer": TASK_TYPES[t["type"]]["answer"]} for t in tasks],
         "items": items,
     }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Export (the caller's own team / solo dataset; organizers: everything, or ?view=team:12)
+# ─────────────────────────────────────────────────────────────────────────────
+
+class _ScopedFinal:
+    """Adapter so the shared export code can read final decisions out of the scoped _Ctx."""
+
+    def __init__(self, ctx):
+        self._ctx = ctx
+        self.tasks = sorted(ctx.tasks, key=lambda t: t["position"])
+        self.number = ctx.number
+
+    def is_final(self, sample_id: str) -> bool:
+        return self._ctx.evals[sample_id]["status"] == S_COMPLETED
+
+    def entries(self, sample_id: str, task_key: str) -> list:
+        rows = [r for r in self._ctx.rows[sample_id]
+                if r["task_key"] == task_key and r["status"] == COMPLETE_ROW]
+        return sorted(rows, key=lambda r: (r["created_at"] or "", r["annotator_id"] or ""))
+
+    def final(self, sample_id: str) -> dict:
+        """{task_key: {value, basis, votes, of}} — empty unless the sample is completed."""
+        if not self.is_final(sample_id):
+            return {}
+        out = {}
+        for t in self.tasks:
+            fd = final_decision(t, self.entries(sample_id, t["key"]))
+            if fd:
+                out[t["key"]] = fd
+        return out
+
+
+@router.get("/competitions/{competition_id}/dataset/export")
+def export_team_dataset(
+    competition_id: str,
+    format: str = Query("jsonl", pattern="^(jsonl|csv)$"),
+    include_audio: bool = Query(False, description="bundle the audio files with the data file in a .zip"),
+    details: bool = Query(False, description="also include every annotator's answer (jsonl only)"),
+    samples: str = Query("final", pattern="^(final|all)$",
+                         description="final = completed samples only · all = every collected sample"),
+    view: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    ctx = _Ctx(db, competition_id, str(current_user.id), view, page="team-dataset")
+    ctx.load_samples(db, competition_id)
+    scoped = _ScopedFinal(ctx)
+
+    chosen = [s for s in ctx.samples if samples == "all" or scoped.is_final(s.id)]
+    records = collect_records(db, ctx.structure, chosen, scoped, details)
+    return export_response(records, ctx.structure, format, competition_id, ctx.comp.title,
+                           details=details, include_audio=include_audio)
