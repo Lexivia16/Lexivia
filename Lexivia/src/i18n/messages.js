@@ -13,6 +13,7 @@ import countMessages from './countMessages.js';
 import errorMessages from './errorMessages.js';
 import eventMessages from './eventMessages.js';
 import schemaMessages from './schemaMessages.js';
+import organizerRefreshMessages from './organizerRefreshMessages.js';
 // English source phrases are keys. User content is never passed through this catalog.
 export const messages = [
   ...resourcesMessages,
@@ -30,6 +31,7 @@ export const messages = [
   ...errorMessages,
   ...eventMessages,
   ...schemaMessages,
+  ...organizerRefreshMessages,
   ['Explore competitions to join, or create one of your own.', 'Rejoignez une compétition ou créez la vôtre.', 'استكشف المسابقات للانضمام إليها، أو أنشئ مسابقتك الخاصة.'],
   ['Explore all competitions', 'Explorer toutes les compétitions', 'استكشف جميع المسابقات'],
   ['THE LITTLE THINGS THAT MATTER', 'LES PETITS DÉTAILS QUI COMPTENT', 'التفاصيل الصغيرة المهمة'],

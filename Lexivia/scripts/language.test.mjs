@@ -18,7 +18,7 @@ test('French and Arabic entries are present and retain interpolation placeholder
 });
 
 test('translations never alter machine-readable JSX attributes or editable values', async () => {
-  const unsafe = new Set(['value','key','type','name','mode','to','href','id','htmlFor','className','role','aria-live','aria-current','aria-expanded','aria-selected','aria-pressed','aria-hidden','aria-modal','aria-busy']);
+  const unsafe = new Set(['value','key','type','name','mode','to','href','id','htmlFor','className','role','initialTab','aria-live','aria-current','aria-expanded','aria-selected','aria-pressed','aria-hidden','aria-modal','aria-busy']);
   function containsMessage(node) {
     if (!node || typeof node !== 'object') return false;
     if (node.type === 'CallExpression' && node.callee?.name === '__msg') return true;
