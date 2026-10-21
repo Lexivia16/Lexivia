@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronRight,
   CircleHelp, ClipboardList, Database, FileText, FlaskConical, Search,
-  ShieldCheck, Sparkles, Trophy, Users, X,
+  Sparkles, Trophy, Users, X,
 } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import Topbar from "../components/Topbar";
@@ -192,7 +192,7 @@ export default function Resources() {
                 {filtered.length ? <div className="res-grid">{filtered.map((guide) => { const Icon = guide.icon; return <button key={guide.id} type="button" className="res-guide" onClick={() => setSelectedId(guide.id)}><div className="res-guide-head"><span className="res-guide-icon"><Icon size={21} /></span><ChevronRight size={19} className="res-guide-chevron" /></div><span className="res-guide-category">{__msg(CATEGORY_LABELS[guide.category])}</span><h3>{__msg(guide.title)}</h3><p>{__msg(guide.description)}</p><div className="res-guide-footer">{__msg(guide.audience)}<span>{__msg("{count} min read", {count:guide.minutes})}</span></div></button>; })}</div> : <div className="res-no-results"><Search size={24} /><strong>{__msg("No matching guides")}</strong><p>{__msg("Try a shorter term, or clear your search to browse all guides.")}</p><button type="button" onClick={() => { setQuery(""); setCategory("all"); }}>{__msg("Show all guides")}</button></div>}
               </section>
               <section className="res-faq-section" aria-labelledby="res-faq-title"><div className="res-section-heading"><div><h2 id="res-faq-title"><CircleHelp size={21} />{" "}{__msg("Frequently asked questions")}</h2><p>{__msg("Quick answers to common platform questions.")}</p></div></div><div className="res-faq-list">{filteredFaqs.map((faq) => <div key={faq.q} className="res-faq-item"><button type="button" aria-expanded={openFaq === faq.idx} onClick={() => setOpenFaq(openFaq === faq.idx ? -1 : faq.idx)}>{__msg(faq.q)}<ChevronDown className={openFaq === faq.idx ? "expanded" : ""} size={19} /></button>{openFaq === faq.idx && <p>{__msg(faq.a)}</p>}</div>)}</div>{filteredFaqs.length === 0 && <p className="res-faq-empty">{__msg("No matching FAQs.")}</p>}</section>
-              <aside className="res-note"><ShieldCheck size={20} /><div><strong>{__msg("Guidance aligned with Lexivia")}</strong><p>{__msg("These guides describe supported platform workflows. Competition-specific eligibility, datasets, and evaluation settings are determined by each organizer.")}</p></div></aside>
+              
             </>
           )}
         </main>

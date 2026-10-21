@@ -1,7 +1,7 @@
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, Database, House, Menu, Plus, Settings, Sparkles, Trophy, Users, X } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, Database, House, Menu, Plus, Settings, Trophy, Users, X } from 'lucide-react'
 import { workspaceIdentity } from '../utils/workspaceIdentity'
 import s from '../styles/workspace.module.css'
 import BrandLogo from './BrandLogo'
@@ -55,7 +55,7 @@ export default function Sidebar() {
       <Link className={s.createButton} to="/create-competition" title={__msg("Create competition")} aria-label={__msg("Create competition")} onClick={() => setMobileOpen(false)}><Plus size={19} /><span>{__msg("Create competition")}</span></Link>
       <span className={s.navLabel}>{__msg("WORKSPACE")}</span>
       <nav className={s.nav} aria-label={__msg("Main workspace navigation")}>{links.map(([to, label, Icon]) => navLink(to, label, Icon, to === '/competitions' ? isCompetition : undefined))}</nav>
-      <div className={s.sidebarBottom}><div className={s.curiosityCard}><Sparkles size={18} /><strong>{__msg("A little curiosity.")}<br />{__msg("A new possibility.")}</strong><Link to="/resources" onClick={() => setMobileOpen(false)}>{__msg("Find your inspiration")}{" "}<ArrowUpRight size={13} /></Link></div>
+      <div className={s.sidebarBottom}>
         <nav className={s.nav} aria-label={__msg("Help and account navigation")}>{navLink('/resources', 'Resources', BookOpen)}{navLink('/profile/settings', 'Settings', Settings)}</nav>
         <Link className={s.sidebarUser} to="/profile" title={__msg("Your profile")} aria-label={__msg("Your profile")} onClick={() => setMobileOpen(false)}><span className={s.userAvatar}>{identity.initials}</span><span><strong>{identity.name}</strong><small>{__msg("Your personal workspace")}</small></span><ChevronRight size={14} /></Link>
       </div>

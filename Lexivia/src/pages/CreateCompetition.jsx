@@ -2075,8 +2075,8 @@ function CreateCompetition({ editMode = false }) {
                                         style={{
                                             display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer",
                                             padding: "6px 12px", borderRadius: 999, fontSize: 13, fontWeight: 600,
-                                            border: on ? "1px solid #2bb8bf" : "1px solid #dfe7eb",
-                                            background: on ? "#edf8f6" : "transparent",
+                                            border: on ? "1px solid #2bb8bf" : "1px solid var(--lx-line, #dfe7eb)",
+                                            background: on ? "var(--lx-teal-soft, #edf8f6)" : "transparent",
                                         }}
                                     >
                                         <input type="checkbox" checked={on} onChange={() => togglePhasePage(phase.id, pg.key)} />

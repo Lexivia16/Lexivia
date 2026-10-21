@@ -267,7 +267,7 @@ export function SettingsView({ model, actions }) {
           <a href="#email"><Mail size={16}/>{" "}{__msg("Email address")}</a>
           <a href="#security"><ShieldCheck size={16}/>{" "}{__msg("Password & security")}</a>
           <a href="#session"><LogOut size={16}/>{" "}{__msg("Session")}</a>
-          <div className="settings-note"><ShieldCheck size={22}/><h2>{__msg("Make yourself at home.")}</h2><p>{__msg("Your name helps teammates recognise you. Keep your email current so you can always get back in.")}</p></div>
+          
         </aside>
         <div className="settings-content">
 

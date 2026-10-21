@@ -133,14 +133,14 @@ export function taskLabel(type, fallback) {
 
 // Stable colour per label so the same label looks the same everywhere.
 const LABEL_COLORS = [
-  { bg: "#eef2ff", text: "#4338ca", solid: "#6366f1" },
-  { bg: "#fff0f6", text: "#be185d", solid: "#ec4899" },
-  { bg: "#e6fcf5", text: "#047857", solid: "#10b981" },
-  { bg: "#fff7ed", text: "#c2410c", solid: "#f97316" },
-  { bg: "#ecfeff", text: "#0e7490", solid: "#06b6d4" },
-  { bg: "#f5f3ff", text: "#6d28d9", solid: "#8b5cf6" },
-  { bg: "#fefce8", text: "#a16207", solid: "#eab308" },
-  { bg: "#fef2f2", text: "#b91c1c", solid: "#ef4444" },
+  { bg: "var(--lx-navy-soft, #eef2ff)", text: "var(--lx-ink, #4338ca)", solid: "#6366f1" },
+  { bg: "var(--lx-coral-soft, #fff0f6)", text: "var(--lx-coral, #be185d)", solid: "#ec4899" },
+  { bg: "var(--lx-teal-soft, #e6fcf5)", text: "var(--lx-ink, #047857)", solid: "#10b981" },
+  { bg: "var(--lx-teal-soft, #fff7ed)", text: "var(--lx-gold, #c2410c)", solid: "#f97316" },
+  { bg: "var(--lx-teal-soft, #ecfeff)", text: "var(--lx-ink, #0e7490)", solid: "#06b6d4" },
+  { bg: "var(--lx-teal-soft, #f5f3ff)", text: "var(--lx-coral, #6d28d9)", solid: "#8b5cf6" },
+  { bg: "var(--lx-teal-soft, #fefce8)", text: "var(--lx-gold, #a16207)", solid: "#eab308" },
+  { bg: "var(--lx-coral-soft, #fef2f2)", text: "var(--lx-coral, #b91c1c)", solid: "#ef4444" },
 ];
 
 export function labelColor(label) {

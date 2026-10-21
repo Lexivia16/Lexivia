@@ -1,7 +1,7 @@
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Trophy, FileEdit, Database, CheckCircle2, ArrowUpRight, Plus, RefreshCw, Clock, ArrowRight, Users, Sparkles, X, AlertCircle, BookOpen } from "lucide-react";
+import { Trophy, FileEdit, Database, CheckCircle2, ArrowUpRight, Plus, RefreshCw, Clock, ArrowRight, Users, Sparkles, X, AlertCircle } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import Topbar from "../components/Topbar";
 import { supabase } from "../config/supabase";
@@ -126,7 +126,7 @@ export function DashboardView({ name, data, error, busy, onRefresh }) {
           <aside className="db-side">
             <section className="db-panel" id="db-attention"><div className="db-panel-head"><div><span className="db-eyebrow">{__msg("THE LITTLE THINGS THAT MATTER")}</span><h2>{__msg("Needs your attention")}</h2></div><span className="db-count">{count(data?.actions.length)}</span></div>{data?.actions.length ? data.actions.map(a => <Link className="db-action" key={a.id} to={a.href}><span className="db-action-dot" /><div><h3>{__msg(a.title)}</h3><p>{a.detail}</p></div><ArrowUpRight size={15} /></Link>) : <div className="db-small-empty"><CheckCircle2 size={19} /><div><strong>{data ? __msg("You’re all caught up.") : busy ? __msg("Checking your next steps…") : __msg("We couldn’t check your next steps.")}</strong><p>{data ? __msg("A little space for something new.") : __msg("Your follow-ups will appear here once loaded.")}</p></div></div>}</section>
             <section className="db-panel" id="db-deadlines"><div className="db-panel-head"><div><span className="db-eyebrow">{__msg("A LOOK AHEAD")}</span><h2>{__msg("Coming up")}</h2></div><Clock size={18} /></div>{data?.deadlines.length ? data.deadlines.map(d => <Link className="db-action" key={d.id} to={d.href}><div><h3>{d.title}</h3><p>{dateLabel(d.end_date)}</p></div><span className={`db-days ${d.days_left <= 3 ? "is-urgent" : ""}`}>{d.days_left === 0 ? __msg("Today") : __msg("{count}d left", {count:d.days_left})}</span></Link>) : <div className="db-small-empty"><Clock size={19} /><div><strong>{data ? __msg("No deadlines on the horizon.") : busy ? __msg("Checking your calendar…") : __msg("Your calendar is unavailable.")}</strong><p>{data ? __msg("Nothing due in the next 14 days.") : __msg("Upcoming dates will appear once loaded.")}</p></div></div>}</section>
-            <Link className="db-resource-card" to="/resources"><span><BookOpen size={18} /></span><div><h3>{__msg("A little inspiration?")}</h3><p>{__msg("Explore the resource library.")}</p></div><ArrowUpRight size={17} /></Link>
+            
           </aside>
         </div>
         <footer className="db-footer"><span>{__msg("Made for curious minds. Better together.")}</span>{data?.generated_at && <span>{__msg("Updated")}{" "}{new Date(data.generated_at).toLocaleTimeString(document.documentElement.lang, { hour: "2-digit", minute: "2-digit" })}</span>}</footer>

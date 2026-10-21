@@ -33,7 +33,7 @@ import "../styles/DataCollection.css";
 import "../styles/DataAnnotation.css";
 import "../styles/dataCollectionRefresh.css";
 import "../styles/annotationRefresh.css";
-import { ArrowRight, ArrowUpRight, BookOpen, CheckCircle2, CircleHelp, Database, FileText, Lightbulb, ListChecks, PenLine, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, CheckCircle2, CircleHelp, Database, FileText, ListChecks, PenLine, ShieldCheck, Sparkles } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 function authHeader() {
@@ -346,7 +346,6 @@ function SidePanel({ stats }) {
   const pct = total ? Math.min(100, Math.round(((me?.annotated || 0) / total) * 100)) : 0;
   return <aside className="dc-right-panel" aria-label={__msg("Annotation guidance and progress")}>
     <section className="dc-panel-card da-progress-card"><div className="dc-panel-header"><span className="dc-panel-label">{__msg("Your progress")}</span><Sparkles size={16}/></div>{me ? <><div className="da-progress-summary"><div className="da-progress-ring" style={{'--progress': `${pct}%`}} aria-label={__msg("{value0} of {value1} samples annotated", {value0: me.annotated, value1: total ?? __msg("unknown")})}><span><strong>{me.annotated ?? "—"}</strong><small>{__msg("annotated")}</small></span></div><div><strong>{me.remaining_for_me ?? "—"}</strong><span>{__msg("left for you")}</span></div></div><div className="da-mini-grid"><span>{__msg("Completed")}<b>{me.completed ?? "—"}</b></span><span>{__msg("Partial")}<b>{me.partial ?? "—"}</b></span><span>{__msg("Conflicts handled")}<b>{me.conflicts_handled ?? "—"}</b></span><span>{__msg("Conflicts resolved")}<b>{me.conflicts_resolved ?? "—"}</b></span></div></> : <p className="da-muted">{__msg("Your progress will appear when it is available.")}</p>}</section>
-    <section className="dc-guide-card"><span className="dc-guide-icon"><Lightbulb size={20}/></span><h3>{__msg("A little attention.")}<br/>{__msg("A lot more meaning.")}</h3><ol><li><strong>{__msg("Start with the source")}</strong><span>{__msg("Read the text or listen to the audio before answering.")}</span></li><li><strong>{__msg("Follow each task")}</strong><span>{__msg("Use the instructions and labels set for this challenge.")}</span></li><li><strong>{__msg("Review your choices")}</strong><span>{__msg("You can revisit your own answers while the competition is open.")}</span></li></ol></section>
     <div className="da-privacy-note"><ShieldCheck size={17}/><span>{__msg("Your answers are saved separately. The original sample stays unchanged.")}</span></div>
   </aside>;
 }
