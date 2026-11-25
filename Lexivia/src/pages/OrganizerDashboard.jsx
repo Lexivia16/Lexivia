@@ -1,3 +1,4 @@
+import { API_URL as API } from "../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -14,7 +15,6 @@ import DataModal from "../components/organizer/DataModal";
 import { pretty } from "../components/organizer/format";
 import "../styles/OrganizerDashboard.css";
 
-const API = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
 function money(value) {
     if (value === null || value === undefined || value === "") return null;

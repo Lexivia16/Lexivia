@@ -1,3 +1,4 @@
+import { API_URL as API_ORIGIN } from "../../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -10,7 +11,6 @@ import CreateTeamModal from './CreateTeamModal';
 import { authFetch } from '../../utils/authFetch';
 
 const PAGE_SIZE = 6;
-const API_ORIGIN = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
 function deriveStatus(team) {
   return team.is_my_team ? {label:'YOUR TEAM', color:'active'} : {label:'COMMUNITY', color:'rising'};

@@ -1,3 +1,4 @@
+import { API_URL as API } from "../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 /**
  * DatasetHub.jsx — updated
@@ -23,7 +24,6 @@ import Modal from "../components/Modal";
 import { ArrowRight, Download, Layers3, Lightbulb, Pencil, Pin, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { withPhaseGate } from "../components/PhaseGate";
 
-const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 function authHeader() {
     const token = localStorage.getItem("token");
     return token ? { Authorization: `Bearer ${token}` } : {};

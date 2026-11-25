@@ -2,9 +2,9 @@
  * authFetch.js  — src/utils/authFetch.js
  */
 
+import { API_URL as API_BASE } from "../config/api.js";
 import { supabase } from '../config/supabase';
 
-const API_BASE = 'http://127.0.0.1:8000';
 
 // ── Token helpers ─────────────────────────────────────────────────────────────
 

@@ -1,3 +1,4 @@
+import { API_URL as API } from "../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -8,7 +9,6 @@ import Topbar from '../components/Topbar'
 import '../styles/Competitions.css'
 import s from '../styles/competitionDiscovery.module.css'
 
-const API = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
 const PAGE_SIZE = 10
 const ALL_TASKS = 'ALL TASKS'
 const TASK_FILTER_KEY = 'competitions_taskType'

@@ -1,3 +1,4 @@
+import { API_URL } from "../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -584,7 +585,7 @@ function CreateCompetition({ editMode = false }) {
                 }
 
                 const res = await fetch(
-                    `http://127.0.0.1:8000/competitions/${competitionId}`,
+                    `${API_URL}/competitions/${competitionId}`,
                     { headers: { Authorization: `Bearer ${token}` } }
                 );
 
@@ -615,7 +616,7 @@ function CreateCompetition({ editMode = false }) {
             try {
                 const token = await getFreshToken();
                 if (!token) return;
-                const res = await fetch(`http://127.0.0.1:8000/competitions/${competitionId}/prompts`, {
+                const res = await fetch(`${API_URL}/competitions/${competitionId}/prompts`, {
                     headers: { Authorization: `Bearer ${token}` },
                 });
                 if (!res.ok) return;
@@ -645,7 +646,7 @@ function CreateCompetition({ editMode = false }) {
             setDraftError(null);
 
             try {
-                const r = await fetch("http://127.0.0.1:8000/competitions/draft", {
+                const r = await fetch(`${API_URL}/competitions/draft`, {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
@@ -700,7 +701,7 @@ function CreateCompetition({ editMode = false }) {
             try {
                 const token = await getFreshToken();
                 if (!token) return;
-                const res = await fetch("http://127.0.0.1:8000/competition-schema", {
+                const res = await fetch(`${API_URL}/competition-schema`, {
                     headers: { Authorization: `Bearer ${token}` },
                 });
                 const data = await res.json();
@@ -1325,7 +1326,7 @@ function CreateCompetition({ editMode = false }) {
             const token = await getFreshToken();
             if (!token) { notify.error("Please sign in first", "Your session has expired."); navigate("/login"); return; }
 
-            const res = await fetch("http://127.0.0.1:8000/competitions/draft", {
+            const res = await fetch(`${API_URL}/competitions/draft`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
                 body: JSON.stringify(buildPayload()),
@@ -1360,10 +1361,10 @@ function CreateCompetition({ editMode = false }) {
             if (!token) { notify.error("Please sign in first", "Your session has expired."); navigate("/login"); return; }
 
             const url = isEditMode
-                ? `http://127.0.0.1:8000/competitions/${competitionId}/update`
+                ? `${API_URL}/competitions/${competitionId}/update`
                 : savedCompetitionId
-                    ? `http://127.0.0.1:8000/competitions/${savedCompetitionId}/update`
-                    : "http://127.0.0.1:8000/competitions/create";
+                    ? `${API_URL}/competitions/${savedCompetitionId}/update`
+                    : `${API_URL}/competitions/create`;
 
             const method = isEditMode || savedCompetitionId ? "PUT" : "POST";
 

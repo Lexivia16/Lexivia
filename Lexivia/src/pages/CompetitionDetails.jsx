@@ -1,3 +1,4 @@
+import { API_URL as API } from "../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -6,7 +7,6 @@ import Topbar from "../components/Topbar";
 import Sidebar from "../components/Sidebar";
 import JoinCompetitionModal from "../components/JoinCompetitionModal";
 
-const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function safeJson(value, fallback = []) {
     try {

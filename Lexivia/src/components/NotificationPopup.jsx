@@ -1,9 +1,9 @@
+import { API_URL as API } from "../config/api.js";
 import { relativeTime } from '../i18n/format.js';
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { BellDot } from "lucide-react";
-const API = "http://127.0.0.1:8000";
 
 function authHeaders() {
   const token = localStorage.getItem("token");

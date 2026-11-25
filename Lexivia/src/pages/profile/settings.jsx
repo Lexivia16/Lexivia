@@ -1,3 +1,4 @@
+import { API_URL as API } from "../../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -10,7 +11,6 @@ import AppearanceSettings from '../../components/AppearanceSettings.jsx';
 import LogoutDialog from '../../components/LogoutDialog.jsx';
 import { supabase } from "../../config/supabase.js";
 
-const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 // ── Auth helpers ──────────────────────────────────────────────────────────────
 const getToken = () => localStorage.getItem("token");

@@ -1,10 +1,11 @@
+import { API_URL as API } from "../config/api.js";
 import { t, getLanguage } from '../i18n/index.js';
 import { relativeTime, duration } from '../i18n/format.js';
 /**
  * Shared helpers for the Dataset Hub (list page + dataset detail page).
  */
 
-export const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
+export { API };
 
 export function authHeaders() {
   const token = localStorage.getItem("token");

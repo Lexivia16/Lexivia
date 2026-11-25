@@ -1,3 +1,4 @@
+import { API_URL as API } from "../../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 /**
  * ProfilePage.jsx  —  View a user profile
@@ -15,7 +16,6 @@ import { ArrowUpRight, BriefcaseBusiness, Flag, LoaderCircle, Sparkles, Trophy, 
 import '../../styles/ProfilePage.css'
 import '../../styles/profileOverviewRefresh.css'
 
-const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 // Initialise Supabase client  (replace with your actual project values)
 import { supabase } from '../../config/supabase'

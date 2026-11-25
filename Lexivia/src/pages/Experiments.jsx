@@ -1,3 +1,4 @@
+import { API_URL as API } from "../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
@@ -9,7 +10,6 @@ import "../styles/Experiments.css";
 import CompetitionTopbar from "../components/CompetitionTopbar";
 import "../styles/modelWorkflowRefresh.css";
 
-const API = "http://127.0.0.1:8000";
 
 async function getFreshToken() {
     const {

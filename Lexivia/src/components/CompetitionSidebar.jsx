@@ -1,3 +1,4 @@
+import { API_URL as API } from "../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useLocation, useParams } from "react-router-dom";
@@ -7,7 +8,6 @@ import { workspaceIdentity } from "../utils/workspaceIdentity";
 import s from "../styles/competitionChrome.module.css";
 import { usePhaseAccess, isPageLocked } from "./usePhaseAccess";
 
-const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 function getToken() { return localStorage.getItem("token") || localStorage.getItem("access_token") || localStorage.getItem("jwt"); }
 function CIcon({ children }) {
   return (

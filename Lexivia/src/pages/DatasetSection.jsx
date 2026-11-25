@@ -1,3 +1,4 @@
+import { API_URL as API } from "../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 // components/DatasetSection.jsx
 import { useState, useEffect, useRef } from "react";
@@ -13,7 +14,6 @@ async function getFreshToken() {
   return data.session.access_token;
 }
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 function formatBytes(bytes) {
   if (!bytes) return "0 B";

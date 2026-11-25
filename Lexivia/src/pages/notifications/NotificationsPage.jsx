@@ -1,3 +1,4 @@
+import { API_URL as API } from "../../config/api.js";
 import { relativeTime } from '../../i18n/format.js';
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 import { useState, useEffect, useCallback } from "react";
@@ -8,7 +9,6 @@ import "./NotificationsPage.css";
 import "../../styles/notificationsRefresh.css";
 import { Bell, CheckCheck, RefreshCw } from "lucide-react";
 
-const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 function authHeaders() {
   const token = localStorage.getItem("token");
   return { "Content-Type": "application/json", Authorization: `Bearer ${token}` };

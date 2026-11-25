@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -17,20 +18,23 @@ from user_profile import router as profile_router, competitions_router
 app = FastAPI(title="Precision Architect API")
 
 
-# Uploaded team pictures are served from:
-# http://127.0.0.1:8000/uploads/team_logos/filename.png
 UPLOAD_DIR = Path("uploads")
 TEAM_LOGOS_DIR = UPLOAD_DIR / "team_logos"
 TEAM_LOGOS_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
 
 
+frontend_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv(
+        "FRONTEND_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    ).split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=frontend_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

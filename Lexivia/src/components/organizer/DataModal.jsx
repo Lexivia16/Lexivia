@@ -1,10 +1,10 @@
+import { API_URL as API } from "../../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Modal from "../Modal";
 import { pretty } from "./format";
 
-const API = "http://127.0.0.1:8000";
 
 /**
  * Data & annotation: how many samples were collected and how far annotation has got
