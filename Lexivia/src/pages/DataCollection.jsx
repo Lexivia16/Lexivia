@@ -30,7 +30,7 @@ import { withPhaseGate } from "../components/PhaseGate";
 import CompetitionTopbar from "../components/CompetitionTopbar";
 import "../styles/DataCollection.css";
 import "../styles/dataCollectionRefresh.css";
-import { ArrowUpRight, ArrowRight, CheckCircle2, Database, FilePlus2, FileText, Lightbulb, Mic, UploadCloud, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowUpRight, ArrowRight, Database, FilePlus2, FileText, Mic, UploadCloud, ShieldCheck, Sparkles } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 function authHeader() {
@@ -363,7 +363,6 @@ function ContributionPanel({ stats, statsError }) {
           ))}
         </div>
       )}
-      <div className="dc-guide-card"><span className="dc-guide-icon"><Lightbulb size={20}/></span><h3>{__msg("A good sample starts here.")}</h3><ol><li><strong>{__msg("Make it relevant")}</strong><span>{__msg("Follow the prompt and the field requirements.")}</span></li><li><strong>{__msg("Keep it clear")}</strong><span>{__msg("Review your text or listen to your audio.")}</span></li><li><strong>{__msg("Give it context")}</strong><span>{__msg("Include a source link when requested.")}</span></li></ol></div>
     </div>
   );
 }
@@ -510,7 +509,6 @@ export function DataCollectionView({ model, actions, sidebar = null }) {
   useInterfaceLanguage();
   const { competitionId, competition, loadError, assets, prompt, stats, statsError, values, details, errors, formKey, submitting, toast, needsSourceLink, sourceLinkRequired } = model;
   const { navigate, kindOf, setValue, setDetails, setErrors, handleSubmit, clearToast } = actions;
-  const completed = assets.filter(a => hasContent(kindOf(a), values[a.key]) && !validateAsset(a,kindOf(a),values[a.key])).length;
   // ── render ─────────────────────────────────────────────────────────────────
   const renderForm = () => {
     if (loadError) return <div role="alert" className="dc-widget dc-placeholder"><FilePlus2 size={30}/><h2>{__msg("We couldn’t load this challenge.")}</h2><p>{loadError}</p><button type="button" className="dc-label-tag" onClick={() => window.location.reload()}>{__msg("Try again")}</button></div>;
@@ -591,7 +589,6 @@ export function DataCollectionView({ model, actions, sidebar = null }) {
 
         <main className="dc-body">
           <div className="dc-header"><div><span className="dc-eyebrow">{__msg("DATA LAB / COLLECT")}</span><h1 className="dc-title">{__msg("Great data starts with you")}<span>.</span></h1><p className="dc-subtitle">{__msg("Bring a new sample to the collection.")}<br/>{__msg("Write, record, or upload — one thoughtful contribution at a time.")}</p></div><button type="button" className="dc-dataset-hub-btn" onClick={() => navigate(`/competitions/${competitionId}/dataset-hub`)}><Database size={15}/>{__msg("Dataset Hub")}<ArrowUpRight size={14}/></button></div>
-          {competition && !competition.is_draft && assets.length > 0 && <div className="dc-readiness"><span><span className="dc-readiness-icon"><CheckCircle2 size={17}/></span><strong>{__msg("Your next contribution")}</strong></span><div className="dc-readiness-detail"><div className="dc-readiness-track" aria-hidden="true"><span style={{width:`${completed / assets.length * 100}%`}}/></div><span>{completed}{" "}{__msg("of")}{" "}{assets.length}{" "}{__msg("fields ready")}</span></div></div>}
 
           <div className="dc-content">
             <div className="dc-left">{renderForm()}</div>

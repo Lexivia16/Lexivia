@@ -183,9 +183,9 @@ function NotifCard({ notif, onRead, onDelete, onAction, selected, onSelect }) {
           <span
             className="action-taken-badge"
             style={{
-              color: notif.action_taken === "accepted" ? "#398c92" : "#b96864",
-              background: notif.action_taken === "accepted" ? "#edf8f6" : "#fff0f0",
-              borderColor: notif.action_taken === "accepted" ? "#b2e4c8" : "#fcc",
+              color: notif.action_taken === "accepted" ? "var(--lx-teal, #398c92)" : "var(--lx-coral, #b96864)",
+              background: notif.action_taken === "accepted" ? "var(--lx-teal-soft, #edf8f6)" : "var(--lx-coral-soft, #fff0f0)",
+              borderColor: notif.action_taken === "accepted" ? "var(--lx-line, #b2e4c8)" : "var(--lx-line, #fcc)",
             }}
           >
             {notif.action_taken === "accepted" ? __msg("✓ Accepted") : __msg("✕ Declined")}

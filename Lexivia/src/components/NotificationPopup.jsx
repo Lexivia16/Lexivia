@@ -81,7 +81,7 @@ function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
         display: "flex",
         gap: 12,
         padding: "13px 16px",
-        background: notif.is_read ? "transparent" : "#f7f9ff",
+        background: notif.is_read ? "transparent" : "var(--lx-surface, #f7f9ff)",
         borderBottom: "1px solid var(--lx-line, #f0f1f4)",
         transition: "background 0.15s",
         cursor: "default",
@@ -174,8 +174,8 @@ function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
           <span style={{
             display: "inline-block", marginTop: 6,
             fontSize: 10.5, fontWeight: 700, letterSpacing: "0.05em",
-            color: notif.action_taken === "accepted" ? "#1a7a44" : "#c33",
-            background: notif.action_taken === "accepted" ? "#e6f9ef" : "#fff0f0",
+            color: notif.action_taken === "accepted" ? "var(--lx-ink, #1a7a44)" : "var(--lx-coral, #c33)",
+            background: notif.action_taken === "accepted" ? "var(--lx-teal-soft, #e6f9ef)" : "var(--lx-coral-soft, #fff0f0)",
             padding: "2px 8px", borderRadius: 4,
           }}>
             {notif.action_taken.toUpperCase()}
@@ -193,7 +193,7 @@ function NotifRow({ notif, onRead, onDelete, onAction, onNavigate }) {
             width: 22, height: 22, border: "none", background: "transparent",
             cursor: "pointer", borderRadius: 4, display: "flex",
             alignItems: "center", justifyContent: "center", fontSize: 12,
-            color: notif.is_read ? "#ccc" : "#2d5cf6",
+            color: notif.is_read ? "var(--lx-muted, #ccc)" : "var(--lx-teal, #2d5cf6)",
           }}
         >
           {notif.is_read ? "○" : "●"}
@@ -354,7 +354,7 @@ export default function NotificationPopup() {
         onClick={handleToggle}
         style={{
           width: 34, height: 34, border: "none",
-          background: open ? "#eef2ff" : "transparent",
+          background: open ? "var(--lx-navy-soft, #eef2ff)" : "transparent",
           borderRadius: 8, cursor: "pointer",
           display: "flex", alignItems: "center", justifyContent: "center",
           fontSize: 18, color: "var(--lx-muted, #6f778d)", position: "relative",

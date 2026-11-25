@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import postcss from 'postcss';
 import themeColors, { themeValue } from './themeColors.js';
+import fs from 'node:fs/promises';
 
 test('CSS migration covers surfaces, text, variables and transparent borders', async () => {
   const { css } = await postcss([themeColors()]).process('.card{background:#fff;color:#211f54;border:1px solid #e3eaee;--text-muted:#71849a}.pill{background:var(--navy);color:white}.glass{background:rgba(255,255,255,.8)}', { from: undefined });
@@ -19,6 +20,28 @@ test('brand buttons, artwork, shadows and theme preview illustrations keep their
   const source = '.art{fill:#211f54;box-shadow:0 1px #fff}.theme-swatch{background:#fff}';
   const { css } = await postcss([themeColors()]).process(source, { from: undefined });
   assert.equal(css, source);
+});
+
+test('legacy background variables and pale CSS gradients follow the selected theme',async()=>{
+ const source='.page{--color-background-primary:#fff;--indigo-light:#eef2ff;background-image:linear-gradient(#fff,#f8fafc)}.photo{background-image:url("/white.png")}';
+ const {css}=await postcss([themeColors()]).process(source,{from:undefined});
+ assert.match(css,/--color-background-primary:var\(--lx-surface/);
+ assert.match(css,/--indigo-light:var\(--lx-navy-soft/);
+ assert.match(css,/linear-gradient\(var\(--lx-surface/);
+ assert.match(css,/background-image:url\("\/white.png"\)/);
+});
+
+test('dataset cards and headings are compiled through the shared theme pipeline',async()=>{
+ const source=await fs.readFile(new URL('../src/styles/DatasetDetails.theme.css',import.meta.url),'utf8');
+ const {root}=await postcss([themeColors()]).process(source,{from:undefined});
+ for(const selector of ['.dsd-head','.dsd-stat','.dsd-card','.dsd-select']) {
+  const rule=root.nodes.find(node=>node.selector===selector);
+  assert.ok(rule,'Missing dataset style '+selector);
+  const background=rule.nodes.find(decl=>/^background/.test(decl.prop));
+  assert.match(background.value,/--lx-surface/);
+ }
+ const heading=root.nodes.find(node=>node.selector==='.dsd-title');
+ assert.match(heading.nodes.find(decl=>decl.prop==='color').value,/--lx-ink/);
 });
 
 test('theme persistence, system changes, cross-tab sync and unavailable storage', async () => {

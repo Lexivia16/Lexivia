@@ -83,18 +83,18 @@ function ScoreBreakdownPopover({ score, breakdown }) {
                     <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
                         {breakdown.map((rule, i) => (
                             <div key={i} style={{
-                                background: rule.passed ? "rgba(43,184,191,.04)" : "rgba(242,100,97,.04)",
-                                border:`1px solid ${rule.passed ? "rgba(43,184,191,.15)" : "rgba(242,100,97,.15)"}`,
+                                background: rule.passed ? "rgba(43,184,191,.04)" : "color-mix(in srgb, var(--lx-coral-soft, #f26461) 3.92%, transparent)",
+                                border:`1px solid ${rule.passed ? "color-mix(in srgb, var(--lx-line, #2bb8bf) 14.9%, transparent)" : "color-mix(in srgb, var(--lx-line, #f26461) 14.9%, transparent)"}`,
                                 borderRadius:8, padding:"8px 10px",
                             }}>
                                 <div style={{ display:"flex", alignItems:"center",
                                     justifyContent:"space-between", marginBottom:3 }}>
                                     <span style={{ fontSize:11, fontWeight:500,
-                                        color:sevColor[rule.severity]||"#4f586f" }}>
+                                        color:sevColor[rule.severity]||"var(--lx-muted, #4f586f)" }}>
                                         {rule.passed ? "✓" : "✗"} {__msg(rule.label)}
                                     </span>
                                     <span style={{ fontSize:11, fontWeight:500,
-                                        color:sevColor[rule.severity]||"#4f586f" }}>{rule.score_pct}%</span>
+                                        color:sevColor[rule.severity]||"var(--lx-muted, #4f586f)" }}>{rule.score_pct}%</span>
                                 </div>
                                 <div style={{ height:3, background:"var(--lx-teal-soft, #eef3ff)", borderRadius:99,
                                     overflow:"hidden", marginBottom:5 }}>
@@ -138,8 +138,8 @@ function ApprovalProgress({ approvalCount, needed, approvals }) {
                 {Array.from({ length: REQUIRED }).map((_, i) => (
                     <span key={i} style={{
                         width:8, height:8, borderRadius:"50%",
-                        background: i < done ? color : "#e5e7eb",
-                        border:`1px solid ${i < done ? color : "#d1d5db"}`,
+                        background: i < done ? color : "var(--lx-raised, #e5e7eb)",
+                        border:`1px solid ${i < done ? color : "var(--lx-line, #d1d5db)"}`,
                     }} />
                 ))}
                 <span style={{ fontSize:10, fontWeight:500, color }}>{done}/{REQUIRED}</span>
@@ -168,7 +168,7 @@ function ApprovalProgress({ approvalCount, needed, approvals }) {
                             <div key={i} style={{
                                 display:"flex", gap:8, alignItems:"flex-start",
                                 paddingBottom:6, marginBottom: i < approvals.length-1 ? 6 : 0,
-                                borderBottom: i < approvals.length-1 ? "1px solid #f0f3fb" : "none",
+                                borderBottom: i < approvals.length-1 ? "1px solid var(--lx-line, #f0f3fb)" : "none",
                             }}>
                                 <span style={{ fontSize:12, color:ac, fontWeight:500,
                                     width:16, flexShrink:0, paddingTop:1 }}>{ai}</span>
@@ -335,8 +335,8 @@ function StatusActions({ sample, onStatusChange, updating }) {
             disabled={updating}
             style={{
                 fontSize:10, padding:"3px 9px", borderRadius:5, fontWeight:500,
-                border:`0.5px solid ${opts.border || "#6b7280"}`,
-                color: opts.color || "#6b7280",
+                border:`0.5px solid ${opts.border || "var(--lx-line, #6b7280)"}`,
+                color: opts.color || "var(--lx-muted, #6b7280)",
                 background: opts.bg || "rgba(107,114,128,.07)",
                 cursor:"pointer", whiteSpace:"nowrap",
                 ...(opts.solid ? { background: opts.border, color:"#fff" } : {}),
@@ -603,10 +603,10 @@ export function RawSamplesTableView({ model, actions }) {
                         border:"0.5px solid var(--color-border-tertiary)",
                         background: revalidating
                             ? "var(--color-background-secondary)"
-                            : "var(--color-background-info,#e6f1fb)",
+                            : "var(--color-background-info,var(--lx-teal-soft, #e6f1fb))",
                         color: revalidating
                             ? "var(--color-text-secondary)"
-                            : "var(--color-text-info,#185fa5)",
+                            : "var(--color-text-info,var(--lx-teal, #185fa5))",
                         cursor: revalidating ? "not-allowed" : "pointer",
                         fontWeight:500, whiteSpace:"nowrap",
                     }}>

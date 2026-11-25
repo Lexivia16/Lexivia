@@ -42,13 +42,13 @@ export default function themeColors() {
         if (decl.parent.selector?.includes('.theme-swatch')) return;
         const prop = decl.prop.toLowerCase();
         // Avoid reprocessing our semantic tokens, shadows, images, and illustration fills.
-        if (prop.startsWith('--lx-') || /shadow|image|filter/.test(prop)) return;
-        let role = /^(background|background-color)$/.test(prop) ? 'surface'
+        if (prop.startsWith('--lx-') || /shadow|filter/.test(prop) || /image/.test(prop) && (prop !== 'background-image' || /url\(/i.test(decl.value))) return;
+        let role = /^(background|background-color|background-image)$/.test(prop) ? 'surface'
           : /^(border|outline)(-|$)/.test(prop) ? 'border'
           : /^(color|caret-color|text-decoration-color)$/.test(prop) ? 'text' : null;
         if (prop.startsWith('--')) {
           role = /border|line/.test(prop) ? 'border'
-            : /bg|surface|soft|lite|mid/.test(prop) ? 'surface'
+            : /bg|background|surface|panel|card|soft|light|lite|mid/.test(prop) ? 'surface'
             : /text|muted|ink/.test(prop) ? 'text' : null;
         }
         if (!role) return;

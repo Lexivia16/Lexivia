@@ -1,3 +1,4 @@
+import '../styles/DatasetHubglobal.theme.css';
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 /**
  * Global Datasets Hub — /datasets
@@ -35,7 +36,7 @@ import {
 
 // ── Small pieces ─────────────────────────────────────────────────────────────
 
-function Chip({ children, Icon, bg = "#f1f5f9", color = "#475569" }) {
+function Chip({ children, Icon, bg = "var(--lx-teal-soft, #f1f5f9)", color = "var(--lx-muted, #475569)" }) {
   return (
     <span
       style={{
@@ -120,7 +121,7 @@ function DatasetCard({ dataset, navigate }) {
           </Chip>
         ))}
         {shownTasks.map((t) => (
-          <Chip key={t.key} Icon={Tags} bg="#fff6df" color="#a38645">
+          <Chip key={t.key} Icon={Tags} bg={"var(--lx-teal-soft, #fff6df)"} color={"var(--lx-ink, #a38645)"}>
             {__msg(taskLabel(t.type, t.label))}
           </Chip>
         ))}
@@ -268,46 +269,7 @@ export function DatasetHubGlobalView({datasets, loading=false, error=null, load=
 
   return (
     <>
-      <style>{`
-        @keyframes spin { to { transform: rotate(360deg); } }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-        .dataset-directory .ds-card-enter { animation: fadeIn 0.25s ease both; }
-
-        .dataset-directory .ds-card {
-          background: #fff; border: 1px solid #e9ecef; border-radius: 14px;
-          padding: 22px 24px; display: flex; flex-direction: column; gap: 14px;
-          cursor: pointer; transition: box-shadow .18s, border-color .18s, transform .18s;
-          outline: none;
-        }
-        .dataset-directory .ds-card:hover, .dataset-directory .ds-card:focus-visible {
-          box-shadow: 0 6px 28px rgba(15,23,42,.08); border-color: #abd8d2; transform: translateY(-1px);
-        }
-        .dataset-directory .ds-card-icon {
-          width: 40px; height: 40px; border-radius: 10px; background: #eef8f6; color: #211f54;
-          display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-        }
-        .dataset-directory .ds-card-title { margin: 0; font-size: 15px; font-weight: 700; color: #211f54; line-height: 1.3; }
-        .dataset-directory .ds-card-desc {
-          margin: 5px 0 0; font-size: 13px; color: #64748b; line-height: 1.5;
-          display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-        }
-        .dataset-directory .ds-card-source { font-size: 12px; color: #398c92; font-weight: 600; width: fit-content; }
-        .dataset-directory .ds-card-source:hover { text-decoration: underline; }
-        .dataset-directory .ds-stat { background: #f8fafc; border-radius: 8px; padding: 10px 12px; text-align: center; }
-        .dataset-directory .ds-stat-value { font-size: 17px; font-weight: 800; color: #211f54; }
-        .dataset-directory .ds-stat-label { font-size: 11px; color: #94a3b8; font-weight: 600; margin-top: 2px; }
-        .dataset-directory .ds-progress-head {
-          display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8;
-          font-weight: 600; margin-bottom: 5px;
-        }
-        .dataset-directory .ds-progress { background: #f1f5f9; border-radius: 4px; height: 5px; overflow: hidden; }
-        .dataset-directory .ds-progress > div { height: 100%; background: linear-gradient(90deg, #2bb8bf, #211f54); border-radius: 4px; transition: width .5s ease; }
-        .dataset-directory .ds-card-footer {
-          display: flex; align-items: center; justify-content: space-between; gap: 8px;
-          padding-top: 4px; font-size: 11px; color: #94a3b8; flex-wrap: wrap;
-        }
-        .dataset-directory .ds-card-open { display: inline-flex; align-items: center; gap: 5px; color: #211f54; font-weight: 700; font-size: 12px; }
-      `}</style>
+      
 
       <div className="dataset-directory" style={{ display: "flex", minHeight: "100vh" }}>
         <Sidebar />

@@ -262,9 +262,9 @@ function JoinRequestPanel({ teamId }) {
       {result && (
         <div style={{
           padding: '9px 12px', borderRadius: 7, fontSize: 12.5, marginBottom: 10,
-          background: result.type === 'success' ? '#e6f9ef' : '#fff0f0',
-          color: result.type === 'success' ? '#1a7a44' : '#b96864',
-          border: `1px solid ${result.type === 'success' ? '#b2e4c8' : '#fcc'}`,
+          background: result.type === 'success' ? "var(--lx-teal-soft, #e6f9ef)" : "var(--lx-coral-soft, #fff0f0)",
+          color: result.type === 'success' ? "var(--lx-ink, #1a7a44)" : "var(--lx-coral, #b96864)",
+          border: `1px solid ${result.type === 'success' ? "var(--lx-line, #b2e4c8)" : "var(--lx-line, #fcc)"}`,
         }}>
           {result.text}
         </div>
@@ -355,9 +355,9 @@ function InvitePanel({ teamId, onInvited }) {
       {inviteMsg && (
         <div style={{
           padding: '9px 12px', borderRadius: 7, fontSize: 12.5, marginBottom: 10,
-          background: inviteMsg.type === 'success' ? '#e6f9ef' : '#fff0f0',
-          color: inviteMsg.type === 'success' ? '#1a7a44' : '#b96864',
-          border: `1px solid ${inviteMsg.type === 'success' ? '#b2e4c8' : '#fcc'}`,
+          background: inviteMsg.type === 'success' ? "var(--lx-teal-soft, #e6f9ef)" : "var(--lx-coral-soft, #fff0f0)",
+          color: inviteMsg.type === 'success' ? "var(--lx-ink, #1a7a44)" : "var(--lx-coral, #b96864)",
+          border: `1px solid ${inviteMsg.type === 'success' ? "var(--lx-line, #b2e4c8)" : "var(--lx-line, #fcc)"}`,
         }}>
           {inviteMsg.text}
         </div>

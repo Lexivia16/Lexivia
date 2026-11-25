@@ -1,4 +1,10 @@
 export default [
+['Download a .zip with the audio files and the data file','Télécharger une archive .zip avec les fichiers audio et les données','تنزيل ملف .zip يتضمن الملفات الصوتية وملف البيانات'],
+['Include audio (ZIP)','Inclure les fichiers audio (ZIP)','تضمين الصوت (ZIP)'],
+['Export format','Format d’exportation','صيغة التصدير'],
+['Export failed:','Échec de l’exportation :','فشل التصدير:'],
+['Export dataset','Exporter les données','تصدير مجموعة البيانات'],
+['Completed samples will be available to export here.','Les échantillons terminés seront disponibles à l’exportation ici.','ستتاح العيّنات المكتملة للتصدير هنا.'],
 ['Audio file unavailable.','Fichier audio indisponible.','الملف الصوتي غير متاح.'],['No spans marked.','Aucun segment marqué.','لم تُحدَّد مقاطع.'],
 ['· matches the final decision','· correspond à la décision finale','· يطابق القرار النهائي'],['· differs from the final decision','· diffère de la décision finale','· يختلف عن القرار النهائي'],
 ['No final decision','Aucune décision finale','لا يوجد قرار نهائي'],['No assets stored for this sample.','Aucun contenu enregistré pour cet échantillon.','لا توجد عناصر محفوظة لهذه العيّنة.'],

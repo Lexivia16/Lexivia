@@ -49,10 +49,10 @@ export default function Navbar() {
               href={link.href}
               style={{
                 fontSize: '14px',
-                color: isActive ? '#1a2fff' : '#6b7590',
+                color: isActive ? "var(--lx-teal, #1a2fff)" : "var(--lx-muted, #6b7590)",
                 textDecoration: 'none',
                 fontWeight: isActive ? 500 : 400,
-                borderBottom: isActive ? '2px solid #1a2fff' : '2px solid transparent',
+                borderBottom: isActive ? "2px solid var(--lx-line, #1a2fff)" : '2px solid transparent',
                 paddingBottom: '2px',
               }}
             >
