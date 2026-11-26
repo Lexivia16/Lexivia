@@ -65,7 +65,7 @@ from sqlalchemy.orm import Session
 import anthropic
 
 from models import Competition
-from supabase_client import supabase
+from services import r2_storage as r2
 from .utils import get_db, get_current_user
 
 router = APIRouter(tags=["scraping"])
@@ -445,9 +445,7 @@ def _upload_audio_to_storage(local_path: str, competition_id: str) -> Optional[s
         storage_path = f"scraped/{competition_id}/{segment_id}.wav"
         with open(local_path, "rb") as f:
             audio_bytes = f.read()
-        supabase.storage.from_("audio-samples").upload(
-            storage_path, audio_bytes, {"content-type": "audio/wav"}
-        )
+        r2.upload(r2.AUDIO_BUCKET, storage_path, audio_bytes, "audio/wav")
         return storage_path
     except Exception:
         return None
@@ -987,8 +985,7 @@ async def serve_audio_file(
     This lets <audio> elements seek and Chrome/Safari start playback immediately.
     """
     try:
-        signed = supabase.storage.from_("audio-samples").create_signed_url(path, 300)
-        audio_url = signed.get("signedURL") or signed.get("signedUrl")
+        audio_url = r2.signed_url(r2.AUDIO_BUCKET, path, 300)
         if not audio_url:
             raise HTTPException(status_code=404, detail="Could not generate signed URL.")
 

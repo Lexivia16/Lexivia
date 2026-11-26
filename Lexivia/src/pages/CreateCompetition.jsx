@@ -70,7 +70,6 @@ const PHASE_PAGES = [
     { key: "data-collection", label: "Data Collection" },
     { key: "data-annotation", label: "Annotation" },
     { key: "team-dataset", label: "Dataset" },
-    { key: "dataset-hub", label: "Validation" },
     { key: "experiments", label: "Workspace" },
     { key: "experiment-registry", label: "Experiments" },
     { key: "leaderboard", label: "Leaderboard" },
@@ -362,7 +361,7 @@ const initialForm = {
         {
             id: 1, name: "Data Collection & Annotation", durationDays: 14,
             description: "Collect and annotate data with your team. Model training opens in the next phase.",
-            allowedPages: ["data-collection", "data-annotation", "team-dataset", "dataset-hub", "documentation"],
+            allowedPages: ["data-collection", "data-annotation", "team-dataset", "documentation"],
         },
         {
             id: 2, name: "Model Training & Leaderboard", durationDays: 10,

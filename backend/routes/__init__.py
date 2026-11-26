@@ -6,7 +6,7 @@ from .teams import router as teams_router
 from .dashboard import router as dashboard_router
 from .data import router as data_router
 from .settings import router as settings_router
-from .validation import router as validation_router
+from .versions import router as versions_router
 from .datasets import router as datasets_router
 from .experiments import router as experiments_router
 from .notifications import router as notifications_router
@@ -23,7 +23,7 @@ router.include_router(teams_router)
 router.include_router(settings_router)
 router.include_router(dashboard_router)
 router.include_router(data_router)
-router.include_router(validation_router)
+router.include_router(versions_router)
 router.include_router(datasets_router)
 router.include_router(experiments_router)
 router.include_router(notifications_router)

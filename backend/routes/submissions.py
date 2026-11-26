@@ -31,7 +31,7 @@ from models import (
     Submission,
     UserProfile,
 )
-from supabase_client import supabase
+from services import r2_storage as r2
 from .utils import get_db, get_current_user
 from services.participant_scope import resolve_scope, workspace_owner, workspace_scope_key
 from services.phase_access import enforce_page
@@ -40,7 +40,6 @@ router = APIRouter(tags=["submissions"])
 
 WORKSPACES_DIR   = Path("./workspaces").resolve()
 EVAL_RUNNER_PATH = Path(__file__).parent / "eval_runner.py"
-STORAGE_BUCKET   = "competition-datasets"
 
 KNOWN_METRICS = {
     "accuracy", "f1", "f1_macro", "f1_weighted",
@@ -220,13 +219,18 @@ def submit_model(
     db.refresh(submission)
 
     try:
-        file_bytes = supabase.storage.from_(STORAGE_BUCKET).download(hidden_dataset.storage_path)
+        file_bytes = r2.download(
+        r2.DATASETS_BUCKET,
+        hidden_dataset.storage_path
+    )
     except Exception as e:
         submission.status = "failed"
         submission.error_message = f"Could not download test dataset: {e}"
         db.commit()
-        raise HTTPException(status_code=500, detail=f"Could not download test dataset: {e}")
-
+        raise HTTPException(
+            status_code=500,
+            detail=f"Could not download test dataset: {e}"
+        )
     score, metric_name, error = run_evaluation_in_docker(
         model_path=str(model_path),
         test_file_bytes=file_bytes,

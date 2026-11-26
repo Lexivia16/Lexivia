@@ -22,7 +22,7 @@ from models import (
     UserProfile,
 )
 from schemas import DataSampleIn
-from supabase_client import supabase
+from services import r2_storage as r2
 from services.validation_service import validate_sample
 from services.participant_scope import apply_scope, describe_scope, member_names, resolve_scope
 from services.phase_access import enforce_page
@@ -135,9 +135,7 @@ async def create_audio_sample(
     storage_path = f"{competition_id}/{sample_id}.wav"
     audio_bytes  = await audio.read()
 
-    supabase.storage.from_("audio-samples").upload(
-        storage_path, audio_bytes, {"content-type": "audio/wav"}
-    )
+    r2.upload(r2.AUDIO_BUCKET, storage_path, audio_bytes, "audio/wav")
 
     sample = DataSample(
         id=sample_id,
@@ -424,9 +422,7 @@ async def create_sample(
             if c.key in blobs:
                 ext = file_ext(files[c.key]["filename"])
                 path = f"{competition_id}/{sample_id}/{c.key}.{ext}"
-                supabase.storage.from_("audio-samples").upload(
-                    path, blobs[c.key], {"content-type": MIME_BY_EXT.get(ext, "application/octet-stream")}
-                )
+                r2.upload(r2.AUDIO_BUCKET, path, blobs[c.key], MIME_BY_EXT.get(ext, "application/octet-stream"))
                 uploaded_paths.append(path)
                 asset_rows.append(SampleAsset(
                     sample_id=sample_id, component_id=c.id, storage_path=path,
@@ -461,7 +457,7 @@ async def create_sample(
         db.rollback()
         if uploaded_paths:
             try:
-                supabase.storage.from_("audio-samples").remove(uploaded_paths)
+                r2.remove(r2.AUDIO_BUCKET, uploaded_paths)
             except Exception:
                 pass
         raise HTTPException(status_code=502, detail="Could not save the sample. Please try again.")

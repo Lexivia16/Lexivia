@@ -48,7 +48,7 @@ from models_teams import Team, TeamMember
 from services.participant_scope import resolve_scope, workspace_owner, workspace_scope_key
 from services.phase_access import enforce_page
 
-from supabase_client import supabase
+from services import r2_storage as r2
 from .utils import get_db, get_current_user
 
 router = APIRouter(tags=["experiment-registry"])
@@ -56,7 +56,6 @@ router = APIRouter(tags=["experiment-registry"])
 WORKSPACES_DIR   = Path("./workspaces").resolve()
 # Resolve eval_runner.py relative to this source file so it always works
 EVAL_RUNNER_PATH = Path(__file__).parent / "eval_runner.py"
-STORAGE_BUCKET   = "competition-datasets"
 
 # ─── Metric tables (kept in sync with eval_runner.py) ────────────────────────
 KNOWN_METRICS = {
@@ -236,7 +235,7 @@ def _peek_hidden_dataset_columns(storage_path: str) -> list[str]:
     import io
     import pandas as pd
     try:
-        raw = supabase.storage.from_(STORAGE_BUCKET).download(storage_path)
+        raw = r2.download(r2.DATASETS_BUCKET, storage_path)
         if isinstance(raw, str):
             raw = raw.encode("utf-8")
         snippet = raw[:8192]  # read more bytes for better detection
@@ -571,11 +570,18 @@ def submit_from_experiment(
     primary_metric = _resolve_metric(competition)
 
     # ── 7. Download hidden test file ──────────────────────────────────────────
-    try:
-        file_bytes = supabase.storage.from_(STORAGE_BUCKET).download(hidden_dataset.storage_path)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Could not download test dataset: {e}")
 
+    try:
+        file_bytes = r2.download(
+            r2.DATASETS_BUCKET,
+            hidden_dataset.storage_path
+        )
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Could not download test dataset: {e}"
+        )
     # ── 8. Resolve team_id via team_members ───────────────────────────────────
     team_id = _get_user_team_id(str(current_user.id), competition_id, db)
 

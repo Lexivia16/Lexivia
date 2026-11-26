@@ -11,7 +11,7 @@ import uuid
 from datetime import datetime
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
-from supabase_client import supabase
+from services import r2_storage as r2
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
@@ -270,10 +270,8 @@ async def upload_hidden_dataset(
     storage_path = f"{competition_id}/{dataset_type}/{dataset_id}.{ext}"
 
     try:
-        supabase.storage.from_(STORAGE_BUCKET).upload(
-            storage_path, file_bytes,
-            {"content-type": file.content_type or "application/octet-stream"},
-        )
+        r2.upload(r2.DATASETS_BUCKET, storage_path, file_bytes,
+                  file.content_type or "application/octet-stream")
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Storage upload failed: {exc}")
 
@@ -350,7 +348,7 @@ def delete_dataset(
     if not record:
         raise HTTPException(status_code=404, detail="Dataset not found")
     try:
-        supabase.storage.from_(STORAGE_BUCKET).remove([record.storage_path])
+        r2.remove(r2.DATASETS_BUCKET, [record.storage_path])
     except Exception:
         pass
     db.delete(record)

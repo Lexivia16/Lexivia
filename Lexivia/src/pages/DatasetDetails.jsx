@@ -41,7 +41,7 @@ import {
   formatDate,
   taskLabel,
   labelColor,
-} from "./Datasethubshared";
+} from "./datasetHubShared";
 
 // ── Styles ───────────────────────────────────────────────────────────────────
 
@@ -632,7 +632,7 @@ function SampleBrowser({ detail }) {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    apiGet(`/datasets/hub/${detail.id}/samples?page=${page}&page_size=8&annotated=${filter}`)
+    apiGet(`/datasets/hub/${detail.id}/samples?page=${page}&page_size=20&annotated=${filter}`)
       .then((d) => !cancelled && setData(d))
       .catch((e) => !cancelled && setError(e.message))
       .finally(() => !cancelled && setLoading(false));

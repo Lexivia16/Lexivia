@@ -33,7 +33,7 @@ from datetime import datetime
 
 from fastapi.responses import StreamingResponse
 
-from supabase_client import supabase
+from . import r2_storage as r2
 from .task_registry import ASSET_TYPES
 
 AUDIO_BUCKET = "audio-samples"
@@ -147,7 +147,7 @@ def _data_chunks(fmt, records, structure, competition_id, details, names):
 
 def _fetch(path: str):
     try:
-        data = supabase.storage.from_(AUDIO_BUCKET).download(path)
+        data = r2.download(r2.AUDIO_BUCKET, path)
         return path, (bytes(data) if data else None)
     except Exception:
         return path, None

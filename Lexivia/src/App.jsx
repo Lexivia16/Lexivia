@@ -17,7 +17,6 @@ import TeamsPage from "./pages/Teams/TeamsPage";
 import TeamDetailPage from "./pages/Teams/TeamDetailPage";
 import DataCollection from "./pages/DataCollection";
 import DataAnnotation from "./pages/DataAnnotation";
-import DatasetHub from "./pages/Datasethub";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import CompetitionSidebar from "./components/CompetitionSidebar";
@@ -202,11 +201,6 @@ function App() {
           <Route
             path="/competitions/:competitionId/team-dataset"
             element={<DatasetOverview />}
-          />
-
-          <Route
-            path="/competitions/:competitionId/dataset-hub"
-            element={<DatasetHub />}
           />
 
           <Route
