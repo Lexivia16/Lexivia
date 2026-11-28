@@ -3,7 +3,7 @@ import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.j
 // components/DatasetSection.jsx
 import { useState, useEffect, useRef } from "react";
 import axios from "axios";
-import "../Styles/DatasetSection.css";
+import "../styles/DatasetSection.css";
 import { supabase } from "../config/supabase"; // adjust path if needed
 import { notify, formatApiError } from "../components/Notify";
 

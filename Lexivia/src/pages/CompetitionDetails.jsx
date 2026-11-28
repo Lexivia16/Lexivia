@@ -5,7 +5,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import "../styles/CompetitionDetails.css";
 import Topbar from "../components/Topbar";
 import Sidebar from "../components/Sidebar";
-import JoinCompetitionModal from "../components/JoinCompetitionModal";
+import JoinCompetitionModal from "../components/Joincompetitionmodal";
 
 
 function safeJson(value, fallback = []) {

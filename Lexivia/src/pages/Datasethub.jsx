@@ -18,7 +18,7 @@ import CompetitionSidebar from "../components/CompetitionSidebar";
 import CompetitionTopbar from "../components/CompetitionTopbar";
 import DataHealthPanel from "../components/DataHealthPanel";
 import RawSamplesTable from "../components/RawSamplesTable";
-import "../styles/DatasetHub.css";
+import "../styles/Datasethub.css";
 import "../styles/validationRefresh.css";
 import Modal from "../components/Modal";
 import { ArrowRight, Download, Layers3, Lightbulb, Pencil, Pin, RefreshCw, ShieldCheck, X } from "lucide-react";
