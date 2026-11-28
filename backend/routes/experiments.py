@@ -39,14 +39,13 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy.orm import Session
-from supabase_client import supabase
+from services import r2_storage as r2
 from models import CompetitionDataset
 
 from models import (
     Competition,
     CompetitionParticipant,
     CompetitionOrganizer,
-    DataSample,
     ExperimentWorkspace,
     ExperimentRun,
 )
@@ -365,70 +364,56 @@ def extract_metric_from_output(output: str):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Dataset bridge — exports validated samples into the Docker container
+# Dataset bridge — loads a frozen dataset version (CSV in R2) into the Docker container
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _parse_annotation(annotation) -> dict:
-    if annotation is None:
-        return {}
-    if isinstance(annotation, dict):
-        return annotation
-    try:
-        result = json.loads(annotation)
-        return result if isinstance(result, dict) else {}
-    except Exception:
-        return {}
-
-
-def _build_dataset_rows(competition_id: str, db: Session, version_tag: str | None = None, scope=None) -> list[dict]:
+def _build_dataset_rows(competition_id: str, db: Session, version_tag: str | None = None, scope=None):
     """
-    Returns all validated samples for the competition as a list of flat dicts,
-    ready to write to CSV or JSON.
+    Rows of one frozen dataset VERSION (the CSV made on the Dataset page, stored in R2).
+    version_tag given -> that version; else the pinned one; else the latest.
+    Returns (tag, rows). Keeps the columns the auto-evaluation expects: id, text_content, label.
     """
-    q = (
-        db.query(DataSample)
-        .filter(
-            DataSample.competition_id == competition_id,
-            DataSample.status == "validated",
-        )
+    from models_versioning import DatasetVersion
+    from services.structure_service import load_structure
+    from services.task_registry import ASSET_TYPES, TASK_TYPES
+
+    key = scope.write_key if scope is not None else "organizer"
+    q = db.query(DatasetVersion).filter(
+        DatasetVersion.competition_id == competition_id,
+        DatasetVersion.scope_key == key,
+        DatasetVersion.deleted == False,  # noqa: E712
     )
     if version_tag:
-        q = q.filter(DataSample.version_tag == version_tag)
-    # a team trains only on data its own members contributed (organizers: everything)
-    if scope is not None and scope.key is not None:
-        q = q.filter(DataSample.contributor_id.in_(list(scope.member_ids) or [""]))
+        v = q.filter(DatasetVersion.tag == version_tag).first()
+    else:
+        v = (q.filter(DatasetVersion.is_pinned == True).first()  # noqa: E712
+             or q.order_by(DatasetVersion.created_at.desc()).first())
+    if not v:
+        raise HTTPException(
+            status_code=404,
+            detail="No dataset version yet. Open the Dataset page and create a version first.",
+        )
+    try:
+        raw = r2.download(r2.DATASETS_BUCKET, r2.version_csv_key(competition_id, key, v.tag))
+    except Exception:
+        raise HTTPException(status_code=404, detail=f"The CSV of version {v.tag} was not found in storage.")
 
-    samples = q.order_by(DataSample.submitted_at.asc()).all()
+    rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
 
-    rows = []
-    for s in samples:
-        ann   = _parse_annotation(s.annotation)
-        label = (
-            ann.get("label")
-            or ann.get("labels")
-            or ann.get("sentiment")
-            or ann.get("summary")
-            or ann.get("target")
-            or ann.get("output")
-            or ann.get("answer")
-            or ""
-        )             
-        if isinstance(label, list):
-            label = "|".join(str(l) for l in label)
-
-        rows.append({
-            "id":           str(s.id),
-            "text_content": s.text_content or "",
-            "label":        str(label),
-            "audio_url":    s.audio_url or "",
-            "quality_score": s.quality_score if s.quality_score is not None else "",
-            "version_tag":  s.version_tag or "",
-            "submitted_at": str(s.submitted_at) if s.submitted_at else "",
-            # Full annotation blob for NER / QA / complex tasks
-            "annotation_json": json.dumps(ann, ensure_ascii=False),
-        })
-
-    return rows
+    # compatibility columns for the classification-style auto evaluation
+    structure = load_structure(db, competition_id)
+    text_key = next((a["key"] for a in structure["assets"]
+                     if ASSET_TYPES.get(a["type"], {}).get("kind") == "text"), None)
+    task = next((t for t in structure["tasks"]
+                 if TASK_TYPES.get(t["type"], {}).get("answer") == "labels"),
+                structure["tasks"][0] if structure["tasks"] else None)
+    for r in rows:
+        r["id"] = r["sample_id"]
+        if text_key:
+            r["text_content"] = r.get(text_key, "")
+        if task:
+            r["label"] = r.get(task["key"], "")
+    return v.tag, rows
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -759,7 +744,7 @@ def load_dataset_into_workspace(
     version_tag = body.get("version_tag")
     fmt = body.get("format", "both")
 
-    rows = _build_dataset_rows(
+    version_tag, rows = _build_dataset_rows(
         competition_id,
         db,
         version_tag=version_tag,
@@ -767,15 +752,7 @@ def load_dataset_into_workspace(
     )
 
     if not rows:
-        label = f" in version {version_tag}" if version_tag else ""
-
-        raise HTTPException(
-            status_code=404,
-            detail=(
-                f"No validated samples found{label}. "
-                "Go to Dataset Hub → validate some samples first."
-            ),
-        )
+        raise HTTPException(status_code=404, detail=f"Version {version_tag} has no samples.")
 
     import random
 
@@ -1030,19 +1007,11 @@ def save_experiment(
     )
 
     try:
-        with model_path.open("rb") as f:
-            supabase.storage.from_("experiment-models").upload(
-                path=storage_path,
-                file=f,
-                file_options={
-                    "content-type": "application/octet-stream",
-                    "upsert": "true",
-                },
-            )
+        r2.upload_file(r2.MODELS_BUCKET, storage_path, model_path)
     except Exception as exc:
         raise HTTPException(
             status_code=500,
-            detail=f"Model upload to Supabase Storage failed: {exc}",
+            detail=f"Model upload to storage failed: {exc}",
         )
 
     parameters = {
@@ -1075,12 +1044,12 @@ def save_experiment(
     db.refresh(run)
 
     return run
-def _read_csv_from_supabase(storage_path: str):
+def _read_csv_from_r2(storage_path: str):
     import pandas as pd
     import io
 
     try:
-        raw = supabase.storage.from_("competition-datasets").download(storage_path)
+        raw = r2.download(r2.DATASETS_BUCKET, storage_path)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Hidden dataset download failed: {exc}")
 
@@ -1130,7 +1099,7 @@ def compute_accuracy_from_predictions(competition_id: str, base_path: Path, db: 
     import pandas as pd
 
     preds = pd.read_csv(predictions_path)
-    labels = _read_csv_from_supabase(hidden_dataset.storage_path)
+    labels = _read_csv_from_r2(hidden_dataset.storage_path)
 
     if "id" not in preds.columns or "prediction" not in preds.columns:
         raise HTTPException(

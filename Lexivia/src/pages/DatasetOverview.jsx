@@ -17,7 +17,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import CompetitionSidebar from "../components/CompetitionSidebar";
 import { withPhaseGate } from "../components/PhaseGate";
-import { downloadTeamExport } from "./Datasethubshared.js";
+import { downloadTeamExport } from "./datasetHubShared.js";
+import VersionsPanel from "../components/VersionsPanel";
 import CompetitionTopbar from "../components/CompetitionTopbar";
 import "../styles/DataCollection.css";
 import "../styles/DatasetOverview.css";
@@ -293,7 +294,7 @@ export function DatasetSampleCard({ item, tasks, me }) {
             <div key={a.key} className="ds-asset">
               <p className="dc-field-label">{a.name || a.key} · {a.type}</p>
               {a.kind === "audio"
-                ? (a.audio_url ? <audio controls aria-label={__msg("Listen to {value0}", {value0: a.name || __msg("audio sample")})} src={a.audio_url} style={{ width: "100%" }} /> : <p className="ds-sub">{__msg("Audio unavailable.")}</p>)
+                ? (a.audio_url ? <audio controls preload="none" aria-label={__msg("Listen to {value0}", {value0: a.name || __msg("audio sample")})} src={a.audio_url} style={{ width: "100%" }} /> : <p className="ds-sub">{__msg("Audio unavailable.")}</p>)
                 : <div className="ds-asset-text">{a.text}</div>}
             </div>
           ))}
@@ -336,7 +337,7 @@ function Samples({ competitionId, me }) {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    fetch(`${API}/competitions/${competitionId}/dataset/samples?page=${page}&page_size=10&status=${status}`, { headers: authHeader() })
+    fetch(`${API}/competitions/${competitionId}/dataset/samples?page=${page}&page_size=20&status=${status}`, { headers: authHeader() })
       .then(async (r) => {
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : "Could not load samples.");
@@ -460,10 +461,10 @@ export function DatasetOverviewView({ model, actions, sidebar = null, samplesPan
             <button type="button" className="dc-dataset-hub-btn" disabled={refreshing} onClick={load}><RefreshCw size={14} className={refreshing ? "ds-refreshing" : ""}/>{refreshing ? __msg("Refreshing…") : __msg("Refresh dataset")}</button>
           </div></div>
           <nav className="ds-tabs" aria-label={__msg("Dataset views")}>
-            {[["overview", "Overview"], ["samples", "Samples"]].map(([k, label]) => (
+            {[["overview", "Overview"], ["samples", "Samples"], ["versions", "Versions"]].map(([k, label]) => (
               <button key={k} type="button" aria-current={tab === k ? "page" : undefined}
                 className={`ds-tab ${tab === k ? "active" : ""}`} onClick={() => setTab(k)}>
-                {k === "overview" ? <BarChart3 size={15}/> : <Layers3 size={15}/>} {__msg(label)}
+                {k === "overview" ? <BarChart3 size={15}/> : k === "versions" ? <Database size={15}/> : <Layers3 size={15}/>} {__msg(label)}
               </button>
             ))}
           </nav>
@@ -472,6 +473,7 @@ export function DatasetOverviewView({ model, actions, sidebar = null, samplesPan
           {!error && !overview && <div role="status" className="dc-widget dc-placeholder"><Database size={28}/><h2>{__msg("Bringing your dataset together…")}</h2></div>}
           {overview && tab === "overview" && <DatasetOverviewContent data={overview} />}
           {overview && tab === "samples" && (samplesPanel || <Samples competitionId={competitionId} me={overview.me} />)}
+          {overview && tab === "versions" && <VersionsPanel competitionId={competitionId} />}
         </main>
       </div>
     </div>

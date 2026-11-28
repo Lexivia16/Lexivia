@@ -588,7 +588,7 @@ export function DataCollectionView({ model, actions, sidebar = null }) {
         <CompetitionTopbar competitionId={competitionId} competitionTitle={competition?.title || "Competition"} status="LAB ACTIVE" showDatasetHub={false} />
 
         <main className="dc-body">
-          <div className="dc-header"><div><span className="dc-eyebrow">{__msg("DATA LAB / COLLECT")}</span><h1 className="dc-title">{__msg("Great data starts with you")}<span>.</span></h1><p className="dc-subtitle">{__msg("Bring a new sample to the collection.")}<br/>{__msg("Write, record, or upload — one thoughtful contribution at a time.")}</p></div><button type="button" className="dc-dataset-hub-btn" onClick={() => navigate(`/competitions/${competitionId}/dataset-hub`)}><Database size={15}/>{__msg("Dataset Hub")}<ArrowUpRight size={14}/></button></div>
+          <div className="dc-header"><div><span className="dc-eyebrow">{__msg("DATA LAB / COLLECT")}</span><h1 className="dc-title">{__msg("Great data starts with you")}<span>.</span></h1><p className="dc-subtitle">{__msg("Bring a new sample to the collection.")}<br/>{__msg("Write, record, or upload — one thoughtful contribution at a time.")}</p></div><button type="button" className="dc-dataset-hub-btn" onClick={() => navigate(`/competitions/${competitionId}/team-dataset`)}><Database size={15}/>{__msg("Team Dataset")}<ArrowUpRight size={14}/></button></div>
 
           <div className="dc-content">
             <div className="dc-left">{renderForm()}</div>

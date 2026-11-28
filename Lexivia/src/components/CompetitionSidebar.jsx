@@ -67,17 +67,6 @@ const NAV_ITEMS = [
     ),
   },
   {
-    key: "dataset-hub",
-    label: "Validation",
-    path: "dataset-hub",
-    icon: (
-      <CIcon>
-        <path d="M20 6L9 17l-5-5" />
-        <path d="M21 12a9 9 0 1 1-3.4-7" />
-      </CIcon>
-    ),
-  },
-  {
     key: "experiments",
     label: "Workspace",
     path: "experiments",

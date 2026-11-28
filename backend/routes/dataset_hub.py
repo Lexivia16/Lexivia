@@ -38,7 +38,7 @@ from sqlalchemy import exists, func, literal_column
 from sqlalchemy.orm import Session
 
 from models import Annotation, Competition, Sample, SampleAsset, UserProfile
-from supabase_client import supabase
+from services import r2_storage as r2
 from services.annotation_service import COMPLETE_ROW, S_COMPLETED, agreement, evaluate_sample, read_settings
 from services.consensus_service import final_decision
 from services.export_service import export_response
@@ -80,13 +80,7 @@ def _closed_competition_or_error(db: Session, competition_id: str) -> Competitio
 
 
 def _audio_url(path: str):
-    try:
-        res = supabase.storage.from_(AUDIO_BUCKET).create_signed_url(path, 3600)
-    except Exception:
-        return None
-    if isinstance(res, dict):
-        return res.get("signedURL") or res.get("signedUrl") or res.get("signed_url")
-    return getattr(res, "signed_url", None) or getattr(res, "signedURL", None)
+    return r2.signed_url(r2.AUDIO_BUCKET, path, 3600)
 
 
 def _kind(asset_type: str) -> str:

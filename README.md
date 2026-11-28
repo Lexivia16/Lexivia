@@ -19,10 +19,20 @@ Set these values in Render's environment settings.
 | `DATABASE_URL` | Supabase Postgres Session pooler URI on port `5432`, including the database password. |
 | `SUPABASE_URL` | Supabase project URL. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Backend service-role key. Keep it in Render. |
+| `R2_ACCOUNT_ID` | Cloudflare account ID for the account that owns the R2 bucket. |
+| `R2_ACCESS_KEY_ID` | R2 S3 access key ID with object read and write access to the bucket. |
+| `R2_SECRET_ACCESS_KEY` | R2 S3 secret access key. Keep it in Render. |
+| `R2_BUCKET` | Name of the private R2 bucket. The app defaults to `lexivia`. |
 | `FRONTEND_ORIGINS` | The Pages origin, such as `https://<project>.pages.dev`. Separate multiple origins with commas. |
 | `EMAIL_REDIRECT_URL` | The frontend origin followed by `/auth/callback`. |
 
 When Render marks the deploy healthy, open `https://<service>.onrender.com/`.
+
+For an existing pilot, add the R2 values in the Render dashboard before deploying
+this revision. Configure browser reads from the Pages origin in the R2 bucket's
+CORS policy. If you have existing files in Supabase Storage, use
+[`backend/scripts/migrate_storage_to_r2.py`](backend/scripts/migrate_storage_to_r2.py)
+to copy them before switching the live backend to R2.
 
 ### 2. Create the Cloudflare Pages project
 
@@ -49,7 +59,8 @@ Configuration, set the Site URL to the Pages origin and allow the exact
 Open the Pages site in a private browser window. Sign in, refresh a nested route,
 and open a pilot competition to verify the browser can reach the API. Test an
 audio upload, playback, and dataset export before sharing the site with testers.
-Those flows still use the existing Supabase Storage buckets.
+Play back a recording created before the migration and download a CSV from
+**Dataset → Versions** to verify R2 reads.
 
 The Blueprint disables the experiment, workspace, model submission, and leaderboard
 API routes for the pilot. Local development enables those routes by default.

@@ -32,7 +32,7 @@ from models import (
     Annotation, Competition, CompetitionOrganizer, CompetitionParticipant,
     Sample, SampleAsset, SampleAssignment, UserProfile,
 )
-from supabase_client import supabase
+from services import r2_storage as r2
 from services.annotation_service import (
     ASSIGNED, COMPLETE_ROW, COMPLETED, CONFLICT, CONFLICT_RESOLUTION, NOT_STARTED, PARTIAL,
     PARTIAL_ROW, RESOLUTION, S_COMPLETED, S_PARTIAL, SKIPPED, SUBMITTED, ValueError_,
@@ -129,13 +129,7 @@ class _Ctx:
 
 
 def _audio_url(path: str):
-    try:
-        res = supabase.storage.from_("audio-samples").create_signed_url(path, 3600)
-    except Exception:
-        return None
-    if isinstance(res, dict):
-        return res.get("signedURL") or res.get("signedUrl") or res.get("signed_url")
-    return getattr(res, "signed_url", None) or getattr(res, "signedURL", None)
+    return r2.signed_url(r2.AUDIO_BUCKET, path, 3600)
 
 
 def _summary(shape: str, value: dict) -> str:
