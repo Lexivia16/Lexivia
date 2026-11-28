@@ -1,8 +1,8 @@
+import { API_URL as API } from "../../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 import { useEffect, useMemo, useState } from 'react';
 import Modal from '../../components/Modal';
 
-const API = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
 function authJsonHeaders() {
   const token = localStorage.getItem('token');

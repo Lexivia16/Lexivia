@@ -1,3 +1,4 @@
+import { API_URL as API } from "../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 /**
  * DatasetHub.jsx — updated
@@ -17,13 +18,12 @@ import CompetitionSidebar from "../components/CompetitionSidebar";
 import CompetitionTopbar from "../components/CompetitionTopbar";
 import DataHealthPanel from "../components/DataHealthPanel";
 import RawSamplesTable from "../components/RawSamplesTable";
-import "../styles/DatasetHub.css";
+import "../styles/Datasethub.css";
 import "../styles/validationRefresh.css";
 import Modal from "../components/Modal";
 import { ArrowRight, Download, Layers3, Lightbulb, Pencil, Pin, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { withPhaseGate } from "../components/PhaseGate";
 
-const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 function authHeader() {
     const token = localStorage.getItem("token");
     return token ? { Authorization: `Bearer ${token}` } : {};

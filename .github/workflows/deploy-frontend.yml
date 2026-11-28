@@ -1,0 +1,44 @@
+name: Deploy Lexivia frontend
+
+on:
+  push:
+    branches:
+      - codex/lexivia-deploy
+    paths:
+      - Lexivia/**
+      - .github/workflows/deploy-frontend.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lexivia-club-demo-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.16.0'
+          package-manager-cache: false
+
+      - name: Build the React site
+        working-directory: Lexivia
+        env:
+          VITE_API_URL: https://lexivia-api.onrender.com
+        run: |
+          npm ci
+          npm run build
+
+      - name: Publish to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy Lexivia/dist --project-name=lexivia-club-demo --branch=main

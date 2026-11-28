@@ -204,6 +204,11 @@ function App() {
           />
 
           <Route
+            path="/competitions/:competitionId/dataset-hub"
+            element={<Navigate to="../team-dataset" relative="path" replace />}
+          />
+
+          <Route
             path="/competitions/:competitionId/experiments"
             element={<Experiments />}
           />

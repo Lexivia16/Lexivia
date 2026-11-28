@@ -1,3 +1,5 @@
+import os
+
 from fastapi import APIRouter
 
 from .auth import router as auth_router
@@ -25,9 +27,13 @@ router.include_router(dashboard_router)
 router.include_router(data_router)
 router.include_router(versions_router)
 router.include_router(datasets_router)
-router.include_router(experiments_router)
+enable_experiment_routes = os.getenv("ENABLE_EXPERIMENT_ROUTES", "true").lower() == "true"
+if enable_experiment_routes:
+    router.include_router(experiments_router)
 router.include_router(notifications_router)
-router.include_router(submissions_router)
+if enable_experiment_routes:
+    router.include_router(submissions_router)
 router.include_router(scraping_router)
-router.include_router(registry_router)
+if enable_experiment_routes:
+    router.include_router(registry_router)
 router.include_router(dataset_overview_router)

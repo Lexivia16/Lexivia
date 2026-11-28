@@ -1,3 +1,4 @@
+import { API_URL as API } from "../../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 /**
  * UpdateProfilePage.jsx  —  Edit your own profile
@@ -16,7 +17,6 @@ import Topbar from '../../components/Topbar'
 import '../../styles/profileEditRefresh.css'
 import '../../styles/updateprofile.css'
 import { supabase } from '../../config/supabase'
-const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 
 

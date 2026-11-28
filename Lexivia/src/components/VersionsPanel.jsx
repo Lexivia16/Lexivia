@@ -1,12 +1,12 @@
 import { useEffect, useState, useCallback } from "react";
 import { t as __msg } from "../i18n/index.js";
+import { API_URL as API } from "../config/api.js";
 
 /**
  * Dataset versions for the team dataset page.
  * Drop into DatasetOverview.jsx:   <VersionsPanel competitionId={competitionId} />
  * A version = every sample whose annotation is COMPLETED at that moment, frozen as a CSV in R2.
  */
-const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 const authHeader = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
 
 async function call(path, opts = {}) {

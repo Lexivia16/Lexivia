@@ -1,8 +1,9 @@
+import { API_URL as API } from "../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 // components/DatasetSection.jsx
 import { useState, useEffect, useRef } from "react";
 import axios from "axios";
-import "../Styles/DatasetSection.css";
+import "../styles/DatasetSection.css";
 import { supabase } from "../config/supabase"; // adjust path if needed
 import { notify, formatApiError } from "../components/Notify";
 
@@ -13,7 +14,6 @@ async function getFreshToken() {
   return data.session.access_token;
 }
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 function formatBytes(bytes) {
   if (!bytes) return "0 B";

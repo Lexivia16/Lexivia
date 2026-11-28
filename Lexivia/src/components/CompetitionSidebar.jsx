@@ -1,3 +1,4 @@
+import { API_URL as API } from "../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useLocation, useParams } from "react-router-dom";
@@ -7,7 +8,6 @@ import { workspaceIdentity } from "../utils/workspaceIdentity";
 import s from "../styles/competitionChrome.module.css";
 import { usePhaseAccess, isPageLocked } from "./usePhaseAccess";
 
-const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 function getToken() { return localStorage.getItem("token") || localStorage.getItem("access_token") || localStorage.getItem("jwt"); }
 function CIcon({ children }) {
   return (
@@ -63,17 +63,6 @@ const NAV_ITEMS = [
         <rect x="3" y="14" width="7" height="7" rx="1" />
         <path d="M14 17.5h7" />
         <path d="M17.5 14v7" />
-      </CIcon>
-    ),
-  },
-  {
-    key: "dataset-hub",
-    label: "Validation",
-    path: "dataset-hub",
-    icon: (
-      <CIcon>
-        <path d="M20 6L9 17l-5-5" />
-        <path d="M21 12a9 9 0 1 1-3.4-7" />
       </CIcon>
     ),
   },

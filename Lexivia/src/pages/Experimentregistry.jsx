@@ -1,3 +1,4 @@
+import { API_URL as API } from "../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 /**
  * ExperimentRegistry.jsx
@@ -18,7 +19,6 @@ import CompetitionTopbar from "../components/CompetitionTopbar";
 import "../styles/modelWorkflowRefresh.css";
 import "../styles/ExperimentRegistry.css";
 
-const API = "http://127.0.0.1:8000";
 
 // ─── Auth helpers (same pattern as all other pages) ───────────────────────────
 

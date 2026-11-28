@@ -1,3 +1,4 @@
+import { API_URL } from "../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -37,7 +38,7 @@ function SearchResults() {
 
         Promise.all([
             fetch(
-                `http://127.0.0.1:8000/competitions?search=${encodeURIComponent(cleanQuery)}`,
+                `${API_URL}/competitions?search=${encodeURIComponent(cleanQuery)}`,
                 {
                     headers: {
                         Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -48,7 +49,7 @@ function SearchResults() {
                 .catch(() => []),
 
             fetch(
-                `http://127.0.0.1:8000/teams?search=${encodeURIComponent(cleanQuery)}`,
+                `${API_URL}/teams?search=${encodeURIComponent(cleanQuery)}`,
                 {
                     headers: {
                         Authorization: `Bearer ${localStorage.getItem("token")}`,

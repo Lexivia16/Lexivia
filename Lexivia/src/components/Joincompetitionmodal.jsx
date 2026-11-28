@@ -1,10 +1,10 @@
+import { API_URL as API } from "../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Modal from "./Modal";
 import "../styles/joinCompetition.css";
 
-const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function authHeader() {
   const t = localStorage.getItem("token") || localStorage.getItem("access_token") || localStorage.getItem("jwt");

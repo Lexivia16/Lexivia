@@ -1,3 +1,4 @@
+import { API_URL as API } from "../config/api.js";
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../i18n/index.js';
 /**
  * DatasetOverview.jsx — the team's live view of its dataset
@@ -25,7 +26,6 @@ import "../styles/dataCollectionRefresh.css";
 import "../styles/datasetOverviewRefresh.css";
 import { BarChart3, BookOpen, ChevronDown, Database, Download, FileText, Layers3, ListChecks, RefreshCw, ShieldCheck, Users } from "lucide-react";
 
-const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 function authHeader() {
   const t = localStorage.getItem("token");
   return t ? { Authorization: `Bearer ${t}` } : {};

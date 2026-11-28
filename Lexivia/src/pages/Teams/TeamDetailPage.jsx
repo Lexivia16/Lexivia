@@ -1,3 +1,4 @@
+import { API_URL as API } from "../../config/api.js";
 import { relativeTime } from '../../i18n/format.js';
 import { t as __msg, useLanguage as useInterfaceLanguage } from '../../i18n/index.js';
 import { useState, useEffect, useCallback } from 'react';
@@ -7,7 +8,6 @@ import '../../styles/directoryRefresh.css';
 import Sidebar from '../../components/Sidebar';
 import Topbar from '../../components/Topbar';
 
-const API = 'http://127.0.0.1:8000';
 const API_ORIGIN = API.replace(/\/$/, '');
 
 function authHeaders() {

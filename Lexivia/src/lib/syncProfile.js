@@ -1,6 +1,6 @@
 // src/lib/syncProfile.js
 
-const API_URL = "http://127.0.0.1:8000"
+import { API_URL } from "../config/api.js";
 
 export async function syncProfile(userId, fullName, email, token) {
     const res = await fetch(`${API_URL}/sync-user`, {
