@@ -225,7 +225,7 @@ def _is_tie(method: str, extract, values: list) -> bool:
     return False
 
 
-def task_state(task: dict, required: int, entries: list[dict]) -> dict:
+def task_state(task: dict, required: Optional[int], entries: list[dict]) -> dict:
     """
     entries: COMPLETE answers for this task, oldest first:
              [{"annotator_id", "value"}]
@@ -233,14 +233,17 @@ def task_state(task: dict, required: int, entries: list[dict]) -> dict:
     method, extract = agreement(task["type"], task.get("config") or {})
     values = [e["value"] for e in entries]
     k = len(values)
-    # was there ever a tie once the required number had answered?
-    ever_tied = any(_is_tie(method, extract, values[:j]) for j in range(max(required, 1), k + 1))
-    if k < required:
-        status, more = "INCOMPLETE", required - k
-    elif _is_tie(method, extract, values):
-        status, more = "CONFLICT", 1
+    if required is None:
+        status, more, ever_tied = "INCOMPLETE", None, False
     else:
-        status, more = "SATISFIED", 0
+        # Was there ever a tie once the required number had answered?
+        ever_tied = any(_is_tie(method, extract, values[:j]) for j in range(max(required, 1), k + 1))
+        if k < required:
+            status, more = "INCOMPLETE", required - k
+        elif _is_tie(method, extract, values):
+            status, more = "CONFLICT", 1
+        else:
+            status, more = "SATISFIED", 0
     return {"status": status, "count": k, "needed_more": more, "ever_tied": ever_tied,
             "annotators": [e["annotator_id"] for e in entries]}
 
@@ -255,7 +258,7 @@ def _active(a: dict, now: datetime) -> bool:
 
 
 def evaluate_sample(tasks: list[dict], rows: list[dict], assignments: list[dict],
-                    required: int, now: datetime) -> dict:
+                    required: Optional[int], now: datetime) -> dict:
     """
     rows:        this sample's annotation rows
                  [{"task_key","annotator_id","value","status","created_at"}]
